@@ -155,7 +155,7 @@ var timers = [];
 function later(fn, ms) { timers.push(window.setTimeout(fn, ms)); }
 function every(fn, ms) { timers.push(window.setInterval(fn, ms)); }
 function clearTimers() { timers.forEach(function (t) { window.clearTimeout(t); window.clearInterval(t); }); timers = []; }
-function go(screen) { clearTimers(); stopSpeaking(); if (typeof nbStopAudio === "function" && screen.screen !== "notebook") nbStopAudio(); var pa = document.getElementById("podcast-audio"); if (pa) { try { pa.pause(); } catch (err) {} } S = screen; render(); window.scrollTo(0, 0); }
+function go(screen) { clearTimers(); stopSpeaking(); if (typeof podTTSStop === "function") podTTSStop(); if (typeof nbStopAudio === "function" && screen.screen !== "notebook") nbStopAudio(); var pa = document.getElementById("podcast-audio"); if (pa) { try { pa.pause(); } catch (err) {} } S = screen; render(); window.scrollTo(0, 0); }
 function counts() {
   var official = QUESTIONS.filter(function (q) { return q.badge === "official"; }).length;
   return { official: official, created: QUESTIONS.length - official, essays: ESSAYS.length, cards: CARDS.length };
@@ -562,53 +562,98 @@ var SERIES_NOTES = {
   "Civil Procedure Briefings": "The complete series — the Glannon Civil Procedure Coursebook, 5th edition, in eight parts, with New York CPLR distinctions flagged."
 };
 
-/* Podcast audio loader: direct stream first; if Drive stalls/errors in-browser, fetch (CORS *) to a blob URL and play that. */
-var POD_BLOBS = {};
+/* Podcast audio: try MP3 briefly (3s); if not playing, automatically speak the transcript (TTS) so Listen ALWAYS produces audio. */
+var POD_TTS = { active:false, paused:false, chunks:[], i:0, rate:1, title:"" };
 function podStatus(msg) { var el = document.getElementById("podcast-status"); if (el) el.textContent = msg; }
+function podChunks(text) {
+  var chunks = [];
+  String(text).split(/\n+/).forEach(function (para) {
+    var sentences = para.match(/[^.!?]+[.!?]+["'”)]?\s*|[^.!?]+$/g) || [para];
+    var cur = "";
+    sentences.forEach(function (sent) {
+      if ((cur + sent).length > 220 && cur) { chunks.push(cur); cur = sent; }
+      else cur += sent;
+    });
+    if (cur.trim()) chunks.push(cur);
+  });
+  return chunks.map(function (c) { return c.trim(); }).filter(Boolean);
+}
+function podTTSSpeakFrom(i) {
+  if (!("speechSynthesis" in window)) { podStatus("Recording would not load and this browser has no built-in voice. Open Transcript to read."); return; }
+  window.speechSynthesis.cancel();
+  POD_TTS.i = i; POD_TTS.active = true; POD_TTS.paused = false;
+  podTTSControls();
+  function next() {
+    if (!POD_TTS.active) return;
+    if (POD_TTS.i >= POD_TTS.chunks.length) { POD_TTS.active = false; podStatus("Finished."); podTTSControls(); return; }
+    var u = new SpeechSynthesisUtterance(POD_TTS.chunks[POD_TTS.i]);
+    u.rate = POD_TTS.rate;
+    podStatus("🔊 Speaking transcript (recording would not load) — part " + (POD_TTS.i + 1) + " of " + POD_TTS.chunks.length + ". Pause/Stop below; speed buttons work.");
+    u.onend = function () { if (POD_TTS.active && !POD_TTS.paused) { POD_TTS.i++; next(); } };
+    u.onerror = function () { if (POD_TTS.active && !POD_TTS.paused) { POD_TTS.i++; next(); } };
+    window.speechSynthesis.speak(u);
+  }
+  next();
+}
+function podTTSStart(ep) {
+  if (!ep) { podStatus("Recording would not load. Open Transcript to read."); return; }
+  POD_TTS.chunks = podChunks(ep.title + ". " + ep.script);
+  POD_TTS.title = ep.title;
+  podTTSSpeakFrom(0);
+}
+function podTTSStop() {
+  POD_TTS.active = false; POD_TTS.paused = false;
+  if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (err) {} }
+  podTTSControls();
+}
+function podTTSControls() {
+  var box = document.getElementById("podcast-tts-controls");
+  if (box) box.style.display = POD_TTS.active ? "flex" : "none";
+  var pb = document.getElementById("podcast-tts-pause");
+  if (pb) pb.textContent = POD_TTS.paused ? "▶ Resume voice" : "⏸ Pause voice";
+}
+function primeTTS() {
+  /* Prime speechSynthesis inside the Listen tap gesture so the 3s-later fallback can speak (iOS/Chrome gesture rule). */
+  if (!("speechSynthesis" in window)) return;
+  try { var u = new SpeechSynthesisUtterance(" "); u.volume = 0; window.speechSynthesis.speak(u); } catch (err) {}
+}
 function loadPodcastAudio(autoplay) {
   var a = document.getElementById("podcast-audio");
   if (!a || a.dataset.wired) return;
   a.dataset.wired = "1";
   var url = a.getAttribute("data-src") || a.src;
-  var fellBack = false, watchdog = null;
-  function tryPlay() { var pr = a.play(); if (pr && pr.catch) pr.catch(function (e) { podStatus("Tap the play button to start."); }); }
-  function fallback(reason) {
-    if (fellBack) return; fellBack = true;
+  var idx = Number(a.getAttribute("data-i"));
+  var ep = (S.screen === "podcastDetail" && S.episode) ? S.episode : PODCASTS[idx];
+  var settled = false, watchdog = null;
+  function toTTS() {
+    if (settled) return; settled = true;
     if (watchdog) clearTimeout(watchdog);
-    if (POD_BLOBS[url]) { a.src = POD_BLOBS[url]; a.load(); podStatus("Playing."); tryPlay(); return; }
-    podStatus("Loading recording\u2026");
-    fetch(url, { mode: "cors", credentials: "omit" }).then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      var ct = r.headers.get("content-type") || "";
-      if (ct.indexOf("audio") < 0 && ct.indexOf("octet") < 0) throw new Error("Not audio (" + ct + ")");
-      var total = Number(r.headers.get("content-length")) || 0;
-      if (!r.body || !r.body.getReader) return r.blob();
-      var reader = r.body.getReader(), chunks = [], got = 0;
-      function pump() { return reader.read().then(function (res) {
-        if (res.done) return new Blob(chunks, { type: "audio/mpeg" });
-        chunks.push(res.value); got += res.value.length;
-        if (total) podStatus("Loading recording\u2026 " + Math.round(got / total * 100) + "%");
-        return pump();
-      }); }
-      return pump();
-    }).then(function (blob) {
-      POD_BLOBS[url] = URL.createObjectURL(blob);
-      a.src = POD_BLOBS[url]; a.load(); podStatus("Playing."); tryPlay();
-    }).catch(function (e) { podStatus("Could not load the recording (" + e.message + "). Check connection and tap Listen again, or use Read aloud / Transcript."); });
+    try { a.pause(); } catch (err) {}
+    podTTSStart(ep);
   }
-  a.addEventListener("error", function () { fallback("error"); }, true);
-  a.addEventListener("playing", function () { if (watchdog) clearTimeout(watchdog); podStatus("Playing."); });
-  a.addEventListener("canplay", function () { if (watchdog) clearTimeout(watchdog); if (a.paused) podStatus("Ready \u2014 tap play."); });
+  function playing() {
+    if (settled) return; settled = true;
+    if (watchdog) clearTimeout(watchdog);
+    podStatus("Playing recording.");
+  }
+  a.addEventListener("error", function () { toTTS(); }, true);
+  a.addEventListener("playing", playing);
+  a.addEventListener("canplay", function () { if (!settled && a.paused) podStatus("Ready — tap play."); });
   a.src = url; a.load();
-  podStatus("Loading recording\u2026");
-  watchdog = setTimeout(function () { if (a.readyState < 2) fallback("stall"); }, 6000);
-  if (autoplay) tryPlay();
+  podStatus("Loading recording… (voice starts automatically if it will not load)");
+  if (autoplay) {
+    var pr = a.play();
+    if (pr && pr.catch) pr.catch(function () { /* watchdog/TTS decides */ });
+    watchdog = setTimeout(function () {
+      if (!settled && (a.paused || a.currentTime === 0 || a.readyState < 2)) toTTS();
+    }, 3000);
+  }
 }
 function renderPodcasts() {
   var totalMin = Math.round(PODCASTS.reduce(function (a, e) { return a + e.dur; }, 0) / 60);
   var html = backHead("Podcasts") +
     '<p class="small dim mb" style="margin-top:0;line-height:1.6">Your audio briefings, hosted by Telos — essentials only: one must-know rule and its biggest trap per topic. ' +
-    PODCASTS.length + " episodes · about " + totalMin + " minutes. Tap ▶ Listen on any episode to play the recording right here, or 📖 Transcript to read it. <span class=\"gold\">Build listen-fix2 Dec 14</span></p>";
+    PODCASTS.length + " episodes · about " + totalMin + " minutes. Tap ▶ Listen on any episode to play the recording right here, or 📖 Transcript to read it. <span class=\"gold\">Build listen-fix3 Dec 14</span></p>";
   var seriesOrder = [];
   PODCASTS.forEach(function (e) { if (seriesOrder.indexOf(e.series) < 0) seriesOrder.push(e.series); });
   seriesOrder.forEach(function (name) {
@@ -623,7 +668,7 @@ function renderPodcasts() {
         '<div style="display:flex;gap:.5rem;margin-top:.75rem">' +
         (ep.audio ? '<button type="button" class="goldbtn" data-act="podcastListen" data-i="' + idx + '" style="flex:1;font-size:1rem;padding:.75rem">' + (isOpen ? "\u23f9 Close player" : "\u25b6 Listen") + "</button>" : "") +
         '<button type="button" class="ghostbtn" data-act="podcastOpen" data-i="' + idx + '" style="flex:1;padding:.75rem">\ud83d\udcd6 Transcript</button></div>' +
-        (isOpen && ep.audio ? '<div style="margin-top:.75rem"><audio id="podcast-audio" controls preload="auto" style="width:100%" data-src="' + esc(ep.audio) + '">Your browser cannot play this recording.</audio><p id=\"podcast-status\" class=\"small gold\" style=\"margin:.5rem 0 0\"></p>' +
+        (isOpen && ep.audio ? '<div style="margin-top:.75rem"><audio id="podcast-audio" controls preload="auto" style="width:100%" data-i="' + idx + '" data-src="' + esc(ep.audio) + '">Your browser cannot play this recording.</audio><p id=\"podcast-status\" class=\"small gold\" style=\"margin:.5rem 0 0\"></p>' + '<div id="podcast-tts-controls" style="display:none;gap:.5rem;margin-top:.5rem"><button type="button" class="goldbtn" id="podcast-tts-pause" data-act="podcastTTSPause" style="flex:1;padding:.6rem">\u23f8 Pause voice</button><button type="button" class="ghostbtn" data-act="podcastTTSStop" style="flex:1;padding:.6rem">\u23f9 Stop voice</button></div>' +
           '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem" role="group" aria-label="Playback speed">' +
           [1, 1.25, 1.5, 2].map(function (r) { return '<button type="button" class="ghostbtn ratebtn" data-act="podcastRate" data-rate="' + r + '" aria-pressed="' + (r === 1) + '" style="flex:1;min-width:56px;padding:.5rem .25rem' + (r === 1 ? ";outline:2px solid #e8cd6a" : "") + '">' + r + '\u00d7</button>'; }).join("") +
           "</div></div>" : "") +
@@ -641,7 +686,7 @@ function renderPodcastDetail() {
     '<p class="small dim" style="margin:0 0 1rem">' + esc(ep.subject) + " · " + fmtClock(ep.dur) + " · " + esc(ep.date) + "</p>";
   if (ep.audio) {
     html += '<div class="card mb"><p class="small" style="margin:0 0 .5rem;font-weight:600">Listen</p>' +
-      '<audio id="podcast-audio" controls preload="auto" style="width:100%" data-src="' + esc(ep.audio) + '">Your browser cannot play this recording — use Read aloud below, or read the transcript.</audio><p id=\"podcast-status\" class=\"small gold\" style=\"margin:.5rem 0 0\"></p>' +
+      '<audio id="podcast-audio" controls preload="auto" style="width:100%" data-i="' + PODCASTS.indexOf(ep) + '" data-src="' + esc(ep.audio) + '">Your browser cannot play this recording — use Read aloud below, or read the transcript.</audio><p id=\"podcast-status\" class=\"small gold\" style=\"margin:.5rem 0 0\"></p>' + '<div id="podcast-tts-controls" style="display:none;gap:.5rem;margin-top:.5rem"><button type="button" class="goldbtn" id="podcast-tts-pause" data-act="podcastTTSPause" style="flex:1;padding:.6rem">\u23f8 Pause voice</button><button type="button" class="ghostbtn" data-act="podcastTTSStop" style="flex:1;padding:.6rem">\u23f9 Stop voice</button></div>' +
       '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.625rem" role="group" aria-label="Playback speed">' +
       [1, 1.25, 1.5, 2].map(function (r) {
         return '<button type="button" class="ghostbtn ratebtn" data-act="podcastRate" data-rate="' + r + '" aria-pressed="' + (r === 1) + '" style="flex:1;min-width:64px;padding:.5rem .25rem' + (r === 1 ? ";outline:2px solid #e8cd6a" : "") + '">' + r + '\u00d7</button>';
@@ -1375,11 +1420,20 @@ app.addEventListener("click", function (ev) {
       break;
     }
     case "podcastOpen": go({ screen: "podcastDetail", episode: PODCASTS[Number(el.getAttribute("data-i"))] }); break;
-    case "podcastListen": { var li = Number(el.getAttribute("data-i")); S.listenIdx = (S.listenIdx === li ? null : li); render(); if (S.listenIdx !== null) loadPodcastAudio(true); break; }
+    case "podcastListen": { var li = Number(el.getAttribute("data-i")); if (S.listenIdx === li) { podTTSStop(); S.listenIdx = null; render(); } else { primeTTS(); S.listenIdx = li; render(); loadPodcastAudio(true); } break; }
+    case "podcastTTSPause": {
+      if (!POD_TTS.active) break;
+      if (POD_TTS.paused) { POD_TTS.paused = false; try { window.speechSynthesis.resume(); } catch (err) {} podStatus("🔊 Speaking transcript — part " + (POD_TTS.i + 1) + " of " + POD_TTS.chunks.length + "."); }
+      else { POD_TTS.paused = true; try { window.speechSynthesis.pause(); } catch (err) {} podStatus("Voice paused."); }
+      podTTSControls(); break;
+    }
+    case "podcastTTSStop": podTTSStop(); podStatus("Voice stopped. Tap Listen to start again."); break;
     case "podcastRate": {
       var pa = document.getElementById("podcast-audio");
       var rate = Number(el.getAttribute("data-rate")) || 1;
       if (pa) pa.playbackRate = rate;
+      POD_TTS.rate = rate;
+      if (POD_TTS.active && !POD_TTS.paused) podTTSSpeakFrom(POD_TTS.i);
       Array.prototype.forEach.call(document.querySelectorAll(".ratebtn"), function (b) {
         var on = Number(b.getAttribute("data-rate")) === rate;
         b.setAttribute("aria-pressed", String(on));
