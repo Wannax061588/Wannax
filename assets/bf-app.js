@@ -565,19 +565,26 @@ function renderPodcasts() {
   var totalMin = Math.round(PODCASTS.reduce(function (a, e) { return a + e.dur; }, 0) / 60);
   var html = backHead("Podcasts") +
     '<p class="small dim mb" style="margin-top:0;line-height:1.6">Your audio briefings, hosted by Telos — essentials only: one must-know rule and its biggest trap per topic. ' +
-    PODCASTS.length + " episodes · about " + totalMin + " minutes. Open an episode to listen to the recording or read its full transcript.</p>";
+    PODCASTS.length + " episodes · about " + totalMin + " minutes. Tap ▶ Listen on any episode to play the recording right here, or 📖 Transcript to read it. <span class=\"gold\">Build listen-cards Dec 14</span></p>";
   var seriesOrder = [];
   PODCASTS.forEach(function (e) { if (seriesOrder.indexOf(e.series) < 0) seriesOrder.push(e.series); });
   seriesOrder.forEach(function (name) {
     html += '<div class="mt2"><h2 style="font-size:1.125rem">' + esc(name) + '</h2><p class="small dim" style="margin:0 0 .75rem;line-height:1.6">' + esc(SERIES_NOTES[name] || "") + '</p><div class="stack">';
     PODCASTS.filter(function (e) { return e.series === name; }).forEach(function (ep) {
       var idx = PODCASTS.indexOf(ep);
-      html += '<button type="button" class="rowbtn" data-act="podcastOpen" data-i="' + idx + '" style="align-items:flex-start">' +
-        '<span aria-hidden="true" style="display:flex;height:40px;width:40px;flex-shrink:0;align-items:center;justify-content:center;border-radius:999px;background:rgba(255,255,255,.1);color:#e8cd6a">\u25b6</span>' +
-        '<span class="grow"><span class="t" style="line-height:1.4">' + esc(ep.episode) + ". " + esc(ep.title) + "</span>" +
-        '<span class="s">' + esc(ep.subject) + " · " + fmtClock(ep.dur) + " · " + esc(ep.date) + "</span>" +
-        '<span class="clamp3 small" style="margin-top:.375rem;line-height:1.6;color:rgba(255,255,255,.85)">' + esc(ep.topics) + "</span>" +
-        '<span class="s" style="font-size:.75rem;margin-top:.375rem">Tap to listen or read</span></span></button>';
+      var isOpen = S.listenIdx === idx;
+      html += '<div class="card" style="padding:1rem">' +
+        '<span class="t" style="display:block;font-weight:600;line-height:1.4">' + esc(ep.episode) + ". " + esc(ep.title) + "</span>" +
+        '<span class="s" style="display:block;margin-top:.125rem;font-size:.875rem;color:#b8c7e0">' + esc(ep.subject) + " · " + fmtClock(ep.dur) + " · " + esc(ep.date) + "</span>" +
+        '<span class="clamp3 small" style="display:block;margin-top:.375rem;line-height:1.6;color:rgba(255,255,255,.85)">' + esc(ep.topics) + "</span>" +
+        '<div style="display:flex;gap:.5rem;margin-top:.75rem">' +
+        (ep.audio ? '<button type="button" class="goldbtn" data-act="podcastListen" data-i="' + idx + '" style="flex:1;font-size:1rem;padding:.75rem">' + (isOpen ? "\u23f9 Close player" : "\u25b6 Listen") + "</button>" : "") +
+        '<button type="button" class="ghostbtn" data-act="podcastOpen" data-i="' + idx + '" style="flex:1;padding:.75rem">\ud83d\udcd6 Transcript</button></div>' +
+        (isOpen && ep.audio ? '<div style="margin-top:.75rem"><audio id="podcast-audio" controls autoplay preload="auto" style="width:100%" src="' + esc(ep.audio) + '">Your browser cannot play this recording.</audio>' +
+          '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem" role="group" aria-label="Playback speed">' +
+          [1, 1.25, 1.5, 2].map(function (r) { return '<button type="button" class="ghostbtn ratebtn" data-act="podcastRate" data-rate="' + r + '" aria-pressed="' + (r === 1) + '" style="flex:1;min-width:56px;padding:.5rem .25rem' + (r === 1 ? ";outline:2px solid #e8cd6a" : "") + '">' + r + '\u00d7</button>'; }).join("") +
+          "</div></div>" : "") +
+        "</div>";
     });
     html += "</div></div>";
   });
@@ -1324,6 +1331,7 @@ app.addEventListener("click", function (ev) {
       break;
     }
     case "podcastOpen": go({ screen: "podcastDetail", episode: PODCASTS[Number(el.getAttribute("data-i"))] }); break;
+    case "podcastListen": { var li = Number(el.getAttribute("data-i")); S.listenIdx = (S.listenIdx === li ? null : li); render(); var pa2 = document.getElementById("podcast-audio"); if (pa2) { var pr = pa2.play(); if (pr && pr.catch) pr.catch(function () {}); } break; }
     case "podcastRate": {
       var pa = document.getElementById("podcast-audio");
       var rate = Number(el.getAttribute("data-rate")) || 1;
