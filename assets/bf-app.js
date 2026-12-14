@@ -548,7 +548,8 @@ function renderAlarm() {
     '<button type="button" class="ghostbtn" data-act="alarmOff"' + (effective ? "" : " disabled") + ">Turn off</button></div>" +
     (effective ? '<p class="small dim">Alarm is set for <strong style="color:#fff">' + esc(effective) + "</strong> every day.</p>" : '<p class="small dim">No alarm is set right now.</p>') +
     (S.saved ? '<p class="small ok" role="status" style="font-weight:500">Saved.</p>' : "") +
-    '<p class="small dim" style="border-top:1px solid rgba(255,255,255,.1);padding-top:.75rem;line-height:1.6">Honest limitation: BarForge is a web app, so the alarm can only ring while BarForge is open on your phone. Leave it open overnight if you want the wake-up.</p></div>';
+    '<p class="small dim" style="border-top:1px solid rgba(255,255,255,.1);padding-top:.75rem;line-height:1.6">Honest limitation: BarForge is a web app, so the alarm can only ring while BarForge is open on your phone. Leave it open overnight — or use the iOS Shortcut workaround below so it opens itself at wake-up time.</p>' +
+    '<p class="small dim" style="line-height:1.6"><strong class="gold">iOS Shortcut (closed-app workaround):</strong> Shortcuts app → Automation → + → Time of Day → set your wake-up time, Daily → Open URLs → paste this page\'s address with <strong>?alarm=1</strong> added at the end (e.g. …csb.app/?alarm=1) → turn off Ask Before Running. At that time your iPhone opens BarForge straight into the ringing wake-up questions. If sound is blocked until you touch the screen, tap once and the alarm sound starts.</p></div>';
   return html;
 }
 var alarmRinging = false, alarmLastFired = "", alarmAudio = null;
@@ -1068,3 +1069,15 @@ app.addEventListener("input", function (ev) {
   }
 });
 render();
+(function () {
+  try {
+    var q = window.location.search || "", h = window.location.hash || "";
+    if (/[?&]alarm=1/.test(q) || h === "#alarm") {
+      document.addEventListener("pointerdown", function once() {
+        document.removeEventListener("pointerdown", once);
+        if (alarmRinging && (!alarmAudio || alarmAudio.state === "suspended")) startAlarmSound();
+      });
+      fireAlarm();
+    }
+  } catch (err) { /* deep link unavailable */ }
+})();
