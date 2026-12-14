@@ -8,7 +8,7 @@ var D = window.BF || { q: [], c: [], e: [], p: [] };
 var QUESTIONS = D.q.map(function (r) { return { id: r[0], subject: r[1], type: r[2], badge: r[3], stem: r[4], options: r[5], correct: r[6], explanation: r[7], setLabel: r[8] }; });
 var CARDS = D.c.map(function (r) { return { id: r[0], subject: r[1], topic: r[2], front: r[3], back: r[4], source: r[5] }; });
 var ESSAYS = D.e.map(function (r) { return { id: r[0], exam: r[1], number: r[2], subject: r[3], text: r[4], asked: r[5], a1: r[6], a2: r[7] }; });
-var PODCASTS = D.p.map(function (r) { return { series: r[0], episode: r[1], title: r[2], subject: r[3], dur: r[4], date: r[5], topics: r[6], script: r[7] }; });
+var PODCASTS = D.p.map(function (r) { return { series: r[0], episode: r[1], title: r[2], subject: r[3], dur: r[4], date: r[5], topics: r[6], script: r[7], audio: r[8] || "" }; });
 var QBYID = {}; QUESTIONS.forEach(function (q) { QBYID[q.id] = q; });
 var CBYID = {}; CARDS.forEach(function (c) { CBYID[c.id] = c; });
 
@@ -101,7 +101,36 @@ function speakText(text) {
     return true;
   } catch (err) { return false; }
 }
-function stopSpeaking() { if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (err) {} } }
+function stopSpeaking() { readingAloud = false; if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (err) {} } }
+var readingAloud = false, readResumeTimer = null;
+function readAloudText(text) {
+  if (!("speechSynthesis" in window)) return false;
+  stopSpeaking();
+  /* Chunk into short utterances: iOS/Chrome cut off one very long utterance. */
+  var chunks = [];
+  String(text).split(/\n+/).forEach(function (para) {
+    var sentences = para.match(/[^.!?]+[.!?]+["'\u201d)]?\s*|[^.!?]+$/g) || [para];
+    var cur = "";
+    sentences.forEach(function (sent) {
+      if ((cur + sent).length > 220 && cur) { chunks.push(cur); cur = sent; }
+      else cur += sent;
+    });
+    if (cur.trim()) chunks.push(cur);
+  });
+  chunks = chunks.map(function (c) { return c.trim(); }).filter(Boolean);
+  if (!chunks.length) return false;
+  readingAloud = true;
+  chunks.forEach(function (chunk, i) {
+    var u = new SpeechSynthesisUtterance(chunk);
+    u.rate = 0.98;
+    if (i === chunks.length - 1) u.onend = function () { readingAloud = false; var b = document.getElementById("podcast-read-btn"); if (b) b.textContent = "Read aloud"; };
+    window.speechSynthesis.speak(u);
+  });
+  if (!readResumeTimer) readResumeTimer = window.setInterval(function () {
+    if (readingAloud && window.speechSynthesis.speaking && !window.speechSynthesis.paused) { try { window.speechSynthesis.resume(); } catch (err) {} }
+  }, 10000);
+  return true;
+}
 function srSupported() { return Boolean(window.SpeechRecognition || window.webkitSpeechRecognition); }
 function listenOnce(cb) {
   var Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -124,7 +153,7 @@ var timers = [];
 function later(fn, ms) { timers.push(window.setTimeout(fn, ms)); }
 function every(fn, ms) { timers.push(window.setInterval(fn, ms)); }
 function clearTimers() { timers.forEach(function (t) { window.clearTimeout(t); window.clearInterval(t); }); timers = []; }
-function go(screen) { clearTimers(); stopSpeaking(); S = screen; render(); window.scrollTo(0, 0); }
+function go(screen) { clearTimers(); stopSpeaking(); var pa = document.getElementById("podcast-audio"); if (pa) { try { pa.pause(); } catch (err) {} } S = screen; render(); window.scrollTo(0, 0); }
 function counts() {
   var official = QUESTIONS.filter(function (q) { return q.badge === "official"; }).length;
   return { official: official, created: QUESTIONS.length - official, essays: ESSAYS.length, cards: CARDS.length };
@@ -155,10 +184,11 @@ function renderHome() {
   html += modeRow("quizSetup", "Multiple Choice", "One subject or a Compilation — tap an answer, check, read the explanation");
   html += modeRow("testsSetup", "Tests", "Fixed subject tests (20 per subject) + Mixed full practice test — exam conditions, timed, flagged");
   html += modeRow("speakSetup", "Speak the Answer", "Hear the question, answer out loud, graded on the key terms");
-  html += modeRow("podcasts", "Podcasts", "Your MEE, Civil Litigation, Torts, Constitutional Law, Real Property, Contracts, Criminal Law & Procedure, Evidence, and Business Associations briefings — read the transcripts here; audio plays in the Muse version of BarForge");
+  html += modeRow("podcasts", "Podcasts", PODCASTS.length + " audio briefings — listen to the recording or read the full transcript, episode by episode");
   html += modeRow("essays", "Essays", c.essays + " official MEE essays with both published sample answers");
   html += modeRow("alarm", "Alarm", P.alarm ? "Set for " + P.alarm + " — stops after 3 correct spoken answers" : "Wake up to 3 spoken questions");
   html += modeRow("browse", "Browse Questions", "Search the whole bank — read-only, nothing is recorded");
+  html += modeRow("transfer", "Transfer progress", "Export or import mistakes, stats, streak, alarm and test history between links/devices");
   if (P.mq.length) html += modeRow("mistakesQuiz", "Mistakes Quiz", P.mq.length + " questions to re-run — get one right here and it leaves the list", "mistake");
   if (P.mc.length) html += modeRow("mistakesCards", "Mistakes Cards", P.mc.length + " cards you marked Don't know", "mistake");
   html += "</div>";
@@ -404,6 +434,26 @@ function renderCardsRun() {
   return html;
 }
 
+
+/* -------- NCBE official sample link cards (link out; not reproduced) -------- */
+function officialLinkCards() {
+  var links = [
+    ["Sample Standard Performance Task — In re Johnston", "NCBE official sample · will-contest objective memo · ~60 min · scoring guide on the page", "https://www.ncbex.org/exams/nextgen/sample-questions/performance-task/sample-pt"],
+    ["Sample Legal Research Performance Task — In re Jane Smith", "NCBE official sample · 4 multiple-choice + 1 short-answer + 1 writing assignment · ~60 min · scoring guides on the page", "https://www.ncbex.org/exams/nextgen/sample-questions/performance-task/sample-research-pt"],
+    ["NCBE NextGen Sample Questions — all official samples & scoring guides", "NCBE official sample hub · standalone MCQ, Integrated Question Sets, Performance Tasks", "https://www.ncbex.org/exams/nextgen/sample-questions"]
+  ];
+  var html = '<h2 style="font-size:1.125rem;margin:1rem 0 .5rem">NCBE official samples</h2><div class="stack" style="margin-bottom:1rem">';
+  links.forEach(function (l) {
+    html += '<a class="rowbtn" href="' + l[2] + '" target="_blank" rel="noopener noreferrer" style="align-items:flex-start;text-decoration:none"><span class="grow">' +
+      '<span class="t">' + esc(l[0]) + '</span>' +
+      '<span class="s" style="display:flex;align-items:center;gap:.5rem;margin-top:.25rem"><span class="badge official">NCBE (official)</span></span>' +
+      '<span class="s" style="margin-top:.5rem;line-height:1.6">' + esc(l[1]) + '</span>' +
+      '<span class="s" style="font-size:.75rem;margin-top:.5rem">Opens on ncbex.org — official NCBE material, personal study use only</span></span>' +
+      '<span class="chev" aria-hidden="true">\u2197</span></a>';
+  });
+  return html + "</div>";
+}
+
 /* -------- Essays -------- */
 function officialBadge() { return '<span class="badge official">MEE (official)</span>'; }
 function renderEssays() {
@@ -414,7 +464,7 @@ function renderEssays() {
     var n = s === "All" ? ESSAYS.length : ESSAYS.filter(function (e) { return e.subject === s; }).length;
     html += '<button type="button" class="chip' + (S.filter === s ? " active" : "") + '" data-act="essayFilter" data-filter="' + esc(s) + '" aria-pressed="' + (S.filter === s) + '">' + esc(s) + " · " + n + "</button>";
   });
-  html += '</div><div class="stack">';
+  html += '</div>' + officialLinkCards() + '<div class="stack">';
   shown.forEach(function (e) {
     html += '<button type="button" class="rowbtn" data-act="essayOpen" data-id="' + esc(e.id) + '" style="align-items:flex-start"><span class="grow">' +
       '<span class="t">' + esc(e.exam) + " · Essay " + e.number + "</span>" +
@@ -455,7 +505,7 @@ function renderBrowse() {
     return (q.stem + "\n" + q.explanation + "\n" + q.options.join("\n")).toLowerCase().indexOf(term) >= 0;
   });
   var html = backHead("Browse Questions") +
-    '<p class="small dim" style="margin-top:0">Read-only — browsing records no mistakes and no stats.</p>' +
+    '<p class="small dim" style="margin-top:0">Read-only — browsing records no mistakes and no stats.</p>' + officialLinkCards() +
     '<label class="sr" for="browse-search">Search questions</label>' +
     '<input id="browse-search" class="field mb" placeholder="Search stems, options, explanations…" data-bind="term" value="' + esc(S.term || "") + '" />' +
     '<div class="chips">';
@@ -490,7 +540,7 @@ function renderBrowseDetail() {
   return html + "</div>";
 }
 
-/* -------- Podcasts (transcripts; audio stays in the Muse version) -------- */
+/* -------- Podcasts (listen to the recording, or read the transcript) -------- */
 var SERIES_NOTES = {
   "February 2027 MEE Briefings": "The complete set — all eight predicted subjects, in study order.",
   "Torts Briefings": "The complete series — all 19 chapters of the Concise Restatement of Torts, third edition, in six parts, with the New York notes flagged.",
@@ -500,13 +550,15 @@ var SERIES_NOTES = {
   "Criminal Law & Procedure Briefings": "The complete series — the Emanuel Criminal Law outline (9th ed.) and the Emanuel Criminal Procedure outline (33rd ed.), in seven parts, with the New York notes flagged.",
   "Evidence Briefings": "The complete series — all 12 chapters of the Emanuel Evidence outline (10th ed.), in six parts, with the New York notes flagged.",
   "Business Associations Briefings": "The complete series — the Emanuel Corporations outline (8th ed.), in six parts, with the New York notes flagged.",
-  "Civil Litigation Briefings": "The complete series — all 41 topics of the Civil Procedure study book, plus law of the case and full faith and credit as extra material, and a bonus episode on New York CPLR."
+  "Civil Litigation Briefings": "The complete series — all 41 topics of the Civil Procedure study book, plus law of the case and full faith and credit as extra material, and a bonus episode on New York CPLR.",
+  "Family Law Briefings": "The complete series — Emanuel Family Law, 6th edition, chapters 1–9 in eight parts, essentials only.",
+  "Civil Procedure Briefings": "The complete series — the Glannon Civil Procedure Coursebook, 5th edition, in eight parts, with New York CPLR distinctions flagged."
 };
 function renderPodcasts() {
   var totalMin = Math.round(PODCASTS.reduce(function (a, e) { return a + e.dur; }, 0) / 60);
   var html = backHead("Podcasts") +
     '<p class="small dim mb" style="margin-top:0;line-height:1.6">Your audio briefings, hosted by Telos — essentials only: one must-know rule and its biggest trap per topic. ' +
-    PODCASTS.length + " episodes · about " + totalMin + " minutes. In this phone version each episode opens its full transcript to read; the audio itself plays in the Muse version of BarForge.</p>";
+    PODCASTS.length + " episodes · about " + totalMin + " minutes. Open an episode to listen to the recording or read its full transcript.</p>";
   var seriesOrder = [];
   PODCASTS.forEach(function (e) { if (seriesOrder.indexOf(e.series) < 0) seriesOrder.push(e.series); });
   seriesOrder.forEach(function (name) {
@@ -514,11 +566,11 @@ function renderPodcasts() {
     PODCASTS.filter(function (e) { return e.series === name; }).forEach(function (ep) {
       var idx = PODCASTS.indexOf(ep);
       html += '<button type="button" class="rowbtn" data-act="podcastOpen" data-i="' + idx + '" style="align-items:flex-start">' +
-        '<span aria-hidden="true" style="display:flex;height:40px;width:40px;flex-shrink:0;align-items:center;justify-content:center;border-radius:999px;background:rgba(255,255,255,.1);color:#e8cd6a">☰</span>' +
+        '<span aria-hidden="true" style="display:flex;height:40px;width:40px;flex-shrink:0;align-items:center;justify-content:center;border-radius:999px;background:rgba(255,255,255,.1);color:#e8cd6a">\u25b6</span>' +
         '<span class="grow"><span class="t" style="line-height:1.4">' + esc(ep.episode) + ". " + esc(ep.title) + "</span>" +
         '<span class="s">' + esc(ep.subject) + " · " + fmtClock(ep.dur) + " · " + esc(ep.date) + "</span>" +
         '<span class="clamp3 small" style="margin-top:.375rem;line-height:1.6;color:rgba(255,255,255,.85)">' + esc(ep.topics) + "</span>" +
-        '<span class="s" style="font-size:.75rem;margin-top:.375rem">Tap to read the transcript</span></span></button>';
+        '<span class="s" style="font-size:.75rem;margin-top:.375rem">Tap to listen or read</span></span></button>';
     });
     html += "</div></div>";
   });
@@ -529,8 +581,20 @@ function renderPodcastDetail() {
   var html = backHead(ep.series);
   html += '<p class="kicker">' + esc(ep.series) + " · Episode " + esc(ep.episode) + "</p>" +
     '<h2 style="font-size:1.25rem;margin:.375rem 0;line-height:1.4">' + esc(ep.title) + "</h2>" +
-    '<p class="small dim" style="margin:0 0 1rem">' + esc(ep.subject) + " · " + fmtClock(ep.dur) + " · " + esc(ep.date) + "</p>" +
-    '<div class="card mb"><p class="small" style="margin:0;line-height:1.6">Audio plays in the Muse version of BarForge — the recording is too large to carry in this phone copy. The full transcript is here to read.</p></div>' +
+    '<p class="small dim" style="margin:0 0 1rem">' + esc(ep.subject) + " · " + fmtClock(ep.dur) + " · " + esc(ep.date) + "</p>";
+  if (ep.audio) {
+    html += '<div class="card mb"><p class="small" style="margin:0 0 .5rem;font-weight:600">Listen</p>' +
+      '<audio id="podcast-audio" controls preload="none" style="width:100%" src="' + esc(ep.audio) + '">Your browser cannot play this recording — use Read aloud below, or read the transcript.</audio>' +
+      '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.625rem" role="group" aria-label="Playback speed">' +
+      [1, 1.25, 1.5, 2].map(function (r) {
+        return '<button type="button" class="ghostbtn ratebtn" data-act="podcastRate" data-rate="' + r + '" aria-pressed="' + (r === 1) + '" style="flex:1;min-width:64px;padding:.5rem .25rem' + (r === 1 ? ";outline:2px solid #e8cd6a" : "") + '">' + r + '\u00d7</button>';
+      }).join("") +
+      '</div><p class="small dim" style="margin:.625rem 0 0;line-height:1.6">Tap play; drag the bar to seek. If the recording will not start on your connection, Read aloud below speaks the transcript instead.</p></div>';
+  }
+  html += '<div class="card mb"><p class="small" style="margin:0 0 .5rem;font-weight:600">Read</p>' +
+    '<button type="button" class="goldbtn" id="podcast-read-btn" data-act="podcastRead" style="width:100%">Read aloud</button>' +
+    '<p class="small dim" style="margin:.625rem 0 0;line-height:1.6">Read aloud uses your phone\u2019s built-in voice to speak the transcript below. Tap again to stop; leaving this episode stops it too.</p></div>' +
+    '<h2 style="font-size:1.125rem;margin:0 0 .75rem">Transcript</h2>' +
     '<div class="card transcript">' +
     ep.script.split("\n\n").map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") +
     "</div>";
@@ -818,6 +882,80 @@ function renderTestResults(answered, totalTime) {
   return html;
 }
 
+
+/* -------- Progress transfer (export / import across links & devices) -------- */
+function sanitizeProgress(parsed) {
+  var out = freshProgress();
+  if (!parsed || typeof parsed !== "object") return null;
+  if (Array.isArray(parsed.mq)) out.mq = parsed.mq.filter(function (x) { return typeof x === "string"; });
+  if (Array.isArray(parsed.mc)) out.mc = parsed.mc.filter(function (x) { return typeof x === "string"; });
+  if (parsed.stats && typeof parsed.stats === "object") out.stats = parsed.stats;
+  if (parsed.streak && typeof parsed.streak === "object") out.streak = { count: Number(parsed.streak.count) || 0, last: parsed.streak.last || null };
+  if (typeof parsed.alarm === "string") out.alarm = parsed.alarm;
+  if (Array.isArray(parsed.tests)) out.tests = parsed.tests;
+  if (parsed.fixed && typeof parsed.fixed === "object") out.fixed = parsed.fixed;
+  if (parsed.fixedResume && typeof parsed.fixedResume === "object") out.fixedResume = parsed.fixedResume;
+  return out;
+}
+function exportProgressCode() {
+  var payload = { app: "barforge", v: 1, exportedAt: new Date().toISOString(), progress: P };
+  return "BFPROGRESS1:" + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+}
+function parseProgressCode(text) {
+  var t = String(text || "").trim();
+  if (!t) return null;
+  try {
+    var obj;
+    if (t.indexOf("BFPROGRESS1:") === 0) obj = JSON.parse(decodeURIComponent(escape(atob(t.slice(12).replace(/\s+/g, "")))));
+    else obj = JSON.parse(t);
+    if (obj && obj.progress) obj = obj.progress;
+    return sanitizeProgress(obj);
+  } catch (err) { return null; }
+}
+function mergeProgress(inc) {
+  function union(a, b) { var seen = {}, out = []; a.concat(b).forEach(function (x) { if (!seen[x]) { seen[x] = 1; out.push(x); } }); return out; }
+  P.mq = union(P.mq, inc.mq); P.mc = union(P.mc, inc.mc);
+  Object.keys(inc.stats || {}).forEach(function (k) {
+    var cur = P.stats[k] || {}, n = inc.stats[k] || {};
+    P.stats[k] = { answered: Math.max(cur.answered || 0, n.answered || 0), correct: Math.max(cur.correct || 0, n.correct || 0),
+      timed: Math.max(cur.timed || 0, n.timed || 0), timeSec: Math.max(cur.timeSec || 0, n.timeSec || 0) };
+  });
+  if ((inc.streak.count || 0) > (P.streak.count || 0)) P.streak = inc.streak;
+  if (!P.alarm && inc.alarm) P.alarm = inc.alarm;
+  var seenT = {}; P.tests.forEach(function (t) { seenT[JSON.stringify(t)] = 1; });
+  (inc.tests || []).forEach(function (t) { if (!seenT[JSON.stringify(t)]) P.tests.push(t); });
+  Object.keys(inc.fixed || {}).forEach(function (k) {
+    var cur = P.fixed[k], n = inc.fixed[k];
+    if (!cur || (n.best || 0) > (cur.best || 0) || (n.attempts || 0) > (cur.attempts || 0)) P.fixed[k] = n;
+  });
+  Object.keys(inc.fixedResume || {}).forEach(function (k) { if (!P.fixedResume[k]) P.fixedResume[k] = inc.fixedResume[k]; });
+}
+function progressSummary(pr) {
+  var answered = 0; Object.keys(pr.stats || {}).forEach(function (k) { answered += pr.stats[k].answered || 0; });
+  return answered + " answered · " + pr.mq.length + " mistake questions · " + pr.mc.length + " mistake cards · " +
+    Object.keys(pr.fixed || {}).length + " fixed tests done · streak " + (pr.streak.count || 0);
+}
+function renderTransfer() {
+  var html = backHead("Transfer progress");
+  html += '<p class="small dim" style="margin-top:0;line-height:1.6">Progress saves separately on each link and device. To move it: on the old link, copy your export code below; on the new link, paste it under Import. Current progress here: ' + esc(progressSummary(P)) + '.</p>';
+  html += '<h2 style="font-size:1.125rem">Export progress</h2>' +
+    '<label class="lbl" for="export-code">Your progress code</label>' +
+    '<textarea id="export-code" class="field" rows="5" readonly>' + esc(exportProgressCode()) + '</textarea>' +
+    '<div class="grid2 mt"><button type="button" class="goldbtn" data-act="exportCopy">Copy code</button>' +
+    '<button type="button" class="ghostbtn" data-act="exportDownload">Download file</button></div>';
+  if (S.exportMsg) html += '<p class="small gold" style="margin-top:.5rem">' + esc(S.exportMsg) + '</p>';
+  html += '<h2 style="font-size:1.125rem;margin-top:1.5rem">Import progress</h2>' +
+    '<label class="lbl" for="import-code">Paste a progress code</label>' +
+    '<textarea id="import-code" class="field" rows="5" placeholder="BFPROGRESS1:..." data-bind="importCode">' + esc(S.importCode || "") + '</textarea>' +
+    '<label class="lbl mt" for="import-file">Or choose an exported file</label>' +
+    '<input id="import-file" class="field" type="file" accept=".json,.txt,text/plain,application/json" />' +
+    '<div class="grid2 mt"><button type="button" class="goldbtn" data-act="importMerge">Import (merge)</button>' +
+    '<button type="button" class="ghostbtn" data-act="importReplace">Replace all</button></div>' +
+    '<p class="small dim" style="line-height:1.6">Merge keeps the best of both (mistakes combined, higher stats/test scores kept). Replace overwrites progress on this link with the imported progress.</p>';
+  if (S.importMsg) html += '<p class="small" style="margin-top:.5rem;color:' + (S.importOk ? "#6ee7b7" : "#fca5a5") + '">' + esc(S.importMsg) + '</p>';
+  return html;
+}
+
 /* -------- render + events -------- */
 function render() {
   var html = "";
@@ -839,6 +977,7 @@ function render() {
     case "podcasts": html = renderPodcasts(); break;
     case "podcastDetail": html = renderPodcastDetail(); break;
     case "alarm": html = renderAlarm(); break;
+    case "transfer": html = renderTransfer(); break;
     case "testsSetup": html = renderTestsSetup(); break;
     case "test": html = renderTest(); break;
     default: html = renderHome();
@@ -875,6 +1014,7 @@ app.addEventListener("click", function (ev) {
     case "essays": go({ screen: "essays", filter: "All" }); break;
     case "browse": go({ screen: "browse", subject: "All", term: "" }); break;
     case "alarm": go({ screen: "alarm", alarmInput: P.alarm || "07:00", saved: false }); break;
+    case "transfer": go({ screen: "transfer", importCode: "", importMsg: "", exportMsg: "" }); break;
     case "mistakesQuiz": {
       var qs = QUESTIONS.filter(function (x) { return P.mq.indexOf(x.id) >= 0; });
       if (qs.length) go(newSession("quiz", "Mistakes Quiz", shuffle(qs), true));
@@ -978,6 +1118,24 @@ app.addEventListener("click", function (ev) {
       break;
     }
     case "podcastOpen": go({ screen: "podcastDetail", episode: PODCASTS[Number(el.getAttribute("data-i"))] }); break;
+    case "podcastRate": {
+      var pa = document.getElementById("podcast-audio");
+      var rate = Number(el.getAttribute("data-rate")) || 1;
+      if (pa) pa.playbackRate = rate;
+      Array.prototype.forEach.call(document.querySelectorAll(".ratebtn"), function (b) {
+        var on = Number(b.getAttribute("data-rate")) === rate;
+        b.setAttribute("aria-pressed", String(on));
+        b.style.outline = on ? "2px solid #e8cd6a" : "";
+      });
+      break;
+    }
+    case "podcastRead": {
+      var btn = document.getElementById("podcast-read-btn");
+      if (readingAloud) { stopSpeaking(); if (btn) btn.textContent = "Read aloud"; }
+      else if (S.episode && readAloudText(S.episode.title + ". " + S.episode.script)) { if (btn) btn.textContent = "Stop reading"; }
+      else if (btn) btn.textContent = "Read aloud not supported on this device";
+      break;
+    }
     case "alarmSave":
       P.alarm = S.alarmInput || null; save();
       S.saved = true; S.savedTime = P.alarm; render();
@@ -1036,6 +1194,37 @@ app.addEventListener("click", function (ev) {
     case "testKeepWorking": S.confirmSubmit = false; render(); break;
     case "testSubmitAnyway": submitTest(false); break;
     case "testStay": S.confirmLeave = false; render(); break;
+
+    case "exportCopy": {
+      var code = exportProgressCode();
+      var ta = document.getElementById("export-code");
+      function doneCopy(ok) { S.exportMsg = ok ? "Copied — paste it into Import on the new link." : "Copy failed — long-press the code and copy manually."; render(); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(function () { doneCopy(true); }, function () { doneCopy(false); });
+      else if (ta) { ta.focus(); ta.select(); try { doneCopy(document.execCommand("copy")); } catch (err) { doneCopy(false); } }
+      break;
+    }
+    case "exportDownload": {
+      try {
+        var blob = new Blob([JSON.stringify({ app: "barforge", v: 1, exportedAt: new Date().toISOString(), progress: P }, null, 2)], { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = "barforge-progress.json";
+        document.body.appendChild(a); a.click(); a.remove();
+        S.exportMsg = "Downloaded barforge-progress.json — import that file on the new link.";
+      } catch (err) { S.exportMsg = "Download failed — copy the code instead."; }
+      render();
+      break;
+    }
+    case "importMerge": case "importReplace": {
+      var inc = parseProgressCode(S.importCode);
+      if (!inc) { S.importOk = false; S.importMsg = "That code could not be read — paste the full BFPROGRESS1 code or choose the exported file."; render(); break; }
+      if (act === "importReplace") P = inc; else mergeProgress(inc);
+      save();
+      S.importOk = true;
+      S.importMsg = (act === "importReplace" ? "Progress replaced. " : "Progress merged. ") + "Now here: " + progressSummary(P) + ".";
+      S.importCode = "";
+      render();
+      break;
+    }
     case "reviewFilter": S.reviewFilter = el.getAttribute("data-f"); render(); break;
     case "reviewToggle": {
       var ri = Number(el.getAttribute("data-i"));
@@ -1060,7 +1249,8 @@ app.addEventListener("input", function (ev) {
     S.typed = el.value;
     var btn = app.querySelector('[data-act="gradeTyped"]');
     if (btn) btn.disabled = !S.typed.trim();
-  } else if (bind === "draft") S.draft = el.value;
+  } else if (bind === "importCode") S.importCode = el.value;
+  else if (bind === "draft") S.draft = el.value;
   else if (bind === "essayDraft") S.draft = el.value;
   else if (bind === "alarmInput") {
     S.alarmInput = el.value; S.saved = false;
@@ -1068,6 +1258,15 @@ app.addEventListener("input", function (ev) {
     if (saveBtn) saveBtn.disabled = !S.alarmInput;
   }
 });
+app.addEventListener("change", function (ev) {
+  var el = ev.target;
+  if (!el || el.id !== "import-file" || !el.files || !el.files[0]) return;
+  var reader = new FileReader();
+  reader.onload = function () { S.importCode = String(reader.result || ""); S.importMsg = "File loaded — tap Import (merge) or Replace all."; S.importOk = true; render(); };
+  reader.onerror = function () { S.importMsg = "Could not read that file."; S.importOk = false; render(); };
+  reader.readAsText(el.files[0]);
+});
+
 render();
 (function () {
   try {
