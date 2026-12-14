@@ -145,7 +145,7 @@ var CBYID = {}; CARDS.forEach(function (c) { CBYID[c.id] = c; });
 
 /* ---------------- persistence (this device only) ---------------- */
 var LS_KEY = "barforge-standalone-v1";
-function freshProgress() { return { mq: [], mc: [], stats: {}, streak: { count: 0, last: null }, alarm: null, tests: [] }; }
+function freshProgress() { return { mq: [], mc: [], stats: {}, streak: { count: 0, last: null }, alarm: null, tests: [], fixed: {}, fixedResume: {} }; }
 var P = freshProgress();
 try {
   var raw = window.localStorage.getItem(LS_KEY);
@@ -158,6 +158,8 @@ try {
       if (parsed.streak && typeof parsed.streak === "object") P.streak = { count: Number(parsed.streak.count) || 0, last: parsed.streak.last || null };
       if (typeof parsed.alarm === "string") P.alarm = parsed.alarm;
       if (Array.isArray(parsed.tests)) P.tests = parsed.tests;
+      if (parsed.fixed && typeof parsed.fixed === "object") P.fixed = parsed.fixed;
+      if (parsed.fixedResume && typeof parsed.fixedResume === "object") P.fixedResume = parsed.fixedResume;
     }
   }
 } catch (err) { P = freshProgress(); }
@@ -716,6 +718,54 @@ window.setInterval(function () {
 /* -------- Tests -------- */
 var TEST_LENGTHS = [25, 50, 100], SEC_PER_Q = 120;
 function testPool() { return QUESTIONS.filter(function (q) { return q.type !== "reveal"; }); }
+
+var FIXED_SIZE = 50;
+function fixedPool(subject) {
+  var pool = testPool().filter(function (q) { return subject === "Mixed" || q.subject === subject; });
+  return pool.slice().sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+}
+function fixedTestsFor(subject) {
+  var pool = fixedPool(subject), out = [];
+  for (var i = 0; i < pool.length; i += FIXED_SIZE) out.push(pool.slice(i, i + FIXED_SIZE));
+  return out;
+}
+function fixedKey(subject, n) { return subject + " Test " + n; }
+function saveFixedResume() {
+  if (!S.fixedKey || S.submitted) return;
+  P.fixedResume[S.fixedKey] = { answers: S.answers, flagged: S.flagged, index: S.index, timeLeft: S.timeLeft };
+  save();
+}
+function startFixedTest(subject, n, resume) {
+  var tests = fixedTestsFor(subject), tqs = tests[n - 1];
+  if (!tqs || !tqs.length) return;
+  var key = fixedKey(subject, n), saved = resume ? P.fixedResume[key] : null;
+  if (!resume) { delete P.fixedResume[key]; save(); }
+  go({ screen: "test", title: key, fixedKey: key, questions: tqs,
+    index: saved ? Math.min(saved.index || 0, tqs.length - 1) : 0,
+    answers: saved && saved.answers && saved.answers.length === tqs.length ? saved.answers : tqs.map(function () { return []; }),
+    flagged: saved ? (saved.flagged || []) : [],
+    timeLeft: saved && saved.timeLeft > 0 ? saved.timeLeft : tqs.length * SEC_PER_Q,
+    submitted: false, timeUsed: 0, confirmSubmit: false, confirmLeave: false, reviewFilter: "all", expanded: [] });
+  every(function () {
+    if (S.screen !== "test" || S.submitted) return;
+    S.timeLeft = Math.max(0, S.timeLeft - 1);
+    var pill = document.getElementById("test-timer");
+    if (pill) { pill.textContent = fmtClock(S.timeLeft); pill.className = "timerpill" + (S.timeLeft <= 300 ? " low" : ""); }
+    if (S.timeLeft % 10 === 0) saveFixedResume();
+    if (S.timeLeft <= 0) submitTest(true);
+  }, 1000);
+}
+function renderFixedTests(subject) {
+  var tests = fixedTestsFor(subject);
+  var done = tests.filter(function (_, i) { return P.fixed[fixedKey(subject, i + 1)]; }).length;
+  var html = '<h2>Fixed tests — ' + esc(subject) + '</h2><p class="small dim mb">' + tests.length + ' numbered tests of 50 questions in fixed order · ' + done + ' of ' + tests.length + ' completed. Same questions every time, so scores are comparable.</p><div class="stack">';
+  tests.forEach(function (tqs, i) {
+    var n = i + 1, key = fixedKey(subject, n), rec = P.fixed[key], res = P.fixedResume[key];
+    var status = rec ? ("Completed · " + rec.correct + "/" + rec.total + " · " + Math.round(rec.correct / Math.max(1, rec.total) * 100) + "%" + (rec.best != null && rec.best !== rec.correct ? " · best " + rec.best + "/" + rec.total : "") + " · " + rec.date) : (res ? "In progress — resume where you left off" : "Not started");
+    html += '<button type="button" class="rowbtn" data-act="' + (res && !rec ? "fixedResume" : "fixedStart") + '" data-subject="' + esc(subject) + '" data-n="' + n + '"><span class="grow"><span class="t">' + esc(key) + '</span><span class="s">' + tqs.length + ' questions · ' + fmtClock(tqs.length * SEC_PER_Q) + ' · ' + esc(status) + '</span></span><span class="gold">' + (rec ? "Retake" : res ? "Resume" : "Start") + '</span></button>';
+  });
+  return html + '</div>';
+}
 function renderTestsSetup() {
   var pool = testPool();
   var availFor = function (s) { return s === "Mixed" ? pool.length : pool.filter(function (q) { return q.subject === s; }).length; };
@@ -723,7 +773,9 @@ function renderTestsSetup() {
   var effective = Math.min(S.length, available);
   var html = backHead("Tests") +
     '<p class="small dim mb" style="margin-top:0;line-height:1.6">Full practice tests under exam conditions: 2 minutes per question, no feedback or explanations until you submit. Flag questions, move back and forth, and review everything at the end. Wrong answers go to your Mistakes list.</p>' +
-    '<h2>Test length</h2><div class="grid3 mb" role="group" aria-label="Test length">';
+    '<h2>Subject</h2><div class="stack mb">' + ["Mixed"].concat(SUBJECTS).map(function (s) { var avail = availFor(s); return '<button type="button" class="rowbtn' + (S.subject === s ? " chosen" : "") + '" data-act="testSubject" data-subject="' + esc(s) + '"><span class="grow"><span class="t">' + (s === "Mixed" ? "Mixed — all subjects" : esc(s)) + '</span><span class="s">' + avail + ' questions · ' + fixedTestsFor(s).length + ' fixed tests</span></span>' + (S.subject === s ? '<span class="gold">●</span>' : "") + '</button>'; }).join("") + '</div>' +
+    renderFixedTests(S.subject) +
+    '<h2 class="mt2">Practice test (random questions)</h2><h2>Test length</h2><div class="grid3 mb" role="group" aria-label="Test length">';
   TEST_LENGTHS.forEach(function (n) {
     html += '<button type="button" class="rowbtn' + (S.length === n ? " chosen" : "") + '" data-act="testLength" data-n="' + n + '" aria-pressed="' + (S.length === n) + '" style="justify-content:center;text-align:center;padding:.875rem"><span><span style="display:block;font-size:1.125rem;font-weight:700" class="num">' + n + '</span><span class="dim" style="display:block;font-size:.75rem">questions · ' + fmtClock(n * SEC_PER_Q) + "</span></span></button>";
   });
@@ -813,7 +865,12 @@ function submitTest(auto) {
     P.stats[q.subject] = s;
     if (!ok && P.mq.indexOf(q.id) < 0) P.mq.push(q.id);
   });
-  P.tests.unshift({ subject: S.title.replace(/ Test$/, ""), total: qs.length, correct: correct, timeUsedSec: S.timeUsed, date: localDateStr() });
+  P.tests.unshift({ subject: S.fixedKey || S.title.replace(/ Test$/, ""), total: qs.length, correct: correct, timeUsedSec: S.timeUsed, date: localDateStr() });
+  if (S.fixedKey) {
+    var prev = P.fixed[S.fixedKey];
+    P.fixed[S.fixedKey] = { correct: correct, total: qs.length, date: localDateStr(), best: prev ? Math.max(prev.best != null ? prev.best : prev.correct, correct) : correct, attempts: (prev && prev.attempts ? prev.attempts : 0) + 1 };
+    delete P.fixedResume[S.fixedKey];
+  }
   P.tests = P.tests.slice(0, 100);
   touchStreak(); save();
   render(); window.scrollTo(0, 0);
@@ -1045,6 +1102,8 @@ app.addEventListener("click", function (ev) {
       P.alarm = null; save();
       S.saved = true; S.savedTime = null; render();
       break;
+    case "fixedStart": startFixedTest(el.getAttribute("data-subject"), Number(el.getAttribute("data-n")), false); break;
+    case "fixedResume": startFixedTest(el.getAttribute("data-subject"), Number(el.getAttribute("data-n")), true); break;
     case "testLength": S.length = Number(el.getAttribute("data-n")); render(); break;
     case "testSubject": S.subject = el.getAttribute("data-subject"); render(); break;
     case "testStart": {
@@ -1073,7 +1132,7 @@ app.addEventListener("click", function (ev) {
         if (sel.indexOf(toi) >= 0) S.answers[S.index] = sel.filter(function (x) { return x !== toi; });
         else if (sel.length < 2) sel.push(toi);
       } else S.answers[S.index] = [toi];
-      render();
+      saveFixedResume(); render();
       break;
     }
     case "testPrev": S.index = Math.max(0, S.index - 1); render(); window.scrollTo(0, 0); break;
@@ -1083,7 +1142,7 @@ app.addEventListener("click", function (ev) {
       else S.flagged.push(S.index);
       render();
       break;
-    case "testJump": S.index = Number(el.getAttribute("data-i")); render(); window.scrollTo(0, 0); break;
+    case "testJump": S.index = Number(el.getAttribute("data-i")); saveFixedResume(); render(); window.scrollTo(0, 0); break;
     case "testSubmit": {
       var unanswered = S.questions.filter(function (x, idx) { return !testAnswered(x, S.answers[idx]); }).length;
       if (unanswered > 0) { S.confirmSubmit = true; render(); }
