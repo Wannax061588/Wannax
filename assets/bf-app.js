@@ -639,21 +639,51 @@ function loadPodcastAudio(autoplay) {
   a.addEventListener("error", function () { toTTS(); }, true);
   a.addEventListener("playing", playing);
   a.addEventListener("canplay", function () { if (!settled && a.paused) podStatus("Ready — tap play."); });
-  a.src = url; a.load();
-  podStatus("Loading recording… (voice starts automatically if it will not load)");
-  if (autoplay) {
+  function startPlay() {
+    if (!autoplay) return;
     var pr = a.play();
     if (pr && pr.catch) pr.catch(function () { /* watchdog/TTS decides */ });
     watchdog = setTimeout(function () {
       if (!settled && (a.paused || a.currentTime === 0 || a.readyState < 2)) toTTS();
-    }, 3000);
+    }, 8000);
   }
+  if (/\.b64($|\?)/.test(url)) {
+    podStatus("Loading recording… 0%");
+    fetch(url).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      var total = Number(r.headers.get("content-length")) || 0, got = 0, parts = [];
+      if (!r.body || !r.body.getReader) return r.text();
+      var reader = r.body.getReader(), dec = new TextDecoder();
+      function pump() {
+        return reader.read().then(function (res) {
+          if (res.done) return parts.join("");
+          got += res.value.length;
+          if (total) podStatus("Loading recording… " + Math.min(99, Math.round(got / total * 100)) + "%");
+          parts.push(dec.decode(res.value, { stream: true }));
+          return pump();
+        });
+      }
+      return pump();
+    }).then(function (b64) {
+      var bin = atob(String(b64).replace(/\s/g, ""));
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      a.src = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
+      a.load();
+      podStatus("Recording loaded — playing…");
+      startPlay();
+    }).catch(function () { toTTS(); });
+    return;
+  }
+  a.src = url; a.load();
+  podStatus("Loading recording… (voice starts automatically if it will not load)");
+  startPlay();
 }
 function renderPodcasts() {
   var totalMin = Math.round(PODCASTS.reduce(function (a, e) { return a + e.dur; }, 0) / 60);
   var html = backHead("Podcasts") +
     '<p class="small dim mb" style="margin-top:0;line-height:1.6">Your audio briefings, hosted by Telos — essentials only: one must-know rule and its biggest trap per topic. ' +
-    PODCASTS.length + " episodes · about " + totalMin + " minutes. Tap ▶ Listen on any episode to play the recording right here, or 📖 Transcript to read it. <span class=\"gold\">Build listen-fix3 Dec 14</span></p>";
+    PODCASTS.length + " episodes · about " + totalMin + " minutes. Tap ▶ Listen on any episode to play the recording right here, or 📖 Transcript to read it. <span class=\"gold\">Build listen-fix4 Dec 14</span></p>";
   var seriesOrder = [];
   PODCASTS.forEach(function (e) { if (seriesOrder.indexOf(e.series) < 0) seriesOrder.push(e.series); });
   seriesOrder.forEach(function (name) {
