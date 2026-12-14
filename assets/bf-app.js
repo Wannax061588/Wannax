@@ -160,8 +160,11 @@ function counts() {
   var official = QUESTIONS.filter(function (q) { return q.badge === "official"; }).length;
   return { official: official, created: QUESTIONS.length - official, essays: ESSAYS.length, cards: CARDS.length };
 }
-function modeRow(act, title, sub, cls) {
-  return '<button type="button" class="rowbtn ' + (cls || "") + '" data-act="' + act + '"><span class="grow"><span class="t">' + esc(title) + '</span><span class="s">' + esc(sub) + '</span></span><span class="chev" aria-hidden="true">›</span></button>';
+function modeRow(act, title, sub, cls, icon, badge) {
+  return '<button type="button" class="modecard ' + (cls || "") + '" data-act="' + act + '">' +
+    (badge != null && badge !== "" ? '<span class="modebadge">' + esc(badge) + "</span>" : "") +
+    '<span class="modeicon" aria-hidden="true">' + (icon || "⚖️") + '</span><span class="t">' + esc(title) +
+    '</span><span class="s">' + esc(sub) + "</span></button>";
 }
 function isStandalone() {
   return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
@@ -181,19 +184,19 @@ function renderHome() {
       (streak > 0 ? "🔥 " + streak + "-day study streak" + (totalAnswered > 0 ? " · " : "") : "") +
       (totalAnswered > 0 ? totalCorrect + "/" + totalAnswered + " correct across all subjects" : "") + "</p>";
   }
-  html += '<div class="stack" style="margin-top:1.25rem">';
-  html += modeRow("cardsSetup", "Flashcards", c.cards + " topic cards — flip, then Know or Don't know");
-  html += modeRow("quizSetup", "Multiple Choice", "One subject or a Compilation — tap an answer, check, read the explanation");
-  html += modeRow("testsSetup", "Tests", "Fixed subject tests (20 per subject) + Mixed full practice test — exam conditions, timed, flagged");
-  html += modeRow("speakSetup", "Speak the Answer", "Hear the question, answer out loud, graded on the key terms");
-  html += modeRow("podcasts", "Podcasts", PODCASTS.length + " audio briefings — listen to the recording or read the full transcript, episode by episode");
-  html += modeRow("essays", "Essays", c.essays + " official MEE essays with both published sample answers");
-  html += modeRow("alarm", "Alarm", P.alarm ? "Set for " + P.alarm + " — stops after 3 correct spoken answers" : "Wake up to 3 spoken questions");
-  html += modeRow("browse", "Browse Questions", "Search the whole bank — read-only, nothing is recorded");
-  html += modeRow("transfer", "Transfer progress", "Export or import mistakes, stats, streak, alarm and test history between links/devices");
-  html += modeRow("mistakesQuiz", "Mistakes-Only Multiple Choice", P.mq.length ? P.mq.length + " questions you got wrong — get one right here and it graduates off the list" : "Only questions you got wrong — none yet, keep it that way", "mistake");
-  html += modeRow("notebook", "Mistake Notebook", P.notebook.length ? P.notebook.length + " entries — black-letter rule, simplified explanation, the trap, and a memory hook for every mistake" : "Black-letter rules from your mistakes — entries appear here automatically when you miss a question", "mistake");
-  if (P.mc.length) html += modeRow("mistakesCards", "Mistakes Cards", P.mc.length + " cards you marked Don't know", "mistake");
+  html += '<div class="modegrid" style="margin-top:1.25rem">';
+  html += modeRow("cardsSetup", "Flashcards", "Flip, then Know or Don't know — memory hook on every card", "", "🃏", c.cards);
+  html += modeRow("quizSetup", "Multiple Choice", "One subject or a Compilation — timed, with explanations", "", "🎯", c.official + c.created);
+  html += modeRow("testsSetup", "Tests", "Fixed subject tests + Mixed — exam conditions, timed, flagged", "", "⏱️", "364");
+  html += modeRow("speakSetup", "Speak the Answer", "Hear it, answer out loud, graded on key terms", "", "🎙️", "");
+  html += modeRow("podcasts", "Podcasts", "Listen or read the transcript, episode by episode", "", "🎧", PODCASTS.length);
+  html += modeRow("essays", "Essays", "Official MEE essays with both sample answers", "", "✍️", c.essays);
+  html += modeRow("alarm", "Alarm", P.alarm ? "Set for " + P.alarm + " — stops after 3 correct spoken answers" : "Wake up to 3 spoken questions", "", "⏰", P.alarm || "");
+  html += modeRow("browse", "Browse Questions", "Search the whole bank — read-only", "", "🔎", c.official + c.created);
+  html += modeRow("transfer", "Transfer progress", "Move mistakes, notebook, stats and test history between links", "", "🔁", "");
+  html += modeRow("mistakesQuiz", "Mistakes-Only Multiple Choice", P.mq.length ? P.mq.length + " questions you got wrong — get one right here and it graduates off the list" : "Only questions you got wrong — none yet, keep it that way", "mistake wide", "❌", P.mq.length);
+  html += modeRow("notebook", "Mistake Notebook", P.notebook.length ? P.notebook.length + " entries — black-letter rule, simplified explanation, the trap, and a memory hook for every mistake" : "Black-letter rules from your mistakes — entries appear here automatically when you miss a question", "mistake wide", "📓", P.notebook.length);
+  if (P.mc.length) html += modeRow("mistakesCards", "Mistakes Cards", "Cards you marked Don't know", "mistake wide", "🃏", P.mc.length);
   html += "</div>";
   if (!isStandalone()) {
     html += '<div class="card mt"><p style="margin:0;line-height:1.6"><strong class="gold">Put BarForge on your home screen:</strong> in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. It opens full-screen with its own icon, like a regular app. Your mistakes, stats, streak, alarm, and test history save on this phone.</p></div>';
@@ -953,7 +956,7 @@ function notebookEntryHtml(q, compact) {
   var e = nbEntry(q);
   var active = P.mq.indexOf(q.id) >= 0;
   var playing = nbPlayingId === q.id;
-  var html = '<div class="expl mt" id="nb-entry-' + esc(q.id) + '"' + (playing ? ' style="outline:2px solid #c9a227"' : "") + ">" +
+  var html = '<div class="expl mt nbcard" id="nb-entry-' + esc(q.id) + '"' + (playing ? ' style="outline:2px solid #c9a227"' : "") + ">" +
     "<h3>Mistake Notebook · " + esc(q.subject) + (active ? " · still in mistakes" : " · graduated ✓") + "</h3>";
   if (!compact) html += stemHtml(q.stem) + '<p class="small"><strong class="gold">Correct answer: ' +
     q.correct.map(function (i) { return LETTERS[i] + ". " + esc(q.options[i]); }).join(" &nbsp;·&nbsp; ") + "</strong></p>";
@@ -1021,7 +1024,7 @@ function renderNotebook() {
     '<input id="nb-search" class="field" placeholder="Search rules, traps, subjects…" data-bind="nbTerm" value="' + esc(S.term || "") + '" />';
   var subjects = ["All"].concat(SUBJECTS.filter(function (s) { return all.some(function (q) { return q.subject === s; }); }));
   html += '<div class="mt" style="display:flex;flex-wrap:wrap;gap:.5rem">' + subjects.map(function (s) {
-    return '<button type="button" class="ghostbtn" data-act="nbSubject" data-subject="' + esc(s) + '" aria-pressed="' + (subj === s) + '"' +
+    return '<button type="button" class="ghostbtn chipbtn" data-act="nbSubject" data-subject="' + esc(s) + '" aria-pressed="' + (subj === s) + '"' +
       (subj === s ? ' style="outline:2px solid #c9a227"' : "") + ">" + esc(s) + "</button>";
   }).join("") + "</div>";
   html += '<div class="card mt"><p class="small" style="margin:0 0 .5rem"><strong class="gold">Listen</strong> <span class="dim">— ' +
@@ -1030,7 +1033,7 @@ function renderNotebook() {
     '<button type="button" class="goldbtn" data-act="nbPlayAll"' + (filtered.length ? "" : " disabled") + ">▶ Play all shown</button>" +
     '<button type="button" class="ghostbtn" data-act="nbStop">⏹ Stop</button>' +
     [1, 1.25, 1.5, 2].map(function (r) {
-      return '<button type="button" class="ghostbtn" data-act="nbRate" data-rate="' + r + '" aria-pressed="' + (nbRate === r) + '"' +
+      return '<button type="button" class="ghostbtn chipbtn" data-act="nbRate" data-rate="' + r + '" aria-pressed="' + (nbRate === r) + '"' +
         (nbRate === r ? ' style="outline:2px solid #c9a227"' : "") + ">" + r + "×</button>";
     }).join("") + "</div>" +
     (nbPlayingId && QBYID[nbPlayingId] ? '<p class="small gold" style="margin:.5rem 0 0">Now playing: ' + esc(QBYID[nbPlayingId].subject) + " entry — follow the highlighted text below.</p>" : "") +

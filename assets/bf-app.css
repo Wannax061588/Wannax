@@ -107,3 +107,21 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .center { text-align: center; }
   .mt { margin-top: 1rem; } .mt2 { margin-top: 1.5rem; } .mb { margin-bottom: 1rem; }
+
+  /* Designed button-cards (Midnight & Gold) */
+  .modegrid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+  @media (max-width: 380px) { .modegrid { grid-template-columns: 1fr; } }
+  .modecard { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; width: 100%; min-height: 118px; text-align: left; border-radius: 1.1rem; border: 1px solid rgba(201,162,39,.45); background: linear-gradient(150deg, rgba(201,162,39,.16), rgba(255,255,255,.05) 55%, rgba(10,30,63,.35)); padding: .95rem; box-shadow: 0 4px 16px rgba(0,0,0,.35); color: #fff; cursor: pointer; }
+  .modecard:active { transform: scale(.98); background: linear-gradient(150deg, rgba(201,162,39,.28), rgba(255,255,255,.08)); }
+  .modecard.wide { grid-column: 1 / -1; min-height: 96px; }
+  .modecard.mistake { border-color: rgba(248,113,113,.55); background: linear-gradient(150deg, rgba(248,113,113,.18), rgba(201,162,39,.10) 60%, rgba(10,30,63,.35)); }
+  .modeicon { display: flex; height: 44px; width: 44px; align-items: center; justify-content: center; border-radius: .8rem; background: rgba(201,162,39,.22); border: 1px solid rgba(201,162,39,.5); font-size: 1.35rem; }
+  .modecard .t { font-weight: 700; font-size: 1rem; line-height: 1.25; }
+  .modecard .s { font-size: .8rem; color: #b8c7e0; line-height: 1.4; }
+  .modebadge { position: absolute; top: .7rem; right: .7rem; border-radius: 999px; background: #c9a227; color: #0a1e3f; font-size: .72rem; font-weight: 800; padding: .18rem .55rem; font-variant-numeric: tabular-nums; }
+  .modecard.mistake .modebadge { background: #f87171; color: #2a0a0a; }
+  .rowbtn { min-height: 64px; border-left: 4px solid rgba(201,162,39,.65); background: linear-gradient(120deg, rgba(201,162,39,.12), rgba(255,255,255,.05) 60%); box-shadow: 0 3px 12px rgba(0,0,0,.3); cursor: pointer; }
+  .rowbtn .t { font-size: 1rem; }
+  .nbcard { border: 1px solid rgba(201,162,39,.4); border-left: 4px solid #c9a227; border-radius: 1.1rem; background: linear-gradient(160deg, rgba(201,162,39,.10), rgba(255,255,255,.04) 55%); padding: 1rem; box-shadow: 0 4px 16px rgba(0,0,0,.32); }
+  .nbcard .ghostbtn, .goldbtn, .ghostbtn { min-height: 48px; }
+  .chipbtn { min-height: 48px; border-radius: 999px; padding: .55rem 1rem; }
