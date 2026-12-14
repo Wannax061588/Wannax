@@ -14,7 +14,7 @@ var CBYID = {}; CARDS.forEach(function (c) { CBYID[c.id] = c; });
 
 /* ---------------- persistence (this device only) ---------------- */
 var LS_KEY = "barforge-standalone-v1";
-function freshProgress() { return { mq: [], mc: [], stats: {}, streak: { count: 0, last: null }, alarm: null, tests: [], fixed: {}, fixedResume: {} }; }
+function freshProgress() { return { mq: [], mc: [], notebook: [], stats: {}, streak: { count: 0, last: null }, alarm: null, tests: [], fixed: {}, fixedResume: {} }; }
 var P = freshProgress();
 try {
   var raw = window.localStorage.getItem(LS_KEY);
@@ -23,6 +23,7 @@ try {
     if (parsed && typeof parsed === "object") {
       if (Array.isArray(parsed.mq)) P.mq = parsed.mq.filter(function (x) { return typeof x === "string"; });
       if (Array.isArray(parsed.mc)) P.mc = parsed.mc.filter(function (x) { return typeof x === "string"; });
+      if (Array.isArray(parsed.notebook)) P.notebook = parsed.notebook.filter(function (x) { return typeof x === "string"; });
       if (parsed.stats && typeof parsed.stats === "object") P.stats = parsed.stats;
       if (parsed.streak && typeof parsed.streak === "object") P.streak = { count: Number(parsed.streak.count) || 0, last: parsed.streak.last || null };
       if (typeof parsed.alarm === "string") P.alarm = parsed.alarm;
@@ -32,6 +33,7 @@ try {
     }
   }
 } catch (err) { P = freshProgress(); }
+P.mq.forEach(function (id) { if (P.notebook.indexOf(id) < 0) P.notebook.push(id); });
 function save() { try { window.localStorage.setItem(LS_KEY, JSON.stringify(P)); } catch (err) { /* storage unavailable */ } }
 function localDateStr(d) { d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function touchStreak() {
@@ -46,7 +48,7 @@ function recordAnswer(q, correct, mistakesMode) {
     s.answered += 1; if (correct) s.correct += 1;
     P.stats[q.subject] = s;
   }
-  if (!correct) { if (P.mq.indexOf(q.id) < 0) P.mq.push(q.id); }
+  if (!correct) { if (P.mq.indexOf(q.id) < 0) P.mq.push(q.id); if (P.notebook.indexOf(q.id) < 0) P.notebook.push(q.id); }
   else if (mistakesMode) { P.mq = P.mq.filter(function (id) { return id !== q.id; }); }
   touchStreak(); save();
 }
@@ -103,7 +105,7 @@ function speakText(text) {
 }
 function stopSpeaking() { readingAloud = false; if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (err) {} } }
 var readingAloud = false, readResumeTimer = null;
-function readAloudText(text) {
+function readAloudText(text, rate, onDone) {
   if (!("speechSynthesis" in window)) return false;
   stopSpeaking();
   /* Chunk into short utterances: iOS/Chrome cut off one very long utterance. */
@@ -122,8 +124,8 @@ function readAloudText(text) {
   readingAloud = true;
   chunks.forEach(function (chunk, i) {
     var u = new SpeechSynthesisUtterance(chunk);
-    u.rate = 0.98;
-    if (i === chunks.length - 1) u.onend = function () { readingAloud = false; var b = document.getElementById("podcast-read-btn"); if (b) b.textContent = "Read aloud"; };
+    u.rate = rate || 0.98;
+    if (i === chunks.length - 1) u.onend = function () { readingAloud = false; var b = document.getElementById("podcast-read-btn"); if (b) b.textContent = "Read aloud"; if (onDone) onDone(); };
     window.speechSynthesis.speak(u);
   });
   if (!readResumeTimer) readResumeTimer = window.setInterval(function () {
@@ -153,7 +155,7 @@ var timers = [];
 function later(fn, ms) { timers.push(window.setTimeout(fn, ms)); }
 function every(fn, ms) { timers.push(window.setInterval(fn, ms)); }
 function clearTimers() { timers.forEach(function (t) { window.clearTimeout(t); window.clearInterval(t); }); timers = []; }
-function go(screen) { clearTimers(); stopSpeaking(); var pa = document.getElementById("podcast-audio"); if (pa) { try { pa.pause(); } catch (err) {} } S = screen; render(); window.scrollTo(0, 0); }
+function go(screen) { clearTimers(); stopSpeaking(); if (typeof nbStopAudio === "function" && screen.screen !== "notebook") nbStopAudio(); var pa = document.getElementById("podcast-audio"); if (pa) { try { pa.pause(); } catch (err) {} } S = screen; render(); window.scrollTo(0, 0); }
 function counts() {
   var official = QUESTIONS.filter(function (q) { return q.badge === "official"; }).length;
   return { official: official, created: QUESTIONS.length - official, essays: ESSAYS.length, cards: CARDS.length };
@@ -189,7 +191,8 @@ function renderHome() {
   html += modeRow("alarm", "Alarm", P.alarm ? "Set for " + P.alarm + " — stops after 3 correct spoken answers" : "Wake up to 3 spoken questions");
   html += modeRow("browse", "Browse Questions", "Search the whole bank — read-only, nothing is recorded");
   html += modeRow("transfer", "Transfer progress", "Export or import mistakes, stats, streak, alarm and test history between links/devices");
-  if (P.mq.length) html += modeRow("mistakesQuiz", "Mistakes Quiz", P.mq.length + " questions to re-run — get one right here and it leaves the list", "mistake");
+  html += modeRow("mistakesQuiz", "Mistakes-Only Multiple Choice", P.mq.length ? P.mq.length + " questions you got wrong — get one right here and it graduates off the list" : "Only questions you got wrong — none yet, keep it that way", "mistake");
+  html += modeRow("notebook", "Mistake Notebook", P.notebook.length ? P.notebook.length + " entries — black-letter rule, simplified explanation, the trap, and a memory hook for every mistake" : "Black-letter rules from your mistakes — entries appear here automatically when you miss a question", "mistake");
   if (P.mc.length) html += modeRow("mistakesCards", "Mistakes Cards", P.mc.length + " cards you marked Don't know", "mistake");
   html += "</div>";
   if (!isStandalone()) {
@@ -305,6 +308,7 @@ function renderQuiz() {
       var wasCorrect = isCorrectSel(q, S.selected);
       html += '<div class="mt"><p class="verdict ' + (wasCorrect ? "ok" : "bad") + '" role="status">' + (wasCorrect ? "Correct" : "Incorrect") + "</p>" +
         '<div class="expl"><h3>Explanation</h3>' + stemHtml(q.explanation) + "</div>" +
+        (S.mistakesMode ? notebookEntryHtml(q, true) : "") +
         '<button type="button" class="goldbtn full mt" data-act="next">' + (S.index + 1 === S.questions.length ? "Finish" : "Next question") + "</button></div>";
     }
   }
@@ -811,7 +815,7 @@ function submitTest(auto) {
     var s = P.stats[q.subject] || { answered: 0, correct: 0 };
     s.answered += 1; if (ok) s.correct += 1;
     P.stats[q.subject] = s;
-    if (!ok && P.mq.indexOf(q.id) < 0) P.mq.push(q.id);
+    if (!ok) { if (P.mq.indexOf(q.id) < 0) P.mq.push(q.id); if (P.notebook.indexOf(q.id) < 0) P.notebook.push(q.id); }
   });
   P.tests.unshift({ subject: S.fixedKey || S.title.replace(/ Test$/, ""), total: qs.length, correct: correct, timeUsedSec: S.timeUsed, date: localDateStr() });
   if (S.fixedKey) {
@@ -883,12 +887,181 @@ function renderTestResults(answered, totalTime) {
 }
 
 
+
+/* -------- Mistake Notebook (auto-built from mistakes) -------- */
+function nbSentences(text) {
+  return String(text || "").replace(/\s+/g, " ").trim().match(/[^.!?]+[.!?]+["'\u201d)]?\s*|[^.!?]+$/g) || [];
+}
+function nbSegments(q) {
+  /* Per-option explanation segments, whichever format the bank used. */
+  var expl = String(q.explanation || ""), segs = {};
+  var numbered = expl.split(/(?:^|\s)\((\d)\)\s*(?:True|False)\s*[—-]\s*/);
+  if (numbered.length > 2) {
+    for (var i = 1; i + 1 < numbered.length; i += 2) segs[Number(numbered[i]) - 1] = numbered[i + 1].trim();
+    return segs;
+  }
+  var lettered = expl.split(/(?=\b[A-F] (?:is right|fails) because\b)/);
+  if (lettered.length > 1) {
+    lettered.forEach(function (part) {
+      var m = part.match(/^([A-F]) (?:is right|fails) because\s*/);
+      if (m) segs[LETTERS.indexOf(m[1])] = part.slice(m[0].length).trim();
+      else {
+        var lead = part.replace(/^Correct:\s*[A-F](?:\s+and\s+[A-F])?\.\s*/, "").trim();
+        if (lead) q.correct.forEach(function (ci) { if (!segs[ci]) segs[ci] = lead; });
+      }
+    });
+    return segs;
+  }
+  return segs;
+}
+function nbEntry(q) {
+  var segs = nbSegments(q);
+  var correctTexts = q.correct.map(function (i) { return q.options[i] || ""; });
+  var ruleParts = q.correct.map(function (i) { return segs[i] || ""; }).filter(Boolean);
+  var rule = ruleParts.length ? ruleParts.join(" ") : String(q.explanation || "").replace(/^Correct:\s*[A-F](?:\s+and\s+[A-F])?\.\s*/, "").trim();
+  if (/NCBE key:/.test(rule) || !rule) rule = "The correct answer is: " + correctTexts.join(" AND ") + " (official sample — NCBE publishes the key only, no explanation).";
+  rule = rule.replace(/\s+/g, " ").trim();
+  if (rule) rule = rule.charAt(0).toUpperCase() + rule.slice(1);
+  var ruleSents = nbSentences(rule);
+  var simplified = "In plain terms: " + (ruleSents.slice(0, 2).join(" ").trim() || rule) +
+    " So on these facts the answer is " + q.correct.map(function (i) { return LETTERS[i]; }).join(" and ") + " — " + correctTexts.join("; ") + ".";
+  var wrongIdx = q.options.map(function (_, i) { return i; }).filter(function (i) { return q.correct.indexOf(i) < 0; });
+  wrongIdx.sort(function (a, b) {
+    function score(i) { var t = (q.options[i] || "") + " " + (segs[i] || ""); return /\b(always|never|only|any|all|none|must)\b/i.test(t) ? 0 : 1; }
+    return score(a) - score(b);
+  });
+  var traps = wrongIdx.slice(0, 2).map(function (i) {
+    var why = (segs[i] || "").replace(/\s+/g, " ").trim();
+    return "Option " + LETTERS[i] + " tempts you with: \u201c" + q.options[i] + "\u201d" +
+      (why ? " It fails because " + why.charAt(0).toLowerCase() + why.slice(1) : " It states the rule too broadly or on the wrong trigger — the black-letter rule above controls.");
+  });
+  var trap = traps.join(" ") || "Watch for answers that state the rule too broadly — the black-letter rule above controls.";
+  var terms = keyTerms(rule + " " + correctTexts.join(" ")).slice(0, 4);
+  var acronym = terms.map(function (t) { return t.charAt(0).toUpperCase(); }).join("");
+  var hash = 0; for (var h = 0; h < q.id.length; h++) hash = (hash * 31 + q.id.charCodeAt(h)) >>> 0;
+  var scenes = [
+    "Picture a courtroom door with \u201c" + terms.join(" · ").toUpperCase() + "\u201d stamped across it in gold — you cannot walk through until you say the rule out loud.",
+    "See the words " + terms.join(", ").toUpperCase() + " written on a giant sticky note stuck to the judge's bench; every time this fact pattern appears, the note glows.",
+    "Imagine a neon sign over the courthouse flashing " + terms.join(" → ").toUpperCase() + " — that sequence is the trigger, then the result.",
+    "Picture yourself teaching this to a friend at a kitchen table, tapping the table once for each key word: " + terms.join(", ") + "."
+  ];
+  var hook = "Memory hook (" + acronym + "): " + scenes[hash % scenes.length] +
+    " Say it once out loud: \u201c" + (ruleSents[0] || rule).trim() + "\u201d Then cover the rule and recall the " + terms.length + " key words — " + terms.join(", ") + ".";
+  return { rule: rule, simplified: simplified, trap: trap, hook: hook };
+}
+function notebookEntryHtml(q, compact) {
+  var e = nbEntry(q);
+  var active = P.mq.indexOf(q.id) >= 0;
+  var playing = nbPlayingId === q.id;
+  var html = '<div class="expl mt" id="nb-entry-' + esc(q.id) + '"' + (playing ? ' style="outline:2px solid #c9a227"' : "") + ">" +
+    "<h3>Mistake Notebook · " + esc(q.subject) + (active ? " · still in mistakes" : " · graduated ✓") + "</h3>";
+  if (!compact) html += stemHtml(q.stem) + '<p class="small"><strong class="gold">Correct answer: ' +
+    q.correct.map(function (i) { return LETTERS[i] + ". " + esc(q.options[i]); }).join(" &nbsp;·&nbsp; ") + "</strong></p>";
+  html += '<p class="small" style="line-height:1.6"><strong class="gold">Black-letter rule:</strong> ' + esc(e.rule) + "</p>" +
+    '<p class="small" style="line-height:1.6"><strong class="gold">Simplified:</strong> ' + esc(e.simplified) + "</p>" +
+    '<p class="small" style="line-height:1.6"><strong class="gold">The trap:</strong> ' + esc(e.trap) + "</p>" +
+    '<p class="small" style="line-height:1.6"><strong class="gold">Memorization technique:</strong> ' + esc(e.hook) + "</p>" +
+    '<button type="button" class="ghostbtn" data-act="nbPlay" data-id="' + esc(q.id) + '" aria-pressed="' + playing + '">' +
+    (playing ? "⏹ Stop" : "🔊 Listen to this entry") + "</button></div>";
+  return html;
+}
+var nbRate = 1, nbPlayingId = null, nbQueue = [], nbQueueIdx = 0;
+function nbEntrySpeech(q) {
+  var e = nbEntry(q);
+  return "Mistake Notebook. " + q.subject + ". Black-letter rule. " + e.rule +
+    " Simplified. " + e.simplified + " The trap. " + e.trap + " Memorization technique. " + e.hook;
+}
+function nbStopAudio() {
+  nbQueue = []; nbPlayingId = null;
+  if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (err) {} }
+  readingAloud = false;
+}
+function nbSpeakNext() {
+  if (nbQueueIdx >= nbQueue.length) { nbPlayingId = null; nbQueue = []; if (S.screen === "notebook") render(); return; }
+  var q = QBYID[nbQueue[nbQueueIdx]];
+  if (!q) { nbQueueIdx += 1; nbSpeakNext(); return; }
+  nbPlayingId = q.id;
+  if (S.screen === "notebook") {
+    render();
+    var el = document.getElementById("nb-entry-" + q.id);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  if (!readAloudText(nbEntrySpeech(q), nbRate, function () { nbQueueIdx += 1; nbSpeakNext(); })) {
+    nbPlayingId = null; nbQueue = [];
+    if (S.screen === "notebook") { S.nbMsg = "Read-aloud is not supported in this browser."; render(); }
+  }
+}
+function nbPlayIds(ids) {
+  nbStopAudio();
+  nbQueue = ids.slice(); nbQueueIdx = 0;
+  nbSpeakNext();
+}
+function notebookQuestions() {
+  return P.notebook.map(function (id) { return QBYID[id]; }).filter(Boolean);
+}
+function renderNotebook() {
+  var all = notebookQuestions();
+  var html = backHead("Mistake Notebook");
+  if (!all.length) {
+    return html + '<div class="card center"><p style="font-size:1.125rem;font-weight:600;margin:0">No notebook entries yet</p>' +
+      '<p class="dim" style="line-height:1.6">When you miss a multiple-choice question, it lands here automatically — with the black-letter rule, a simplified explanation, the trap, and a memorization technique. Entries stay even after you graduate the question.</p>' +
+      '<button type="button" class="goldbtn full" data-act="quizSetup">Practice Multiple Choice</button></div>';
+  }
+  var term = (S.term || "").toLowerCase(), subj = S.subject || "All";
+  var filtered = all.filter(function (q) {
+    if (subj !== "All" && q.subject !== subj) return false;
+    if (!term) return true;
+    var e = nbEntry(q);
+    return (q.subject + " " + q.stem + " " + e.rule + " " + e.trap + " " + e.hook).toLowerCase().indexOf(term) >= 0;
+  });
+  var activeCount = all.filter(function (q) { return P.mq.indexOf(q.id) >= 0; }).length;
+  html += '<p class="small dim" style="margin-top:0;line-height:1.6">' + all.length + " entries from your mistakes (" + activeCount +
+    " still in mistakes, " + (all.length - activeCount) + " graduated). Read them, or press play and listen — the text stays on screen as your transcript.</p>";
+  html += '<label class="lbl small" for="nb-search">Search your notebook</label>' +
+    '<input id="nb-search" class="field" placeholder="Search rules, traps, subjects…" data-bind="nbTerm" value="' + esc(S.term || "") + '" />';
+  var subjects = ["All"].concat(SUBJECTS.filter(function (s) { return all.some(function (q) { return q.subject === s; }); }));
+  html += '<div class="mt" style="display:flex;flex-wrap:wrap;gap:.5rem">' + subjects.map(function (s) {
+    return '<button type="button" class="ghostbtn" data-act="nbSubject" data-subject="' + esc(s) + '" aria-pressed="' + (subj === s) + '"' +
+      (subj === s ? ' style="outline:2px solid #c9a227"' : "") + ">" + esc(s) + "</button>";
+  }).join("") + "</div>";
+  html += '<div class="card mt"><p class="small" style="margin:0 0 .5rem"><strong class="gold">Listen</strong> <span class="dim">— ' +
+    filtered.length + " shown entries, in order</span></p>" +
+    '<div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center">' +
+    '<button type="button" class="goldbtn" data-act="nbPlayAll"' + (filtered.length ? "" : " disabled") + ">▶ Play all shown</button>" +
+    '<button type="button" class="ghostbtn" data-act="nbStop">⏹ Stop</button>' +
+    [1, 1.25, 1.5, 2].map(function (r) {
+      return '<button type="button" class="ghostbtn" data-act="nbRate" data-rate="' + r + '" aria-pressed="' + (nbRate === r) + '"' +
+        (nbRate === r ? ' style="outline:2px solid #c9a227"' : "") + ">" + r + "×</button>";
+    }).join("") + "</div>" +
+    (nbPlayingId && QBYID[nbPlayingId] ? '<p class="small gold" style="margin:.5rem 0 0">Now playing: ' + esc(QBYID[nbPlayingId].subject) + " entry — follow the highlighted text below.</p>" : "") +
+    (S.nbMsg ? '<p class="small" style="margin:.5rem 0 0;color:#fca5a5">' + esc(S.nbMsg) + "</p>" : "") + "</div>";
+  if (!filtered.length) html += '<div class="card mt center"><p class="dim" style="margin:0">No entries match that search.</p></div>';
+  var shown = filtered.slice(0, 100);
+  SUBJECTS.forEach(function (s) {
+    var group = shown.filter(function (q) { return q.subject === s; });
+    if (!group.length) return;
+    html += '<h2 class="mt2">' + esc(s) + ' <span class="dim small">(' + group.length + ")</span></h2>";
+    group.forEach(function (q) { html += notebookEntryHtml(q, false); });
+  });
+  if (filtered.length > shown.length) html += '<p class="small dim center mt">Showing first 100 of ' + filtered.length + " — search or filter by subject to narrow it down. Play all still plays every shown-filter match.</p>";
+  return html;
+}
+function renderMistakesEmpty() {
+  return backHead("Mistakes-Only Multiple Choice") +
+    '<div class="card center"><p style="font-size:1.125rem;font-weight:600;margin:0">No mistakes to re-run 🎉</p>' +
+    '<p class="dim" style="line-height:1.6">This mode quizzes only questions you got wrong. Miss one in Multiple Choice, Tests, or Speak the Answer and it appears here; answer it right here and it graduates off the list. Your Mistake Notebook keeps the rule either way.</p>' +
+    '<div class="grid2"><button type="button" class="goldbtn" data-act="quizSetup">Practice Multiple Choice</button>' +
+    '<button type="button" class="ghostbtn" data-act="notebook">Open Mistake Notebook</button></div></div>';
+}
+
 /* -------- Progress transfer (export / import across links & devices) -------- */
 function sanitizeProgress(parsed) {
   var out = freshProgress();
   if (!parsed || typeof parsed !== "object") return null;
   if (Array.isArray(parsed.mq)) out.mq = parsed.mq.filter(function (x) { return typeof x === "string"; });
   if (Array.isArray(parsed.mc)) out.mc = parsed.mc.filter(function (x) { return typeof x === "string"; });
+  if (Array.isArray(parsed.notebook)) out.notebook = parsed.notebook.filter(function (x) { return typeof x === "string"; });
+  out.mq.forEach(function (id) { if (out.notebook.indexOf(id) < 0) out.notebook.push(id); });
   if (parsed.stats && typeof parsed.stats === "object") out.stats = parsed.stats;
   if (parsed.streak && typeof parsed.streak === "object") out.streak = { count: Number(parsed.streak.count) || 0, last: parsed.streak.last || null };
   if (typeof parsed.alarm === "string") out.alarm = parsed.alarm;
@@ -914,7 +1087,8 @@ function parseProgressCode(text) {
 }
 function mergeProgress(inc) {
   function union(a, b) { var seen = {}, out = []; a.concat(b).forEach(function (x) { if (!seen[x]) { seen[x] = 1; out.push(x); } }); return out; }
-  P.mq = union(P.mq, inc.mq); P.mc = union(P.mc, inc.mc);
+  P.mq = union(P.mq, inc.mq); P.mc = union(P.mc, inc.mc); P.notebook = union(P.notebook || [], inc.notebook || []);
+  P.mq.forEach(function (id) { if (P.notebook.indexOf(id) < 0) P.notebook.push(id); });
   Object.keys(inc.stats || {}).forEach(function (k) {
     var cur = P.stats[k] || {}, n = inc.stats[k] || {};
     P.stats[k] = { answered: Math.max(cur.answered || 0, n.answered || 0), correct: Math.max(cur.correct || 0, n.correct || 0),
@@ -932,7 +1106,7 @@ function mergeProgress(inc) {
 }
 function progressSummary(pr) {
   var answered = 0; Object.keys(pr.stats || {}).forEach(function (k) { answered += pr.stats[k].answered || 0; });
-  return answered + " answered · " + pr.mq.length + " mistake questions · " + pr.mc.length + " mistake cards · " +
+  return answered + " answered · " + pr.mq.length + " mistake questions · " + (pr.notebook ? pr.notebook.length : 0) + " notebook entries · " + pr.mc.length + " mistake cards · " +
     Object.keys(pr.fixed || {}).length + " fixed tests done · streak " + (pr.streak.count || 0);
 }
 function renderTransfer() {
@@ -978,6 +1152,8 @@ function render() {
     case "podcastDetail": html = renderPodcastDetail(); break;
     case "alarm": html = renderAlarm(); break;
     case "transfer": html = renderTransfer(); break;
+    case "notebook": html = renderNotebook(); break;
+    case "mistakesEmpty": html = renderMistakesEmpty(); break;
     case "testsSetup": html = renderTestsSetup(); break;
     case "test": html = renderTest(); break;
     default: html = renderHome();
@@ -990,6 +1166,7 @@ function back() {
     case "essayDetail": go({ screen: "essays", filter: S.returnFilter || "All" }); break;
     case "browseDetail": go({ screen: "browse", subject: S.returnSubject || "All", term: S.returnTerm || "" }); break;
     case "podcastDetail": go({ screen: "podcasts" }); break;
+    case "notebook": nbStopAudio(); goHome(); break;
     case "cardsTopics": go({ screen: "cardsSetup" }); break;
     case "test":
       if (!S.submitted) { S.confirmLeave = true; render(); }
@@ -1017,9 +1194,31 @@ app.addEventListener("click", function (ev) {
     case "transfer": go({ screen: "transfer", importCode: "", importMsg: "", exportMsg: "" }); break;
     case "mistakesQuiz": {
       var qs = QUESTIONS.filter(function (x) { return P.mq.indexOf(x.id) >= 0; });
-      if (qs.length) go(newSession("quiz", "Mistakes Quiz", shuffle(qs), true));
+      if (qs.length) go(newSession("quiz", "Mistakes-Only Multiple Choice", shuffle(qs), true));
+      else go({ screen: "mistakesEmpty" });
       break;
     }
+    case "notebook": go({ screen: "notebook", term: "", subject: "All", nbMsg: "" }); break;
+    case "nbSubject": S.subject = el.getAttribute("data-subject"); render(); break;
+    case "nbPlay": {
+      var nid = el.getAttribute("data-id");
+      if (nbPlayingId === nid) { nbStopAudio(); render(); }
+      else nbPlayIds([nid]);
+      break;
+    }
+    case "nbPlayAll": {
+      var term2 = (S.term || "").toLowerCase(), subj2 = S.subject || "All";
+      var ids = notebookQuestions().filter(function (x) {
+        if (subj2 !== "All" && x.subject !== subj2) return false;
+        if (!term2) return true;
+        var e2 = nbEntry(x);
+        return (x.subject + " " + x.stem + " " + e2.rule + " " + e2.trap + " " + e2.hook).toLowerCase().indexOf(term2) >= 0;
+      }).map(function (x) { return x.id; });
+      if (ids.length) nbPlayIds(ids);
+      break;
+    }
+    case "nbStop": nbStopAudio(); render(); break;
+    case "nbRate": nbRate = Number(el.getAttribute("data-rate")) || 1; render(); break;
     case "mistakesCards": {
       var cs = CARDS.filter(function (x) { return P.mc.indexOf(x.id) >= 0; });
       if (cs.length) go({ screen: "cardsRun", title: "Mistakes Cards", cards: cs, index: 0, flipped: false, knownCount: 0, mistakesMode: true });
@@ -1239,7 +1438,13 @@ app.addEventListener("input", function (ev) {
   var el = ev.target;
   var bind = el.getAttribute && el.getAttribute("data-bind");
   if (!bind) return;
-  if (bind === "term") {
+  if (bind === "nbTerm") {
+    S.term = el.value;
+    var pos2 = el.selectionStart;
+    render();
+    var input2 = document.getElementById("nb-search");
+    if (input2) { input2.focus(); try { input2.setSelectionRange(pos2, pos2); } catch (err) {} }
+  } else if (bind === "term") {
     S.term = el.value;
     var pos = el.selectionStart;
     render();
