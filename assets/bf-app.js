@@ -575,7 +575,6 @@ function renderBrowseDetail() {
 
 /* -------- Podcasts (listen to the recording, or read the transcript) -------- */
 var SERIES_NOTES = {
-  "February 2027 MEE Briefings": "The complete set — all eight predicted subjects, in study order.",
   "Torts Briefings": "The complete series — all 19 chapters of the Concise Restatement of Torts, third edition, in six parts, with the New York notes flagged.",
   "Constitutional Law Briefings": "The complete series — all 16 chapters of the Emanuel Constitutional Law outline, in six parts, with the New York notes flagged.",
   "Real Property Briefings": "The complete series — all 13 chapters of the Emanuel Property outline, in six parts, with the New York notes flagged.",
@@ -742,7 +741,7 @@ function renderPodcasts() {
   var totalMin = Math.round(PODCASTS.reduce(function (a, e) { return a + e.dur; }, 0) / 60);
   var html = backHead("Podcasts") +
     '<p class="small dim mb" style="margin-top:0;line-height:1.6">Your audio briefings, hosted by Telos — essentials only: one must-know rule and its biggest trap per topic. ' +
-    PODCASTS.length + " episodes · about " + totalMin + " minutes. Tap ▶ Listen on any episode to play the recording right here, or 📖 Transcript to read it. <span class=\"gold\">Build pause + rule-names Dec 14</span></p>";
+    PODCASTS.length + " episodes · about " + totalMin + " minutes. Tap ▶ Listen on any episode to play the recording right here, or 📖 Transcript to read it. <span class=\"gold\">Build predictions deleted + simplified explanations Dec 14</span></p>";
   var seriesOrder = [];
   PODCASTS.forEach(function (e) { if (seriesOrder.indexOf(e.series) < 0) seriesOrder.push(e.series); });
   seriesOrder.forEach(function (name) {
@@ -753,7 +752,7 @@ function renderPodcasts() {
       html += '<div class="card" style="padding:1rem">' +
         '<span class="t" style="display:block;font-weight:600;line-height:1.4">' + esc(ep.episode) + ". " + esc(ep.title) + "</span>" +
         '<span class="s" style="display:block;margin-top:.125rem;font-size:.875rem;color:#b8c7e0">' + esc(ep.subject) + " · " + fmtClock(ep.dur) + " · " + esc(ep.date) + "</span>" +
-        '<span class="clamp3 small" style="display:block;margin-top:.375rem;line-height:1.6;color:rgba(255,255,255,.85)">' + esc(ep.topics) + "</span>" +
+        '<span class="small" style="display:block;margin-top:.5rem;line-height:1.6;color:rgba(255,255,255,.9)"><strong class="gold">Simplified explanation:</strong> ' + esc(ep.topics) + "</span>" +
         '<div style="display:flex;gap:.5rem;margin-top:.75rem">' +
         (ep.audio ? '<button type="button" class="goldbtn" data-act="podcastListen" data-i="' + idx + '" style="flex:1;font-size:1rem;padding:.75rem">' + (isOpen ? "\u23f9 Close player" : "\u25b6 Listen") + "</button>" : "") +
         '<button type="button" class="ghostbtn" data-act="podcastOpen" data-i="' + idx + '" style="flex:1;padding:.75rem">\ud83d\udcd6 Transcript</button></div>' +
@@ -785,6 +784,8 @@ function renderPodcastDetail() {
   html += '<div class="card mb"><p class="small" style="margin:0 0 .5rem;font-weight:600">Read</p>' +
     '<button type="button" class="goldbtn" id="podcast-read-btn" data-act="podcastRead" style="width:100%">Read aloud</button>' +
     '<p class="small dim" style="margin:.625rem 0 0;line-height:1.6">Read aloud uses your phone\u2019s built-in voice to speak the transcript below. Tap again to stop; leaving this episode stops it too.</p></div>' +
+    '<h2 style="font-size:1.125rem;margin:0 0 .75rem">Simplified explanation</h2>' +
+    '<div class="card mb"><p style="margin:0;line-height:1.7">' + esc(ep.topics) + '</p><p class="small dim" style="margin:.625rem 0 0;line-height:1.6">Essentials only: the must-know rule and its biggest trap per topic. Full spoken version in the transcript below.</p></div>' +
     '<h2 style="font-size:1.125rem;margin:0 0 .75rem">Transcript</h2>' +
     '<div class="card transcript">' +
     ep.script.split("\n\n").map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") +
