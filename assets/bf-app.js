@@ -1,0 +1,1070 @@
+
+"use strict";
+/* BarForge standalone — full bank embedded in assets/data.js; progress saved on this device. */
+var SUBJECTS = ["Civil Procedure","Constitutional Law","Contracts","Criminal Law & Procedure","Evidence","Real Property","Torts","Business Associations","Family Law"];
+var CARD_SUBJECTS = SUBJECTS.concat(["Criminal Law","Criminal Procedure","Secured Transactions","Trusts & Estates","PR & NYLE","Memory Training"]);
+var LETTERS = ["A","B","C","D","E","F"];
+var D = window.BF || { q: [], c: [], e: [], p: [] };
+var QUESTIONS = D.q.map(function (r) { return { id: r[0], subject: r[1], type: r[2], badge: r[3], stem: r[4], options: r[5], correct: r[6], explanation: r[7], setLabel: r[8] }; });
+var CARDS = D.c.map(function (r) { return { id: r[0], subject: r[1], topic: r[2], front: r[3], back: r[4], source: r[5] }; });
+var ESSAYS = D.e.map(function (r) { return { id: r[0], exam: r[1], number: r[2], subject: r[3], text: r[4], asked: r[5], a1: r[6], a2: r[7] }; });
+var PODCASTS = D.p.map(function (r) { return { series: r[0], episode: r[1], title: r[2], subject: r[3], dur: r[4], date: r[5], topics: r[6], script: r[7] }; });
+var QBYID = {}; QUESTIONS.forEach(function (q) { QBYID[q.id] = q; });
+var CBYID = {}; CARDS.forEach(function (c) { CBYID[c.id] = c; });
+
+/* ---------------- persistence (this device only) ---------------- */
+var LS_KEY = "barforge-standalone-v1";
+function freshProgress() { return { mq: [], mc: [], stats: {}, streak: { count: 0, last: null }, alarm: null, tests: [], fixed: {}, fixedResume: {} }; }
+var P = freshProgress();
+try {
+  var raw = window.localStorage.getItem(LS_KEY);
+  if (raw) {
+    var parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") {
+      if (Array.isArray(parsed.mq)) P.mq = parsed.mq.filter(function (x) { return typeof x === "string"; });
+      if (Array.isArray(parsed.mc)) P.mc = parsed.mc.filter(function (x) { return typeof x === "string"; });
+      if (parsed.stats && typeof parsed.stats === "object") P.stats = parsed.stats;
+      if (parsed.streak && typeof parsed.streak === "object") P.streak = { count: Number(parsed.streak.count) || 0, last: parsed.streak.last || null };
+      if (typeof parsed.alarm === "string") P.alarm = parsed.alarm;
+      if (Array.isArray(parsed.tests)) P.tests = parsed.tests;
+      if (parsed.fixed && typeof parsed.fixed === "object") P.fixed = parsed.fixed;
+      if (parsed.fixedResume && typeof parsed.fixedResume === "object") P.fixedResume = parsed.fixedResume;
+    }
+  }
+} catch (err) { P = freshProgress(); }
+function save() { try { window.localStorage.setItem(LS_KEY, JSON.stringify(P)); } catch (err) { /* storage unavailable */ } }
+function localDateStr(d) { d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function touchStreak() {
+  var today = localDateStr();
+  if (P.streak.last === today) return;
+  var y = new Date(); y.setDate(y.getDate() - 1);
+  P.streak = { count: P.streak.last === localDateStr(y) ? P.streak.count + 1 : 1, last: today };
+}
+function recordAnswer(q, correct, mistakesMode) {
+  if (!mistakesMode) {
+    var s = P.stats[q.subject] || { answered: 0, correct: 0 };
+    s.answered += 1; if (correct) s.correct += 1;
+    P.stats[q.subject] = s;
+  }
+  if (!correct) { if (P.mq.indexOf(q.id) < 0) P.mq.push(q.id); }
+  else if (mistakesMode) { P.mq = P.mq.filter(function (id) { return id !== q.id; }); }
+  touchStreak(); save();
+}
+function recordCard(card, known, mistakesMode) {
+  if (!known) { if (P.mc.indexOf(card.id) < 0) P.mc.push(card.id); }
+  else if (mistakesMode) { P.mc = P.mc.filter(function (id) { return id !== card.id; }); }
+  touchStreak(); save();
+}
+
+/* ---------------- helpers ---------------- */
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function shuffle(arr) { var a = arr.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function stemHtml(text) { return '<div class="stem">' + String(text).split("\n\n").map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") + "</div>"; }
+function badgeHtml(badge) {
+  if (badge === "official") return '<span class="badge official">NCBE (official)</span>';
+  if (badge === "ny") return '<span class="badge ny">BarForge · NY law</span>';
+  return '<span class="badge">BarForge</span>';
+}
+function fmtClock(totalSec) { var s = Math.max(0, Math.round(totalSec)); var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60; return (h > 0 ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(sec).padStart(2, "0"); }
+function backHead(title, right) {
+  return '<div class="backhead"><button type="button" class="backbtn" data-act="back" aria-label="Back">←</button><h1>' + esc(title) + "</h1>" + (right || "") + "</div>";
+}
+function boldHtml(line) {
+  return esc(line).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+}
+var STOPWORDS = {};
+"the a an of to in is are was were that this it its for on by with as at from or and not no yes because under over than then which who whom what when where into does did".split(" ").forEach(function (w) { STOPWORDS[w] = 1; });
+function keyTerms(text) {
+  var seen = {}, out = [];
+  String(text).toLowerCase().replace(/[^a-z0-9' -]/g, " ").split(/\s+/).forEach(function (w) {
+    if (w.length >= 4 && !STOPWORDS[w] && !seen[w]) { seen[w] = 1; out.push(w); }
+  });
+  return out;
+}
+function gradeSpeech(q, transcript) {
+  var said = String(transcript || "").toLowerCase();
+  if (!said.trim()) return false;
+  return q.correct.every(function (idx) {
+    var terms = keyTerms(q.options[idx] || "");
+    if (!terms.length) return false;
+    var hits = terms.filter(function (t) { return said.indexOf(t) >= 0; }).length;
+    return hits >= Math.max(1, Math.ceil(terms.length / 2));
+  });
+}
+function speakText(text) {
+  if (!("speechSynthesis" in window)) return false;
+  try {
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.98;
+    window.speechSynthesis.speak(u);
+    return true;
+  } catch (err) { return false; }
+}
+function stopSpeaking() { if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (err) {} } }
+function srSupported() { return Boolean(window.SpeechRecognition || window.webkitSpeechRecognition); }
+function listenOnce(cb) {
+  var Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Ctor) { cb(""); return; }
+  var rec = new Ctor();
+  rec.lang = "en-US"; rec.interimResults = false; rec.maxAlternatives = 1;
+  var done = false;
+  function finish(t) { if (!done) { done = true; cb(t); } }
+  rec.onresult = function (e) { var first = e.results && e.results[0] && e.results[0][0]; finish(first ? first.transcript : ""); };
+  rec.onend = function () { finish(""); };
+  rec.onerror = function () { finish(""); };
+  try { rec.start(); } catch (err) { finish(""); return; }
+  window.setTimeout(function () { try { rec.stop(); } catch (err) {} finish(""); }, 20000);
+}
+
+/* ---------------- app state & router ---------------- */
+var app = document.getElementById("app");
+var S = { screen: "home" };
+var timers = [];
+function later(fn, ms) { timers.push(window.setTimeout(fn, ms)); }
+function every(fn, ms) { timers.push(window.setInterval(fn, ms)); }
+function clearTimers() { timers.forEach(function (t) { window.clearTimeout(t); window.clearInterval(t); }); timers = []; }
+function go(screen) { clearTimers(); stopSpeaking(); S = screen; render(); window.scrollTo(0, 0); }
+function counts() {
+  var official = QUESTIONS.filter(function (q) { return q.badge === "official"; }).length;
+  return { official: official, created: QUESTIONS.length - official, essays: ESSAYS.length, cards: CARDS.length };
+}
+function modeRow(act, title, sub, cls) {
+  return '<button type="button" class="rowbtn ' + (cls || "") + '" data-act="' + act + '"><span class="grow"><span class="t">' + esc(title) + '</span><span class="s">' + esc(sub) + '</span></span><span class="chev" aria-hidden="true">›</span></button>';
+}
+function isStandalone() {
+  return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+}
+
+function renderHome() {
+  var c = counts();
+  var totalAnswered = 0, totalCorrect = 0;
+  Object.keys(P.stats).forEach(function (k) { totalAnswered += P.stats[k].answered || 0; totalCorrect += P.stats[k].correct || 0; });
+  var streak = P.streak.count;
+  var html = '<p class="small dim" style="margin:0;font-weight:500">New York Bar Exam · NextGen · July 2028</p>';
+  html += '<p style="margin:.5rem 0 0;font-size:1.125rem;font-weight:600;line-height:1.4" class="gold">' +
+    c.official + " official sample questions · " + c.created + " BarForge practice questions · " +
+    c.essays + " official essays · " + c.cards + " topic flashcards</p>";
+  if (streak > 0 || totalAnswered > 0) {
+    html += '<p class="small dim" style="margin:.5rem 0 0">' +
+      (streak > 0 ? "🔥 " + streak + "-day study streak" + (totalAnswered > 0 ? " · " : "") : "") +
+      (totalAnswered > 0 ? totalCorrect + "/" + totalAnswered + " correct across all subjects" : "") + "</p>";
+  }
+  html += '<div class="stack" style="margin-top:1.25rem">';
+  html += modeRow("cardsSetup", "Flashcards", c.cards + " topic cards — flip, then Know or Don't know");
+  html += modeRow("quizSetup", "Multiple Choice", "One subject or a Compilation — tap an answer, check, read the explanation");
+  html += modeRow("testsSetup", "Tests", "Fixed subject tests (20 per subject) + Mixed full practice test — exam conditions, timed, flagged");
+  html += modeRow("speakSetup", "Speak the Answer", "Hear the question, answer out loud, graded on the key terms");
+  html += modeRow("podcasts", "Podcasts", "Your MEE, Civil Litigation, Torts, Constitutional Law, Real Property, Contracts, Criminal Law & Procedure, Evidence, and Business Associations briefings — read the transcripts here; audio plays in the Muse version of BarForge");
+  html += modeRow("essays", "Essays", c.essays + " official MEE essays with both published sample answers");
+  html += modeRow("alarm", "Alarm", P.alarm ? "Set for " + P.alarm + " — stops after 3 correct spoken answers" : "Wake up to 3 spoken questions");
+  html += modeRow("browse", "Browse Questions", "Search the whole bank — read-only, nothing is recorded");
+  if (P.mq.length) html += modeRow("mistakesQuiz", "Mistakes Quiz", P.mq.length + " questions to re-run — get one right here and it leaves the list", "mistake");
+  if (P.mc.length) html += modeRow("mistakesCards", "Mistakes Cards", P.mc.length + " cards you marked Don't know", "mistake");
+  html += "</div>";
+  if (!isStandalone()) {
+    html += '<div class="card mt"><p style="margin:0;line-height:1.6"><strong class="gold">Put BarForge on your home screen:</strong> in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. It opens full-screen with its own icon, like a regular app. Your mistakes, stats, streak, alarm, and test history save on this phone.</p></div>';
+  }
+  var statSubjects = Object.keys(P.stats).filter(function (k) { return P.stats[k].answered > 0; })
+    .sort(function (a, b) { return P.stats[b].answered - P.stats[a].answered; });
+  if (statSubjects.length) {
+    html += '<h2 class="mt2">Accuracy by subject</h2><div class="card">';
+    statSubjects.forEach(function (s) {
+      var st = P.stats[s];
+      html += '<div class="statrow"><span class="small">' + esc(s) + '</span><span class="small dim num">' + st.correct + "/" + st.answered + " · " + Math.round(st.correct / Math.max(1, st.answered) * 100) + "%" + (st.timed ? " · avg " + fmtClock(Math.round(st.timeSec / st.timed)) + "/q" : "") + "</span></div>";
+    });
+    html += "</div>";
+  }
+  return html;
+}
+
+/* -------- subject setup (Multiple Choice / Speak) -------- */
+function renderSubjectSetup(speak) {
+  var pool = speak ? QUESTIONS.filter(function (q) { return q.type !== "reveal"; }) : QUESTIONS;
+  var html = backHead(speak ? "Speak the Answer" : "Multiple Choice");
+  html += '<p class="small dim mb" style="margin-top:0">Choose one subject, or take a Compilation mix of everything in the bank.</p><div class="stack">';
+  html += '<button type="button" class="rowbtn hero" data-act="compilation"><span class="grow"><span class="t gold">Compilation</span><span class="s">All subjects mixed — ' + pool.length + ' questions</span></span></button>';
+  SUBJECTS.forEach(function (s) {
+    var qs = pool.filter(function (q) { return q.subject === s; });
+    var official = qs.filter(function (q) { return q.badge === "official"; }).length;
+    var isSets = !speak && s === "Civil Procedure" && qs.length > 0;
+    var sub = qs.length === 0 ? "No questions in the bank yet"
+      : isSets ? qs.length + " questions in " + Math.ceil(qs.length / 30) + " sets of 30 — tap to choose a set"
+      : qs.length + " questions — " + (qs.length - official) + " BarForge practice · " + official + " official samples";
+    html += '<div><button type="button" class="rowbtn" data-act="subject" data-subject="' + esc(s) + '"' + (qs.length === 0 ? " disabled" : "") +
+      '><span class="grow"><span class="t">' + esc(s) + '</span><span class="s">' + esc(sub) + "</span></span>" +
+      (isSets ? '<span class="chev" aria-hidden="true">' + (S.setsOpen ? "▾" : "›") + "</span>" : "") + "</button>";
+    if (isSets && S.setsOpen) {
+      html += '<div class="stack" style="margin-top:.625rem;padding-left:.75rem">';
+      for (var i = 0; i * 30 < qs.length; i++) {
+        var chunk = qs.slice(i * 30, i * 30 + 30);
+        html += '<button type="button" class="rowbtn" data-act="civset" data-set="' + i + '"><span class="grow"><span class="t">Set ' + (i + 1) + '</span><span class="s">Questions ' + (i * 30 + 1) + "–" + (i * 30 + chunk.length) + " · " + chunk.length + " questions</span></span></button>";
+      }
+      html += "</div>";
+    }
+    html += "</div>";
+  });
+  html += "</div>";
+  return html;
+}
+function startSubject(speak, subject) {
+  var pool = speak ? QUESTIONS.filter(function (q) { return q.type !== "reveal"; }) : QUESTIONS;
+  var qs = subject === "Compilation" ? shuffle(pool) : shuffle(pool.filter(function (q) { return q.subject === subject; }));
+  if (!qs.length) return;
+  go({ screen: speak ? "speak" : "quiz", title: subject, questions: qs, index: 0, selected: [], phase: "answering", score: 0, mistakesMode: false, recorded: null, draft: "", revealed: false, transcript: "", typed: "", result: null, correctCount: 0, listening: false });
+}
+function newSession(screen, title, questions, mistakesMode, extra) {
+  var s = { screen: screen, title: title, questions: questions, index: 0, qStart: Date.now(), sessionStart: Date.now(), qTimes: [], timerOn: false, selected: [], phase: "answering", score: 0, mistakesMode: !!mistakesMode, recorded: null, draft: "", revealed: false, transcript: "", typed: "", result: null, correctCount: 0, listening: false };
+  if (extra) Object.keys(extra).forEach(function (k) { s[k] = extra[k]; });
+  return s;
+}
+function sessionDone(title, line) {
+  return backHead(title) + '<div class="card center"><p style="font-size:1.125rem;font-weight:600;margin:0">Session complete</p><p class="dim">' + esc(line) + '</p><button type="button" class="goldbtn full" data-act="home">Back to home</button></div>';
+}
+function qMeta(q) {
+  return '<div class="meta">' + badgeHtml(q.badge) + '<span class="small dim">' + esc(q.subject) + "</span>" +
+    (q.setLabel ? '<span class="dim" style="font-size:.75rem;opacity:.85">' + esc(q.setLabel) + "</span>" : "") + "</div>";
+}
+function isCorrectSel(q, sel) {
+  return sel.length === q.correct.length && q.correct.every(function (i) { return sel.indexOf(i) >= 0; });
+}
+
+/* -------- Multiple Choice runner -------- */
+function renderQuiz() {
+  var q = S.questions[S.index];
+  if (!q) return sessionDone(S.title, S.score + " of " + S.questions.length + " correct");
+  var isMulti = q.type === "multi2of6", isReveal = q.type === "reveal";
+  var html = backHead(S.title, '<span class="small dim num" style="flex-shrink:0">' + (S.index + 1) + " / " + S.questions.length + "</span>");
+  if (!S.qStart) { S.qStart = Date.now(); S.sessionStart = S.sessionStart || Date.now(); }
+  if (!S.timerOn) { S.timerOn = true; every(function () {
+    var el = document.getElementById("mc-timer"); if (!el || S.screen !== "quiz") return;
+    var qSec = Math.floor((Date.now() - S.qStart) / 1000), totSec = Math.floor((Date.now() - S.sessionStart) / 1000);
+    var avg = S.qTimes && S.qTimes.length ? Math.round(S.qTimes.reduce(function (a, b) { return a + b; }, 0) / S.qTimes.length) : null;
+    el.textContent = "⏱ " + fmtClock(qSec) + " this question · target 2:00" + (qSec > 120 ? " · over pace" : "") + " · session " + fmtClock(totSec) + (avg != null ? " · avg " + fmtClock(avg) + "/question" : "");
+    el.style.color = qSec > 120 ? "#e57373" : qSec > 90 ? "#c9a227" : "";
+  }, 1000); }
+  html += '<p id="mc-timer" class="small dim num" style="margin:0 0 .75rem">⏱ 0:00 this question · target 2:00 · session 0:00</p>';
+  html += '<div class="card">' + qMeta(q) + stemHtml(q.stem);
+  if (isReveal) {
+    html += '<div class="mt"><label class="lbl small" for="reveal-draft">Your answer — write it, then reveal the self-check points</label>' +
+      '<textarea id="reveal-draft" class="field" rows="7" placeholder="Write your answer here…" data-bind="draft"' + (S.revealed ? " disabled" : "") + ">" + esc(S.draft) + "</textarea>";
+    if (!S.revealed) html += '<button type="button" class="goldbtn full mt" data-act="reveal">Reveal self-check points</button>';
+    else if (S.phase !== "checked") html += '<div class="grid2 mt"><button type="button" class="goldbtn" data-act="selfgrade" data-ok="1">I covered them</button><button type="button" class="ghostbtn" data-act="selfgrade" data-ok="0">I missed some</button></div>';
+    if (S.revealed) html += '<div class="expl violet mt"><h3>Self-check points</h3>' + stemHtml(q.explanation) + "</div>";
+    if (S.phase === "checked") html += '<button type="button" class="goldbtn full mt" data-act="next">' + (S.index + 1 === S.questions.length ? "Finish" : "Next question") + "</button>";
+    html += "</div>";
+  } else {
+    html += '<p class="prompt">' + (isMulti ? "Select the two correct answers" : "Select one answer") + '</p><div class="stack">';
+    q.options.forEach(function (opt, i) {
+      var picked = S.selected.indexOf(i) >= 0;
+      var isAnswer = q.correct.indexOf(i) >= 0;
+      var cls = "opt";
+      if (S.phase === "checked") cls += isAnswer ? " right" : picked ? " wrong" : "";
+      else if (picked) cls += " picked";
+      if (S.phase === "checked" && isAnswer && !picked) cls += " picked";
+      html += '<button type="button" class="' + cls + '" data-act="option" data-i="' + i + '" aria-pressed="' + picked + '">' +
+        '<span class="letter">' + LETTERS[i] + "</span><span>" + esc(opt) + "</span>" +
+        (S.phase === "checked" && isAnswer ? '<span class="mark ok">✓</span>' : S.phase === "checked" && picked ? '<span class="mark bad">✗</span>' : "") +
+        "</button>";
+    });
+    html += "</div>";
+    if (S.phase === "answering") {
+      var canCheck = isMulti ? S.selected.length === 2 : S.selected.length === 1;
+      html += '<button type="button" class="goldbtn full mt" data-act="check"' + (canCheck ? "" : " disabled") + ">Check answer</button>";
+    } else {
+      var wasCorrect = isCorrectSel(q, S.selected);
+      html += '<div class="mt"><p class="verdict ' + (wasCorrect ? "ok" : "bad") + '" role="status">' + (wasCorrect ? "Correct" : "Incorrect") + "</p>" +
+        '<div class="expl"><h3>Explanation</h3>' + stemHtml(q.explanation) + "</div>" +
+        '<button type="button" class="goldbtn full mt" data-act="next">' + (S.index + 1 === S.questions.length ? "Finish" : "Next question") + "</button></div>";
+    }
+  }
+  html += "</div>";
+  if (S.mistakesMode) html += '<p class="center dim" style="font-size:.75rem;margin-top:.75rem">Mistakes session — a correct answer here removes the item from your mistakes list.</p>';
+  return html;
+}
+function quizRecord(correct) {
+  var q = S.questions[S.index];
+  if (S.recorded === q.id) return;
+  S.recorded = q.id;
+  if (correct) S.score += 1;
+  var elapsed = Math.max(1, Math.round((Date.now() - (S.qStart || Date.now())) / 1000));
+  if (!S.qTimes) S.qTimes = [];
+  S.qTimes.push(elapsed);
+  var st = P.stats[q.subject] || { answered: 0, correct: 0 };
+  st.timeSec = (st.timeSec || 0) + elapsed; st.timed = (st.timed || 0) + 1; P.stats[q.subject] = st;
+  recordAnswer(q, correct, S.mistakesMode);
+}
+
+/* -------- Speak the Answer runner -------- */
+function speakPrompt(q) {
+  return q.stem + " " + (q.type === "multi2of6" ? "Select the two correct answers — say both. " : "") +
+    q.options.map(function (o, i) { return "Option " + LETTERS[i] + ": " + o; }).join(" ");
+}
+function renderSpeak() {
+  var q = S.questions[S.index];
+  if (!q) return sessionDone(S.title, S.correctCount + " of " + S.questions.length + " correct");
+  var right = '<span class="small dim num" style="flex-shrink:0">' +
+    (S.targetCorrect ? S.correctCount + " / " + S.targetCorrect + " correct" : (S.index + 1) + " / " + S.questions.length) + "</span>";
+  var html = backHead(S.title, right);
+  html += '<div class="card"><div class="meta">' + badgeHtml(q.badge) + '<span class="small dim">' + esc(q.subject) + "</span></div>" + stemHtml(q.stem);
+  html += '<p class="prompt">' + (q.type === "multi2of6" ? "Select the two correct answers — say both." : "Say the correct answer aloud.") + '</p><div class="stack" style="gap:.5rem">';
+  q.options.forEach(function (opt, i) {
+    html += '<p class="small" style="margin:0;border-radius:.5rem;background:rgba(255,255,255,.05);padding:.5rem .75rem;line-height:1.6"><strong class="gold" style="margin-right:.5rem">' + LETTERS[i] + "</strong>" + esc(opt) +
+      (S.result !== null && q.correct.indexOf(i) >= 0 ? '<span class="ok" style="margin-left:.5rem;font-weight:600">✓ correct</span>' : "") + "</p>";
+  });
+  html += '</div><div class="grid2 mt">' +
+    '<button type="button" class="ghostbtn" data-act="hear">🔊 Hear it again</button>' +
+    '<button type="button" class="goldbtn" data-act="listen"' + (S.listening || S.result !== null || !srSupported() ? " disabled" : "") + ">" + (S.listening ? "Listening…" : "🎙 Answer by voice") + "</button></div>";
+  if (!srSupported()) html += '<p class="small dim">Voice recognition isn\'t available in this browser — type your answer instead; it\'s graded the same way, by the key terms of the correct answer.</p>';
+  if (S.transcript) html += '<p class="small" style="border-radius:.5rem;background:rgba(255,255,255,.05);padding:.5rem .75rem"><span class="dim">You said: </span>“' + esc(S.transcript) + "”</p>";
+  if (S.result === null) {
+    html += '<div class="mt"><label class="lbl small" for="speak-typed">Or type your answer</label><div style="display:flex;gap:.625rem">' +
+      '<input id="speak-typed" class="field" style="flex:1" placeholder="Type the key terms…" data-bind="typed" value="' + esc(S.typed) + '" />' +
+      '<button type="button" class="goldbtn" data-act="gradeTyped"' + (S.typed.trim() ? "" : " disabled") + ">Grade</button></div></div>";
+  } else {
+    html += '<div class="mt"><p class="verdict ' + (S.result ? "ok" : "bad") + '" role="status">' + (S.result ? "Correct" : "Incorrect") + "</p>" +
+      '<div class="expl"><h3>Explanation</h3>' + stemHtml(q.explanation) + "</div>" +
+      '<button type="button" class="goldbtn full mt" data-act="next">' + (S.index + 1 === S.questions.length ? "Finish" : "Next question") + "</button></div>";
+  }
+  html += "</div>";
+  if (S.mistakesMode) html += '<p class="center dim" style="font-size:.75rem;margin-top:.75rem">Mistakes session — a correct answer here removes the item from your mistakes list.</p>';
+  return html;
+}
+function speakGrade(text) {
+  var q = S.questions[S.index];
+  if (!q || S.recorded === q.id) return;
+  var correct = gradeSpeech(q, text);
+  S.recorded = q.id;
+  S.result = correct;
+  if (correct) {
+    S.correctCount += 1;
+    if (S.targetCorrect && S.correctCount >= S.targetCorrect) {
+      later(function () { stopAlarmRinging(); }, 900);
+    }
+  }
+  recordAnswer(q, correct, S.mistakesMode);
+  speakText(correct ? "Correct." : "Not quite. Listen to the explanation on screen.");
+  render();
+}
+function speakEnter() {
+  var q = S.questions[S.index];
+  if (q) later(function () { speakText(speakPrompt(q)); }, 250);
+}
+
+/* -------- Flashcards -------- */
+function renderCardsSetup() {
+  var html = backHead("Flashcards") +
+    '<p class="small dim mb" style="margin-top:0">Topic cards, one topic per card. Flip the card, then mark Know or Don\'t know — Don\'t know cards go to your mistakes list.</p><div class="stack">';
+  CARD_SUBJECTS.forEach(function (s) {
+    var cards = CARDS.filter(function (c) { return c.subject === s; });
+    var topics = {};
+    cards.forEach(function (c) { topics[c.topic] = 1; });
+    html += '<button type="button" class="rowbtn" data-act="cardSubject" data-subject="' + esc(s) + '"' + (cards.length === 0 ? " disabled" : "") +
+      '><span class="grow"><span class="t">' + esc(s) + '</span><span class="s">' +
+      (cards.length === 0 ? "No cards in the bank yet" : cards.length + " cards · " + Object.keys(topics).length + " topics") +
+      '</span></span><span class="chev" aria-hidden="true">›</span></button>';
+  });
+  return html + "</div>";
+}
+function renderCardsTopics() {
+  var cards = CARDS.filter(function (c) { return c.subject === S.subject; });
+  var topics = [];
+  cards.forEach(function (c) { if (topics.indexOf(c.topic) < 0) topics.push(c.topic); });
+  var html = backHead(S.subject) +
+    '<button type="button" class="rowbtn hero mb" data-act="cardStart" data-from="0"><span class="grow"><span class="t gold">Start from the beginning</span><span class="s">' + cards.length + ' cards in deck order</span></span><span class="chev" aria-hidden="true">›</span></button>' +
+    '<h2>Topics</h2><div class="stack">';
+  topics.forEach(function (t, i) {
+    var firstIdx = cards.findIndex(function (c) { return c.topic === t; });
+    var n = cards.filter(function (c) { return c.topic === t; }).length;
+    html += '<button type="button" class="rowbtn" data-act="cardStart" data-from="' + firstIdx + '"><span class="grow"><span class="t">' + (i + 1) + ". " + esc(t) + '</span><span class="s">' + n + (n === 1 ? " card" : " cards") + ' — starts here and runs to the end of the deck</span></span><span class="chev" aria-hidden="true">›</span></button>';
+  });
+  return html + "</div>";
+}
+function renderCardsRun() {
+  var card = S.cards[S.index];
+  if (!card) {
+    return backHead(S.title) + '<div class="card center"><p style="font-size:1.125rem;font-weight:600;margin:0">Deck complete</p><p class="dim">You knew ' + S.knownCount + " of " + S.cards.length + '</p><button type="button" class="goldbtn full" data-act="home">Back to home</button></div>';
+  }
+  var html = backHead(S.title, '<span class="small dim num" style="flex-shrink:0">' + (S.index + 1) + " / " + S.cards.length + "</span>");
+  html += '<button type="button" class="flash" data-act="flip" aria-label="' + (S.flipped ? "Flip back to the question" : "Flip to see the rule") + '"><div class="flashinner">';
+  if (!S.flipped) {
+    html += '<p class="kicker">' + esc(card.subject) + " · " + esc(card.topic) + '</p><p class="front">' + esc(card.front) + '</p><p class="small dim" style="margin-top:1.5rem">Tap the card to flip it</p>';
+  } else {
+    html += '<p class="kicker">The rule</p><div style="margin-top:.75rem">' +
+      card.back.split("\n").map(function (line) { return '<p class="backline">' + boldHtml(line) + "</p>"; }).join("") +
+      '</div><p class="dim" style="font-size:.75rem;border-top:1px solid rgba(255,255,255,.1);padding-top:.75rem;margin-top:1.25rem">' + esc(card.source) + "</p>";
+  }
+  html += "</div></button>";
+  if (S.flipped) {
+    html += '<div class="grid2 mt"><button type="button" class="knowbtn no" data-act="mark" data-known="0">Don\'t know</button><button type="button" class="knowbtn yes" data-act="mark" data-known="1">Know</button></div>';
+  } else {
+    html += '<button type="button" class="ghostbtn full mt" data-act="flip">Flip card</button>';
+  }
+  if (S.mistakesMode) html += '<p class="center dim" style="font-size:.75rem;margin-top:.75rem">Mistakes session — marking Know here removes the card from your mistakes list.</p>';
+  return html;
+}
+
+/* -------- Essays -------- */
+function officialBadge() { return '<span class="badge official">MEE (official)</span>'; }
+function renderEssays() {
+  var subjects = CARD_SUBJECTS.filter(function (s) { return ESSAYS.some(function (e) { return e.subject === s; }); });
+  var shown = S.filter === "All" ? ESSAYS : ESSAYS.filter(function (e) { return e.subject === S.filter; });
+  var html = backHead("Essays") + '<div class="chips">';
+  ["All"].concat(subjects).forEach(function (s) {
+    var n = s === "All" ? ESSAYS.length : ESSAYS.filter(function (e) { return e.subject === s; }).length;
+    html += '<button type="button" class="chip' + (S.filter === s ? " active" : "") + '" data-act="essayFilter" data-filter="' + esc(s) + '" aria-pressed="' + (S.filter === s) + '">' + esc(s) + " · " + n + "</button>";
+  });
+  html += '</div><div class="stack">';
+  shown.forEach(function (e) {
+    html += '<button type="button" class="rowbtn" data-act="essayOpen" data-id="' + esc(e.id) + '" style="align-items:flex-start"><span class="grow">' +
+      '<span class="t">' + esc(e.exam) + " · Essay " + e.number + "</span>" +
+      '<span class="s" style="display:flex;align-items:center;gap:.5rem;margin-top:.25rem">' + esc(e.subject) + " " + officialBadge() + "</span>" +
+      '<span class="clamp3" style="margin-top:.5rem;line-height:1.6;color:rgba(255,255,255,.9)">' + esc(e.text) + "</span>" +
+      '<span class="s" style="font-size:.75rem;margin-top:.5rem">Tap to open — full question and sample answers</span></span>' +
+      '<span class="chev" aria-hidden="true">›</span></button>';
+  });
+  return html + "</div>";
+}
+function renderEssayDetail() {
+  var e = S.essay;
+  var html = backHead(e.exam + " · Essay " + e.number);
+  html += '<div class="meta"><span class="dim">' + esc(e.subject) + "</span>" + officialBadge() + "</div>";
+  html += '<div class="card"><p class="preline" style="margin:0">' + esc(e.text) + "</p>";
+  if (e.asked.length) {
+    html += '<div style="margin-top:1rem;border-top:1px solid rgba(255,255,255,.1);padding-top:.75rem"><p class="small gold" style="font-weight:600;margin:0 0 .375rem">Questions asked</p><ol style="margin:0;padding-left:1.25rem;line-height:1.65">' +
+      e.asked.map(function (q) { return "<li>" + esc(q) + "</li>"; }).join("") + "</ol></div>";
+  }
+  html += '</div><label class="lbl mt" for="essay-draft" style="margin-top:1.25rem">Your answer</label>' +
+    '<textarea id="essay-draft" class="field" rows="10" placeholder="Write your essay answer here…" data-bind="essayDraft">' + esc(S.draft || "") + "</textarea>" +
+    '<button type="button" class="goldbtn full mt" data-act="jumpAnswers">Jump to the sample answers ↓</button>' +
+    '<div id="answers" class="mt2"><h2 style="font-size:1.125rem">Published sample answers</h2>';
+  [1, 2].forEach(function (n) {
+    var open = S.openAnswer === n;
+    html += '<div style="margin-bottom:.625rem"><button type="button" class="answerbtn" data-act="toggleAnswer" data-n="' + n + '" aria-expanded="' + open + '">Sample answer ' + n + '<span aria-hidden="true">' + (open ? "▾" : "▸") + "</span></button>" +
+      (open ? '<div class="answerbody"><p class="preline" style="margin:0">' + esc(n === 1 ? e.a1 : e.a2) + "</p></div>" : "") + "</div>";
+  });
+  return html + "</div>";
+}
+
+/* -------- Browse -------- */
+function renderBrowse() {
+  var term = (S.term || "").trim().toLowerCase();
+  var results = QUESTIONS.filter(function (q) {
+    if (S.subject !== "All" && q.subject !== S.subject) return false;
+    if (!term) return true;
+    return (q.stem + "\n" + q.explanation + "\n" + q.options.join("\n")).toLowerCase().indexOf(term) >= 0;
+  });
+  var html = backHead("Browse Questions") +
+    '<p class="small dim" style="margin-top:0">Read-only — browsing records no mistakes and no stats.</p>' +
+    '<label class="sr" for="browse-search">Search questions</label>' +
+    '<input id="browse-search" class="field mb" placeholder="Search stems, options, explanations…" data-bind="term" value="' + esc(S.term || "") + '" />' +
+    '<div class="chips">';
+  ["All"].concat(SUBJECTS).forEach(function (s) {
+    var n = s === "All" ? QUESTIONS.length : QUESTIONS.filter(function (q) { return q.subject === s; }).length;
+    html += '<button type="button" class="chip' + (S.subject === s ? " active" : "") + '" data-act="browseSubject" data-subject="' + esc(s) + '" aria-pressed="' + (S.subject === s) + '">' + esc(s) + " · " + n + "</button>";
+  });
+  html += '</div><p class="small dim">' + results.length + (results.length === 1 ? " question" : " questions") +
+    (results.length > 300 ? " — showing the first 300; search or pick a subject to narrow it down" : "") + '</p><div class="stack">';
+  results.slice(0, 300).forEach(function (q) {
+    html += '<button type="button" class="rowbtn" data-act="browseOpen" data-id="' + esc(q.id) + '" style="align-items:flex-start"><span class="grow">' +
+      '<span style="display:flex;flex-wrap:wrap;align-items:center;gap:.5rem">' + badgeHtml(q.badge) + '<span class="small dim">' + esc(q.subject) + "</span></span>" +
+      '<span class="clamp3" style="margin-top:.5rem;line-height:1.6;color:rgba(255,255,255,.9)">' + esc(q.stem) + "</span></span></button>";
+  });
+  if (!results.length) html += '<div class="card"><p class="dim" style="margin:0">No questions match that search in this subject.</p></div>';
+  return html + "</div>";
+}
+function renderBrowseDetail() {
+  var q = S.question;
+  var html = backHead("Question detail") + '<div class="card">' + qMeta(q) + stemHtml(q.stem);
+  if (q.options.length) {
+    html += '<div class="stack mt">';
+    q.options.forEach(function (opt, i) {
+      var correct = q.correct.indexOf(i) >= 0;
+      html += '<div class="opt' + (correct ? " right" : "") + '" style="cursor:default"><span class="letter">' + LETTERS[i] + "</span><span>" + esc(opt) + "</span>" +
+        (correct ? '<span class="mark ok">✓ correct</span>' : "") + "</div>";
+    });
+    html += "</div>";
+  }
+  html += '<div class="expl mt"><h3>' + (q.type === "reveal" ? "Self-check points" : "Explanation") + "</h3>" + stemHtml(q.explanation) + "</div>";
+  if (q.badge === "official") html += '<p class="dim" style="font-size:.75rem;line-height:1.6">Official NCBE sample material — personal study use only; not to be reproduced or disseminated without a license from NCBE.</p>';
+  return html + "</div>";
+}
+
+/* -------- Podcasts (transcripts; audio stays in the Muse version) -------- */
+var SERIES_NOTES = {
+  "February 2027 MEE Briefings": "The complete set — all eight predicted subjects, in study order.",
+  "Torts Briefings": "The complete series — all 19 chapters of the Concise Restatement of Torts, third edition, in six parts, with the New York notes flagged.",
+  "Constitutional Law Briefings": "The complete series — all 16 chapters of the Emanuel Constitutional Law outline, in six parts, with the New York notes flagged.",
+  "Real Property Briefings": "The complete series — all 13 chapters of the Emanuel Property outline, in six parts, with the New York notes flagged.",
+  "Contracts Briefings": "The complete series — all 15 chapters of the Emanuel Contracts outline, in six parts, with the New York notes flagged.",
+  "Criminal Law & Procedure Briefings": "The complete series — the Emanuel Criminal Law outline (9th ed.) and the Emanuel Criminal Procedure outline (33rd ed.), in seven parts, with the New York notes flagged.",
+  "Evidence Briefings": "The complete series — all 12 chapters of the Emanuel Evidence outline (10th ed.), in six parts, with the New York notes flagged.",
+  "Business Associations Briefings": "The complete series — the Emanuel Corporations outline (8th ed.), in six parts, with the New York notes flagged.",
+  "Civil Litigation Briefings": "The complete series — all 41 topics of the Civil Procedure study book, plus law of the case and full faith and credit as extra material, and a bonus episode on New York CPLR."
+};
+function renderPodcasts() {
+  var totalMin = Math.round(PODCASTS.reduce(function (a, e) { return a + e.dur; }, 0) / 60);
+  var html = backHead("Podcasts") +
+    '<p class="small dim mb" style="margin-top:0;line-height:1.6">Your audio briefings, hosted by Telos — essentials only: one must-know rule and its biggest trap per topic. ' +
+    PODCASTS.length + " episodes · about " + totalMin + " minutes. In this phone version each episode opens its full transcript to read; the audio itself plays in the Muse version of BarForge.</p>";
+  var seriesOrder = [];
+  PODCASTS.forEach(function (e) { if (seriesOrder.indexOf(e.series) < 0) seriesOrder.push(e.series); });
+  seriesOrder.forEach(function (name) {
+    html += '<div class="mt2"><h2 style="font-size:1.125rem">' + esc(name) + '</h2><p class="small dim" style="margin:0 0 .75rem;line-height:1.6">' + esc(SERIES_NOTES[name] || "") + '</p><div class="stack">';
+    PODCASTS.filter(function (e) { return e.series === name; }).forEach(function (ep) {
+      var idx = PODCASTS.indexOf(ep);
+      html += '<button type="button" class="rowbtn" data-act="podcastOpen" data-i="' + idx + '" style="align-items:flex-start">' +
+        '<span aria-hidden="true" style="display:flex;height:40px;width:40px;flex-shrink:0;align-items:center;justify-content:center;border-radius:999px;background:rgba(255,255,255,.1);color:#e8cd6a">☰</span>' +
+        '<span class="grow"><span class="t" style="line-height:1.4">' + esc(ep.episode) + ". " + esc(ep.title) + "</span>" +
+        '<span class="s">' + esc(ep.subject) + " · " + fmtClock(ep.dur) + " · " + esc(ep.date) + "</span>" +
+        '<span class="clamp3 small" style="margin-top:.375rem;line-height:1.6;color:rgba(255,255,255,.85)">' + esc(ep.topics) + "</span>" +
+        '<span class="s" style="font-size:.75rem;margin-top:.375rem">Tap to read the transcript</span></span></button>';
+    });
+    html += "</div></div>";
+  });
+  return html;
+}
+function renderPodcastDetail() {
+  var ep = S.episode;
+  var html = backHead(ep.series);
+  html += '<p class="kicker">' + esc(ep.series) + " · Episode " + esc(ep.episode) + "</p>" +
+    '<h2 style="font-size:1.25rem;margin:.375rem 0;line-height:1.4">' + esc(ep.title) + "</h2>" +
+    '<p class="small dim" style="margin:0 0 1rem">' + esc(ep.subject) + " · " + fmtClock(ep.dur) + " · " + esc(ep.date) + "</p>" +
+    '<div class="card mb"><p class="small" style="margin:0;line-height:1.6">Audio plays in the Muse version of BarForge — the recording is too large to carry in this phone copy. The full transcript is here to read.</p></div>' +
+    '<div class="card transcript">' +
+    ep.script.split("\n\n").map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") +
+    "</div>";
+  return html;
+}
+
+/* -------- Alarm -------- */
+function renderAlarm() {
+  var effective = S.savedTime !== undefined ? S.savedTime : P.alarm;
+  var html = backHead("Alarm") + '<div class="card">' +
+    '<p style="margin:0;line-height:1.65">Set a wake-up time. When it hits, the alarm sounds — and it only stops once you\'ve answered <strong class="gold">3 spoken questions correctly</strong>, Speak-the-Answer style.</p>' +
+    '<label class="lbl mt" for="alarm-time" style="margin-top:1.25rem">Alarm time</label>' +
+    '<input id="alarm-time" type="time" class="field" style="font-size:1.125rem" data-bind="alarmInput" value="' + esc(S.alarmInput) + '" />' +
+    '<div class="grid2 mt"><button type="button" class="goldbtn" data-act="alarmSave"' + (S.alarmInput ? "" : " disabled") + '>Save alarm</button>' +
+    '<button type="button" class="ghostbtn" data-act="alarmOff"' + (effective ? "" : " disabled") + ">Turn off</button></div>" +
+    (effective ? '<p class="small dim">Alarm is set for <strong style="color:#fff">' + esc(effective) + "</strong> every day.</p>" : '<p class="small dim">No alarm is set right now.</p>') +
+    (S.saved ? '<p class="small ok" role="status" style="font-weight:500">Saved.</p>' : "") +
+    '<p class="small dim" style="border-top:1px solid rgba(255,255,255,.1);padding-top:.75rem;line-height:1.6">Honest limitation: BarForge is a web app, so the alarm can only ring while BarForge is open on your phone. Leave it open overnight if you want the wake-up.</p></div>';
+  return html;
+}
+var alarmRinging = false, alarmLastFired = "", alarmAudio = null;
+function startAlarmSound() {
+  var Ctor = window.AudioContext || window.webkitAudioContext;
+  if (!Ctor) return;
+  try {
+    var ctx = new Ctor();
+    alarmAudio = ctx;
+    var beep = function () {
+      if (!alarmRinging) return;
+      var osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = "square"; osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.55);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.6);
+    };
+    beep();
+    alarmAudio._iv = window.setInterval(beep, 1400);
+  } catch (err) { /* no audio */ }
+}
+function stopAlarmRinging() {
+  alarmRinging = false;
+  if (alarmAudio) {
+    if (alarmAudio._iv) window.clearInterval(alarmAudio._iv);
+    try { alarmAudio.close(); } catch (err) {}
+    alarmAudio = null;
+  }
+  stopSpeaking();
+  go({ screen: "home" });
+}
+function fireAlarm() {
+  alarmRinging = true;
+  var pool = QUESTIONS.filter(function (q) { return q.type !== "reveal"; });
+  var qs = shuffle(pool).concat(shuffle(pool), shuffle(pool));
+  go(newSession("speak", "Wake-up questions", qs, false, { targetCorrect: 3, alarm: true }));
+  startAlarmSound();
+  speakEnter();
+}
+window.setInterval(function () {
+  if (!P.alarm || alarmRinging) return;
+  var now = new Date();
+  var hhmm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+  var key = localDateStr(now) + " " + P.alarm;
+  if (hhmm === P.alarm && alarmLastFired !== key) { alarmLastFired = key; fireAlarm(); }
+}, 5000);
+
+/* -------- Tests -------- */
+var TEST_LENGTHS = [25, 50, 100], SEC_PER_Q = 120;
+function testPool() { return QUESTIONS.filter(function (q) { return q.type !== "reveal"; }); }
+
+var FIXED_SIZE = 50;
+function fixedPool(subject) {
+  var pool = testPool().filter(function (q) { return subject === "Mixed" || q.subject === subject; });
+  return pool.slice().sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+}
+function fixedTestsFor(subject) {
+  var pool = fixedPool(subject), out = [];
+  for (var i = 0; i < pool.length; i += FIXED_SIZE) out.push(pool.slice(i, i + FIXED_SIZE));
+  return out;
+}
+function fixedKey(subject, n) { return subject + " Test " + n; }
+function saveFixedResume() {
+  if (!S.fixedKey || S.submitted) return;
+  P.fixedResume[S.fixedKey] = { answers: S.answers, flagged: S.flagged, index: S.index, timeLeft: S.timeLeft };
+  save();
+}
+function startFixedTest(subject, n, resume) {
+  var tests = fixedTestsFor(subject), tqs = tests[n - 1];
+  if (!tqs || !tqs.length) return;
+  var key = fixedKey(subject, n), saved = resume ? P.fixedResume[key] : null;
+  if (!resume) { delete P.fixedResume[key]; save(); }
+  go({ screen: "test", title: key, fixedKey: key, questions: tqs,
+    index: saved ? Math.min(saved.index || 0, tqs.length - 1) : 0,
+    answers: saved && saved.answers && saved.answers.length === tqs.length ? saved.answers : tqs.map(function () { return []; }),
+    flagged: saved ? (saved.flagged || []) : [],
+    timeLeft: saved && saved.timeLeft > 0 ? saved.timeLeft : tqs.length * SEC_PER_Q,
+    submitted: false, timeUsed: 0, confirmSubmit: false, confirmLeave: false, reviewFilter: "all", expanded: [] });
+  every(function () {
+    if (S.screen !== "test" || S.submitted) return;
+    S.timeLeft = Math.max(0, S.timeLeft - 1);
+    var pill = document.getElementById("test-timer");
+    if (pill) { pill.textContent = fmtClock(S.timeLeft); pill.className = "timerpill" + (S.timeLeft <= 300 ? " low" : ""); }
+    if (S.timeLeft % 10 === 0) saveFixedResume();
+    if (S.timeLeft <= 0) submitTest(true);
+  }, 1000);
+}
+function renderFixedTests(subject) {
+  var tests = fixedTestsFor(subject);
+  var done = tests.filter(function (_, i) { return P.fixed[fixedKey(subject, i + 1)]; }).length;
+  var html = '<h2>' + (subject === "Mixed" ? "Mixed full practice tests — all subjects mixed, exam conditions" : "Fixed subject tests — " + esc(subject)) + '</h2><p class="small dim mb">' + tests.length + ' numbered tests of 50 questions in fixed order · ' + done + ' of ' + tests.length + ' completed. Same questions every time, so scores are comparable.</p><div class="stack">';
+  tests.forEach(function (tqs, i) {
+    var n = i + 1, key = fixedKey(subject, n), rec = P.fixed[key], res = P.fixedResume[key];
+    var status = rec ? ("Completed · " + rec.correct + "/" + rec.total + " · " + Math.round(rec.correct / Math.max(1, rec.total) * 100) + "%" + (rec.best != null && rec.best !== rec.correct ? " · best " + rec.best + "/" + rec.total : "") + " · " + rec.date) : (res ? "In progress — resume where you left off" : "Not started");
+    html += '<button type="button" class="rowbtn" data-act="' + (res && !rec ? "fixedResume" : "fixedStart") + '" data-subject="' + esc(subject) + '" data-n="' + n + '"><span class="grow"><span class="t">' + esc(key) + '</span><span class="s">' + tqs.length + ' questions · ' + fmtClock(tqs.length * SEC_PER_Q) + ' · ' + esc(status) + '</span></span><span class="gold">' + (rec ? "Retake" : res ? "Resume" : "Start") + '</span></button>';
+  });
+  return html + '</div>';
+}
+function renderTestsSetup() {
+  var pool = testPool();
+  var availFor = function (s) { return s === "Mixed" ? pool.length : pool.filter(function (q) { return q.subject === s; }).length; };
+  var available = availFor(S.subject);
+  var effective = Math.min(S.length, available);
+  var html = backHead("Tests") +
+    '<p class="small dim mb" style="margin-top:0;line-height:1.6">Full practice tests under exam conditions: 2 minutes per question, no feedback or explanations until you submit. Flag questions, move back and forth, and review everything at the end. Wrong answers go to your Mistakes list.</p>' +
+    '<h2>Subject</h2><div class="stack mb">' + ["Mixed"].concat(SUBJECTS).map(function (s) { var avail = availFor(s); return '<button type="button" class="rowbtn' + (S.subject === s ? " chosen" : "") + '" data-act="testSubject" data-subject="' + esc(s) + '"><span class="grow"><span class="t">' + (s === "Mixed" ? "Mixed full practice test — all subjects mixed" : esc(s)) + '</span><span class="s">' + avail + ' questions · ' + fixedTestsFor(s).length + ' fixed tests of 50</span></span>' + (S.subject === s ? '<span class="gold">●</span>' : "") + '</button>'; }).join("") + '</div>' +
+    renderFixedTests(S.subject) +
+    '<h2 class="mt2">Practice test (random questions)</h2><h2>Test length</h2><div class="grid3 mb" role="group" aria-label="Test length">';
+  TEST_LENGTHS.forEach(function (n) {
+    html += '<button type="button" class="rowbtn' + (S.length === n ? " chosen" : "") + '" data-act="testLength" data-n="' + n + '" aria-pressed="' + (S.length === n) + '" style="justify-content:center;text-align:center;padding:.875rem"><span><span style="display:block;font-size:1.125rem;font-weight:700" class="num">' + n + '</span><span class="dim" style="display:block;font-size:.75rem">questions · ' + fmtClock(n * SEC_PER_Q) + "</span></span></button>";
+  });
+  html += '</div><h2>Subject</h2><div class="stack">';
+  ["Mixed"].concat(SUBJECTS).forEach(function (s) {
+    var avail = availFor(s), chosen = S.subject === s;
+    html += '<button type="button" class="rowbtn' + (chosen ? " chosen" : "") + '" data-act="testSubject" data-subject="' + esc(s) + '" aria-pressed="' + chosen + '"' + (avail === 0 ? ' style="opacity:.6"' : "") +
+      '><span class="grow"><span class="t">' + (s === "Mixed" ? "Mixed — all subjects" : esc(s)) + '</span><span class="s">' +
+      (avail === 0 ? "No questions in the bank yet — this test unlocks when its questions load" : avail + " multiple-choice questions available") +
+      "</span></span>" + (chosen ? '<span class="gold" aria-hidden="true">●</span>' : "") + "</button>";
+  });
+  html += "</div>";
+  if (available > 0 && effective < S.length) html += '<p class="mt" style="border-radius:.75rem;border:1px solid rgba(201,162,39,.5);background:rgba(201,162,39,.1);padding:.875rem;font-size:.875rem">Only ' + available + " questions are available for " + esc(S.subject) + ", so this test will have " + effective + " questions instead of " + S.length + ".</p>";
+  if (available === 0) html += '<p class="mt small dim" style="border-radius:.75rem;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);padding:.875rem">' + esc(S.subject) + " has no questions in the bank yet, so a test can't start. Pick another subject — this one unlocks as soon as its questions load.</p>";
+  html += '<button type="button" class="goldbtn full mt" data-act="testStart"' + (effective === 0 ? " disabled" : "") + ">" +
+    (effective === 0 ? "Start test" : "Start " + effective + "-question test · " + fmtClock(effective * SEC_PER_Q)) + "</button>";
+  html += '<h2 class="mt2">Past tests</h2>';
+  if (!P.tests.length) {
+    html += '<p class="small dim">No tests yet. Your results will be saved here so you can track your progress.</p>';
+  } else {
+    html += '<div class="card">';
+    P.tests.forEach(function (t) {
+      html += '<div class="statrow"><span style="min-width:0"><span class="small" style="display:block;font-weight:500">' + esc(t.subject) + '</span><span class="dim" style="display:block;font-size:.75rem">' + esc(t.date) + " · " + t.total + " questions · " + fmtClock(t.timeUsedSec) + '</span></span><span class="small gold num" style="flex-shrink:0;font-weight:600">' + t.correct + "/" + t.total + " · " + Math.round(t.correct / Math.max(1, t.total) * 100) + "%</span></div>";
+    });
+    html += "</div>";
+  }
+  return html;
+}
+function testAnswered(q, sel) { return q.type === "multi2of6" ? sel.length === 2 : sel.length === 1; }
+function renderTest() {
+  var qs = S.questions, totalTime = qs.length * SEC_PER_Q;
+  var answered = qs.filter(function (q, i) { return testAnswered(q, S.answers[i]); }).length;
+  if (S.submitted) return renderTestResults(answered, totalTime);
+  var q = qs[S.index];
+  var sel = S.answers[S.index];
+  var isMulti = q.type === "multi2of6";
+  var isFlagged = S.flagged.indexOf(S.index) >= 0;
+  var html = backHead(S.title, '<span class="timerpill' + (S.timeLeft <= 300 ? " low" : "") + '" id="test-timer" aria-label="Time remaining">' + fmtClock(S.timeLeft) + "</span>");
+  html += '<div class="small dim" style="display:flex;justify-content:space-between;gap:.75rem;margin-bottom:.75rem"><span class="num">Question ' + (S.index + 1) + " of " + qs.length + '</span><span class="num">' + answered + " answered · " + (qs.length - answered) + " left" + (S.flagged.length ? " · " + S.flagged.length + " flagged" : "") + "</span></div>" +
+    '<div class="progress" role="progressbar" aria-valuenow="' + answered + '" aria-valuemin="0" aria-valuemax="' + qs.length + '" aria-label="Questions answered"><div style="width:' + (answered / Math.max(1, qs.length) * 100) + '%"></div></div>' +
+    '<div class="card">' + qMeta(q) + stemHtml(q.stem) +
+    '<p class="prompt">' + (isMulti ? "Select the two correct answers" : "Select one answer") + '</p><div class="stack">';
+  q.options.forEach(function (opt, oi) {
+    var picked = sel.indexOf(oi) >= 0;
+    html += '<button type="button" class="opt' + (picked ? " picked" : "") + '" data-act="testOption" data-i="' + oi + '" aria-pressed="' + picked + '"><span class="letter">' + LETTERS[oi] + "</span><span>" + esc(opt) + "</span></button>";
+  });
+  html += "</div>";
+  if (isMulti && sel.length === 1) html += '<p class="small dim">One more selection needed — this question counts as answered only with exactly two.</p>';
+  html += '</div><div class="grid3 mt">' +
+    '<button type="button" class="ghostbtn" data-act="testPrev"' + (S.index === 0 ? " disabled" : "") + ">← Previous</button>" +
+    '<button type="button" class="ghostbtn" data-act="testFlag">' + (isFlagged ? "⚑ Flagged" : "⚑ Flag") + "</button>" +
+    '<button type="button" class="ghostbtn" data-act="testNext"' + (S.index === qs.length - 1 ? " disabled" : "") + ">Next →</button></div>" +
+    '<h2 class="mt2">Questions</h2><p class="dim" style="font-size:.75rem;margin:0 0 .625rem">Gold = answered · ⚑ = flagged for review · tap a number to jump there.</p><div class="navgrid">';
+  qs.forEach(function (qq, i) {
+    var ans = testAnswered(qq, S.answers[i]), fl = S.flagged.indexOf(i) >= 0, cur = i === S.index;
+    html += '<button type="button" class="navbtn' + (ans ? " answered" : "") + (cur ? " current" : "") + '" data-act="testJump" data-i="' + i + '" aria-label="Question ' + (i + 1) + (ans ? ", answered" : ", unanswered") + (fl ? ", flagged" : "") + (cur ? ", current" : "") + '">' + (i + 1) + (fl ? '<span class="flagdot" aria-hidden="true">⚑</span>' : "") + "</button>";
+  });
+  html += '</div><button type="button" class="goldbtn full mt2" data-act="testSubmit">Submit test</button>' +
+    '<p class="center dim" style="font-size:.75rem">No answers are revealed until you submit. When the timer reaches zero, the test submits itself.</p>';
+  if (S.confirmSubmit) {
+    html += '<div class="modal" role="dialog" aria-modal="true" aria-label="Submit with unanswered questions"><div class="card">' +
+      '<p style="font-size:1.125rem;font-weight:600;margin:0">Submit with unanswered questions?</p>' +
+      '<p class="small dim" style="line-height:1.6">' + (qs.length - answered) + " of " + qs.length + " questions are still unanswered" + (S.flagged.length ? " and " + S.flagged.length + " are flagged" : "") + ". Unanswered questions count as wrong and go to your Mistakes list.</p>" +
+      '<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="testKeepWorking">Keep working</button><button type="button" class="goldbtn" data-act="testSubmitAnyway">Submit anyway</button></div></div></div>';
+  }
+  if (S.confirmLeave) {
+    html += '<div class="modal" role="dialog" aria-modal="true" aria-label="Leave this test"><div class="card">' +
+      '<p style="font-size:1.125rem;font-weight:600;margin:0">Leave this test?</p>' +
+      '<p class="small dim" style="line-height:1.6">Your answers so far won\'t be recorded and this test won\'t count in your history.</p>' +
+      '<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="testStay">Stay in the test</button><button type="button" class="goldbtn" data-act="home">Leave test</button></div></div></div>';
+  }
+  return html;
+}
+function submitTest(auto) {
+  if (S.submitted) return;
+  var qs = S.questions, totalTime = qs.length * SEC_PER_Q;
+  S.timeUsed = auto ? totalTime : Math.min(totalTime, totalTime - S.timeLeft);
+  S.confirmSubmit = false;
+  S.submitted = true;
+  clearTimers();
+  var correct = 0;
+  qs.forEach(function (q, i) {
+    var ok = isCorrectSel(q, S.answers[i]);
+    if (ok) correct += 1;
+    var s = P.stats[q.subject] || { answered: 0, correct: 0 };
+    s.answered += 1; if (ok) s.correct += 1;
+    P.stats[q.subject] = s;
+    if (!ok && P.mq.indexOf(q.id) < 0) P.mq.push(q.id);
+  });
+  P.tests.unshift({ subject: S.fixedKey || S.title.replace(/ Test$/, ""), total: qs.length, correct: correct, timeUsedSec: S.timeUsed, date: localDateStr() });
+  if (S.fixedKey) {
+    var prev = P.fixed[S.fixedKey];
+    P.fixed[S.fixedKey] = { correct: correct, total: qs.length, date: localDateStr(), best: prev ? Math.max(prev.best != null ? prev.best : prev.correct, correct) : correct, attempts: (prev && prev.attempts ? prev.attempts : 0) + 1 };
+    delete P.fixedResume[S.fixedKey];
+  }
+  P.tests = P.tests.slice(0, 100);
+  touchStreak(); save();
+  render(); window.scrollTo(0, 0);
+}
+function renderTestResults(answered, totalTime) {
+  var qs = S.questions;
+  var correctCount = qs.filter(function (q, i) { return isCorrectSel(q, S.answers[i]); }).length;
+  var percent = Math.round(correctCount / Math.max(1, qs.length) * 100);
+  var breakdown = {};
+  qs.forEach(function (q, i) {
+    var agg = breakdown[q.subject] || { total: 0, correct: 0 };
+    agg.total += 1; if (isCorrectSel(q, S.answers[i])) agg.correct += 1;
+    breakdown[q.subject] = agg;
+  });
+  var html = backHead(S.title + " — Results") +
+    '<div class="card center"><p class="gold num" style="font-size:2.25rem;font-weight:700;margin:0">' + correctCount + "/" + qs.length + "</p>" +
+    '<p style="font-size:1.125rem;font-weight:600;margin:.25rem 0 0">' + percent + "% correct</p>" +
+    '<p class="small dim">Time used ' + fmtClock(S.timeUsed) + " of " + fmtClock(totalTime) + " · " + answered + " answered" + (qs.length - answered > 0 ? " · " + (qs.length - answered) + " unanswered" : "") + "</p>" +
+    '<p class="small dim">Saved to your test history. Wrong answers were added to Mistakes, and your subject stats and streak are updated.</p></div>' +
+    '<h2 class="mt2">By subject</h2><div class="card">';
+  Object.keys(breakdown).sort(function (a, b) { return breakdown[b].total - breakdown[a].total; }).forEach(function (s) {
+    var agg = breakdown[s];
+    html += '<div class="statrow"><span class="small">' + esc(s) + '</span><span class="small dim num">' + agg.correct + "/" + agg.total + " · " + Math.round(agg.correct / agg.total * 100) + "%</span></div>";
+  });
+  html += '</div><div class="grid2 mt2"><button type="button" class="goldbtn" data-act="testsSetup">New test</button><button type="button" class="ghostbtn" data-act="home">Back to home</button></div>' +
+    '<h2 class="mt2">Review</h2><div class="grid3 mb" role="group" aria-label="Review filter">';
+  [["all", "All (" + qs.length + ")"], ["wrong", "Wrong (" + (qs.length - correctCount) + ")"], ["flagged", "Flagged (" + S.flagged.length + ")"]].forEach(function (pair) {
+    html += '<button type="button" class="rowbtn' + (S.reviewFilter === pair[0] ? " chosen" : "") + '" data-act="reviewFilter" data-f="' + pair[0] + '" aria-pressed="' + (S.reviewFilter === pair[0]) + '" style="justify-content:center;padding:.625rem .5rem"><span class="small" style="font-weight:500">' + pair[1] + "</span></button>";
+  });
+  html += "</div>";
+  var reviewIdx = qs.map(function (_, i) { return i; }).filter(function (i) {
+    if (S.reviewFilter === "wrong") return !isCorrectSel(qs[i], S.answers[i]);
+    if (S.reviewFilter === "flagged") return S.flagged.indexOf(i) >= 0;
+    return true;
+  });
+  if (!reviewIdx.length) {
+    html += '<p class="small dim">' + (S.reviewFilter === "flagged" ? "You didn't flag any questions in this test." : "Nothing here — every answer was correct.") + "</p>";
+  } else {
+    html += '<div class="stack">';
+    reviewIdx.forEach(function (i) {
+      var q = qs[i], sel = S.answers[i], ok = isCorrectSel(q, sel), open = S.expanded.indexOf(i) >= 0;
+      html += '<div class="card" style="padding:0"><button type="button" data-act="reviewToggle" data-i="' + i + '" aria-expanded="' + open + '" style="display:flex;width:100%;align-items:center;gap:.75rem;padding:1rem;text-align:left;background:none;border:0;color:#fff;min-height:44px">' +
+        '<span aria-hidden="true" style="display:flex;height:28px;width:28px;flex-shrink:0;align-items:center;justify-content:center;border-radius:999px;font-size:.875rem;font-weight:700;background:' + (ok ? "rgba(52,211,153,.2);color:#6ee7b7" : "rgba(248,113,113,.2);color:#fca5a5") + '">' + (ok ? "✓" : "✗") + "</span>" +
+        '<span style="flex:1;min-width:0"><span style="display:block;font-weight:600">Question ' + (i + 1) + " — " + (sel.length === 0 ? "Unanswered" : ok ? "Correct" : "Incorrect") + (S.flagged.indexOf(i) >= 0 ? " · Flagged" : "") + '</span><span class="small dim" style="display:block">' + esc(q.subject) + "</span></span>" +
+        '<span class="chev" aria-hidden="true">' + (open ? "▾" : "›") + "</span></button>";
+      if (open) {
+        html += '<div style="border-top:1px solid rgba(255,255,255,.1);padding:1rem;padding-top:.75rem">' + qMeta(q) + stemHtml(q.stem) + '<div class="stack mt">';
+        q.options.forEach(function (opt, oi) {
+          var picked = sel.indexOf(oi) >= 0, isAnswer = q.correct.indexOf(oi) >= 0;
+          html += '<div class="opt' + (isAnswer ? " right" : picked ? " wrong" : "") + '" style="cursor:default"><span class="letter">' + LETTERS[oi] + "</span><span>" + esc(opt) + '</span><span class="mark" style="text-align:right;font-size:.75rem">' +
+            (isAnswer ? '<span class="ok">Correct answer</span>' : "") + (picked ? '<span class="gold" style="display:block">Your answer</span>' : "") + "</span></div>";
+        });
+        html += "</div>";
+        if (!sel.length) html += '<p class="small dim">You did not answer this question.</p>';
+        html += '<div class="expl mt"><h3>Explanation</h3>' + stemHtml(q.explanation) + "</div></div>";
+      }
+      html += "</div>";
+    });
+    html += "</div>";
+  }
+  return html;
+}
+
+/* -------- render + events -------- */
+function render() {
+  var html = "";
+  switch (S.screen) {
+    case "home": html = renderHome(); break;
+    case "quizSetup": html = renderSubjectSetup(false); break;
+    case "speakSetup": html = renderSubjectSetup(true); break;
+    case "quiz": html = renderQuiz(); break;
+    case "speak":
+      if (S.alarm) html += '<div class="ringing"><p class="num" style="font-size:1.875rem;font-weight:700;margin:0">' + esc(P.alarm || "") + '</p><p style="font-weight:600;margin:.25rem 0 0">Time to get up, counselor.</p><p class="small dim" style="margin:.25rem 0 0">The alarm stops after 3 correct spoken answers.</p></div>';
+      html += renderSpeak(); break;
+    case "cardsSetup": html = renderCardsSetup(); break;
+    case "cardsTopics": html = renderCardsTopics(); break;
+    case "cardsRun": html = renderCardsRun(); break;
+    case "essays": html = renderEssays(); break;
+    case "essayDetail": html = renderEssayDetail(); break;
+    case "browse": html = renderBrowse(); break;
+    case "browseDetail": html = renderBrowseDetail(); break;
+    case "podcasts": html = renderPodcasts(); break;
+    case "podcastDetail": html = renderPodcastDetail(); break;
+    case "alarm": html = renderAlarm(); break;
+    case "testsSetup": html = renderTestsSetup(); break;
+    case "test": html = renderTest(); break;
+    default: html = renderHome();
+  }
+  app.innerHTML = html;
+}
+function goHome() { if (alarmRinging) { stopAlarmRinging(); return; } go({ screen: "home" }); }
+function back() {
+  switch (S.screen) {
+    case "essayDetail": go({ screen: "essays", filter: S.returnFilter || "All" }); break;
+    case "browseDetail": go({ screen: "browse", subject: S.returnSubject || "All", term: S.returnTerm || "" }); break;
+    case "podcastDetail": go({ screen: "podcasts" }); break;
+    case "cardsTopics": go({ screen: "cardsSetup" }); break;
+    case "test":
+      if (!S.submitted) { S.confirmLeave = true; render(); }
+      else goHome();
+      break;
+    default: goHome();
+  }
+}
+app.addEventListener("click", function (ev) {
+  var el = ev.target.closest ? ev.target.closest("[data-act]") : null;
+  if (!el || el.disabled) return;
+  var act = el.getAttribute("data-act");
+  var q;
+  switch (act) {
+    case "home": goHome(); break;
+    case "back": back(); break;
+    case "cardsSetup": go({ screen: "cardsSetup" }); break;
+    case "quizSetup": go({ screen: "quizSetup", setsOpen: false }); break;
+    case "speakSetup": go({ screen: "speakSetup", setsOpen: false }); break;
+    case "testsSetup": go({ screen: "testsSetup", subject: "Mixed", length: 25 }); break;
+    case "podcasts": go({ screen: "podcasts" }); break;
+    case "essays": go({ screen: "essays", filter: "All" }); break;
+    case "browse": go({ screen: "browse", subject: "All", term: "" }); break;
+    case "alarm": go({ screen: "alarm", alarmInput: P.alarm || "07:00", saved: false }); break;
+    case "mistakesQuiz": {
+      var qs = QUESTIONS.filter(function (x) { return P.mq.indexOf(x.id) >= 0; });
+      if (qs.length) go(newSession("quiz", "Mistakes Quiz", shuffle(qs), true));
+      break;
+    }
+    case "mistakesCards": {
+      var cs = CARDS.filter(function (x) { return P.mc.indexOf(x.id) >= 0; });
+      if (cs.length) go({ screen: "cardsRun", title: "Mistakes Cards", cards: cs, index: 0, flipped: false, knownCount: 0, mistakesMode: true });
+      break;
+    }
+    case "compilation": startSubject(S.screen === "speakSetup", "Compilation"); break;
+    case "subject": {
+      var subj = el.getAttribute("data-subject");
+      if (S.screen === "quizSetup" && subj === "Civil Procedure") { S.setsOpen = !S.setsOpen; render(); }
+      else startSubject(S.screen === "speakSetup", subj);
+      break;
+    }
+    case "civset": {
+      var i = Number(el.getAttribute("data-set"));
+      var civ = QUESTIONS.filter(function (x) { return x.subject === "Civil Procedure"; });
+      go(newSession("quiz", "Civil Procedure — Set " + (i + 1), civ.slice(i * 30, i * 30 + 30), false));
+      break;
+    }
+    case "option": {
+      if (S.phase === "checked") break;
+      q = S.questions[S.index];
+      var oi = Number(el.getAttribute("data-i"));
+      if (q.type === "multi2of6") {
+        if (S.selected.indexOf(oi) >= 0) S.selected = S.selected.filter(function (x) { return x !== oi; });
+        else if (S.selected.length < 2) S.selected.push(oi);
+      } else S.selected = [oi];
+      render();
+      break;
+    }
+    case "check":
+      q = S.questions[S.index];
+      quizRecord(isCorrectSel(q, S.selected));
+      S.phase = "checked"; render();
+      break;
+    case "reveal": S.revealed = true; render(); break;
+    case "selfgrade":
+      quizRecord(el.getAttribute("data-ok") === "1");
+      S.phase = "checked"; render();
+      break;
+    case "next":
+      S.recorded = null; S.selected = []; S.draft = ""; S.revealed = false;
+      S.phase = "answering"; S.transcript = ""; S.typed = ""; S.result = null; S.listening = false;
+      S.index += 1; S.qStart = Date.now();
+      render(); window.scrollTo(0, 0);
+      if (S.screen === "speak") speakEnter();
+      break;
+    case "hear": q = S.questions[S.index]; if (q) speakText(speakPrompt(q)); break;
+    case "listen":
+      stopSpeaking();
+      S.listening = true; render();
+      listenOnce(function (t) {
+        S.listening = false;
+        S.transcript = t;
+        if (t) speakGrade(t); else render();
+      });
+      break;
+    case "gradeTyped": speakGrade(S.typed); break;
+    case "cardSubject": go({ screen: "cardsTopics", subject: el.getAttribute("data-subject") }); break;
+    case "cardStart": {
+      var deck = CARDS.filter(function (x) { return x.subject === S.subject; });
+      var from = Number(el.getAttribute("data-from")) || 0;
+      go({ screen: "cardsRun", title: S.subject, cards: deck.slice(from), index: 0, flipped: false, knownCount: 0, mistakesMode: false });
+      break;
+    }
+    case "flip": S.flipped = !S.flipped; render(); break;
+    case "mark": {
+      var card = S.cards[S.index];
+      var known = el.getAttribute("data-known") === "1";
+      if (known) S.knownCount += 1;
+      recordCard(card, known, S.mistakesMode);
+      S.flipped = false; S.index += 1;
+      render(); window.scrollTo(0, 0);
+      break;
+    }
+    case "essayFilter": S.filter = el.getAttribute("data-filter"); render(); window.scrollTo(0, 0); break;
+    case "essayOpen": {
+      var essay = ESSAYS.filter(function (x) { return x.id === el.getAttribute("data-id"); })[0];
+      if (essay) go({ screen: "essayDetail", essay: essay, draft: "", openAnswer: null, returnFilter: S.filter });
+      break;
+    }
+    case "toggleAnswer": {
+      var n = Number(el.getAttribute("data-n"));
+      S.openAnswer = S.openAnswer === n ? null : n;
+      render();
+      break;
+    }
+    case "jumpAnswers": {
+      var target = document.getElementById("answers");
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      break;
+    }
+    case "browseSubject": S.subject = el.getAttribute("data-subject"); render(); break;
+    case "browseOpen": {
+      var bq = QBYID[el.getAttribute("data-id")];
+      if (bq) go({ screen: "browseDetail", question: bq, returnSubject: S.subject, returnTerm: S.term });
+      break;
+    }
+    case "podcastOpen": go({ screen: "podcastDetail", episode: PODCASTS[Number(el.getAttribute("data-i"))] }); break;
+    case "alarmSave":
+      P.alarm = S.alarmInput || null; save();
+      S.saved = true; S.savedTime = P.alarm; render();
+      break;
+    case "alarmOff":
+      P.alarm = null; save();
+      S.saved = true; S.savedTime = null; render();
+      break;
+    case "fixedStart": startFixedTest(el.getAttribute("data-subject"), Number(el.getAttribute("data-n")), false); break;
+    case "fixedResume": startFixedTest(el.getAttribute("data-subject"), Number(el.getAttribute("data-n")), true); break;
+    case "testLength": S.length = Number(el.getAttribute("data-n")); render(); break;
+    case "testSubject": S.subject = el.getAttribute("data-subject"); render(); break;
+    case "testStart": {
+      var pool = testPool();
+      var source = S.subject === "Mixed" ? pool : pool.filter(function (x) { return x.subject === S.subject; });
+      var eff = Math.min(S.length, source.length);
+      if (!eff) break;
+      var tqs = shuffle(source).slice(0, eff);
+      go({ screen: "test", title: S.subject === "Mixed" ? "Mixed Test" : S.subject + " Test", questions: tqs,
+        index: 0, answers: tqs.map(function () { return []; }), flagged: [], timeLeft: tqs.length * SEC_PER_Q,
+        submitted: false, timeUsed: 0, confirmSubmit: false, confirmLeave: false, reviewFilter: "all", expanded: [] });
+      every(function () {
+        if (S.screen !== "test" || S.submitted) return;
+        S.timeLeft = Math.max(0, S.timeLeft - 1);
+        var pill = document.getElementById("test-timer");
+        if (pill) { pill.textContent = fmtClock(S.timeLeft); pill.className = "timerpill" + (S.timeLeft <= 300 ? " low" : ""); }
+        if (S.timeLeft <= 0) submitTest(true);
+      }, 1000);
+      break;
+    }
+    case "testOption": {
+      q = S.questions[S.index];
+      var toi = Number(el.getAttribute("data-i"));
+      var sel = S.answers[S.index];
+      if (q.type === "multi2of6") {
+        if (sel.indexOf(toi) >= 0) S.answers[S.index] = sel.filter(function (x) { return x !== toi; });
+        else if (sel.length < 2) sel.push(toi);
+      } else S.answers[S.index] = [toi];
+      saveFixedResume(); render();
+      break;
+    }
+    case "testPrev": S.index = Math.max(0, S.index - 1); render(); window.scrollTo(0, 0); break;
+    case "testNext": S.index = Math.min(S.questions.length - 1, S.index + 1); render(); window.scrollTo(0, 0); break;
+    case "testFlag":
+      if (S.flagged.indexOf(S.index) >= 0) S.flagged = S.flagged.filter(function (x) { return x !== S.index; });
+      else S.flagged.push(S.index);
+      render();
+      break;
+    case "testJump": S.index = Number(el.getAttribute("data-i")); saveFixedResume(); render(); window.scrollTo(0, 0); break;
+    case "testSubmit": {
+      var unanswered = S.questions.filter(function (x, idx) { return !testAnswered(x, S.answers[idx]); }).length;
+      if (unanswered > 0) { S.confirmSubmit = true; render(); }
+      else submitTest(false);
+      break;
+    }
+    case "testKeepWorking": S.confirmSubmit = false; render(); break;
+    case "testSubmitAnyway": submitTest(false); break;
+    case "testStay": S.confirmLeave = false; render(); break;
+    case "reviewFilter": S.reviewFilter = el.getAttribute("data-f"); render(); break;
+    case "reviewToggle": {
+      var ri = Number(el.getAttribute("data-i"));
+      if (S.expanded.indexOf(ri) >= 0) S.expanded = S.expanded.filter(function (x) { return x !== ri; });
+      else S.expanded.push(ri);
+      render();
+      break;
+    }
+  }
+});
+app.addEventListener("input", function (ev) {
+  var el = ev.target;
+  var bind = el.getAttribute && el.getAttribute("data-bind");
+  if (!bind) return;
+  if (bind === "term") {
+    S.term = el.value;
+    var pos = el.selectionStart;
+    render();
+    var input = document.getElementById("browse-search");
+    if (input) { input.focus(); try { input.setSelectionRange(pos, pos); } catch (err) {} }
+  } else if (bind === "typed") {
+    S.typed = el.value;
+    var btn = app.querySelector('[data-act="gradeTyped"]');
+    if (btn) btn.disabled = !S.typed.trim();
+  } else if (bind === "draft") S.draft = el.value;
+  else if (bind === "essayDraft") S.draft = el.value;
+  else if (bind === "alarmInput") {
+    S.alarmInput = el.value; S.saved = false;
+    var saveBtn = app.querySelector('[data-act="alarmSave"]');
+    if (saveBtn) saveBtn.disabled = !S.alarmInput;
+  }
+});
+render();
