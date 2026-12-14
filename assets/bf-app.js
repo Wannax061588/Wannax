@@ -1006,9 +1006,12 @@ function renderNotebook() {
   var all = notebookQuestions();
   var html = backHead("Mistake Notebook");
   if (!all.length) {
-    return html + '<div class="card center"><p style="font-size:1.125rem;font-weight:600;margin:0">No notebook entries yet</p>' +
-      '<p class="dim" style="line-height:1.6">When you miss a multiple-choice question, it lands here automatically — with the black-letter rule, a simplified explanation, the trap, and a memorization technique. Entries stay even after you graduate the question.</p>' +
-      '<button type="button" class="goldbtn full" data-act="quizSetup">Practice Multiple Choice</button></div>';
+    return html + '<div class="card center"><p style="font-size:1.125rem;font-weight:600;margin:0">No notebook entries yet on this link</p>' +
+      '<p class="dim" style="line-height:1.6">When you miss a multiple-choice question, it lands here automatically — with the black-letter rule, a simplified explanation, the trap, and a memorization technique. If your mistakes are in your old BarForge icon, use <strong>Transfer progress</strong> on the home screen to bring them here.</p>' +
+      '<button type="button" class="goldbtn full" style="font-size:1.125rem;padding:1rem" data-act="nbSample">🔊 Listen — sample notebook entry</button>' +
+      '<button type="button" class="ghostbtn full mt" data-act="nbStop">⏹ Stop</button>' +
+      '<button type="button" class="goldbtn full mt" data-act="quizSetup">Practice Multiple Choice</button>' +
+      '<p class="small dim mt">Build listen-fix Dec 14 — if you see this text, you have the newest version.</p></div>';
   }
   var term = (S.term || "").toLowerCase(), subj = S.subject || "All";
   var filtered = all.filter(function (q) {
@@ -1221,6 +1224,7 @@ app.addEventListener("click", function (ev) {
       break;
     }
     case "nbStop": nbStopAudio(); render(); break;
+    case "nbSample": speakText("Mistake Notebook sample. Torts. Black-letter rule. Battery is intent to make contact, plus harmful or offensive contact. Simplified. You meant to touch, and the touch was bad. That is battery. The trap. Intent to harm is not required. Memorize it. Picture a bat swinging. Bat-tery hits on contact."); break;
     case "nbRate": nbRate = Number(el.getAttribute("data-rate")) || 1; render(); break;
     case "mistakesCards": {
       var cs = CARDS.filter(function (x) { return P.mc.indexOf(x.id) >= 0; });
