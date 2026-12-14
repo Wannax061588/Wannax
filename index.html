@@ -284,7 +284,7 @@ function renderHome() {
   html += '<div class="stack" style="margin-top:1.25rem">';
   html += modeRow("cardsSetup", "Flashcards", c.cards + " topic cards — flip, then Know or Don't know");
   html += modeRow("quizSetup", "Multiple Choice", "One subject or a Compilation — tap an answer, check, read the explanation");
-  html += modeRow("testsSetup", "Tests", "Full practice tests under exam conditions — timed, flagged, no feedback until you submit");
+  html += modeRow("testsSetup", "Tests", "Fixed subject tests (20 per subject) + Mixed full practice test — exam conditions, timed, flagged");
   html += modeRow("speakSetup", "Speak the Answer", "Hear the question, answer out loud, graded on the key terms");
   html += modeRow("podcasts", "Podcasts", "Your MEE, Civil Litigation, Torts, Constitutional Law, Real Property, Contracts, Criminal Law & Procedure, Evidence, and Business Associations briefings — read the transcripts here; audio plays in the Muse version of BarForge");
   html += modeRow("essays", "Essays", c.essays + " official MEE essays with both published sample answers");
@@ -302,7 +302,7 @@ function renderHome() {
     html += '<h2 class="mt2">Accuracy by subject</h2><div class="card">';
     statSubjects.forEach(function (s) {
       var st = P.stats[s];
-      html += '<div class="statrow"><span class="small">' + esc(s) + '</span><span class="small dim num">' + st.correct + "/" + st.answered + " · " + Math.round(st.correct / Math.max(1, st.answered) * 100) + "%</span></div>";
+      html += '<div class="statrow"><span class="small">' + esc(s) + '</span><span class="small dim num">' + st.correct + "/" + st.answered + " · " + Math.round(st.correct / Math.max(1, st.answered) * 100) + "%" + (st.timed ? " · avg " + fmtClock(Math.round(st.timeSec / st.timed)) + "/q" : "") + "</span></div>";
     });
     html += "</div>";
   }
@@ -345,7 +345,7 @@ function startSubject(speak, subject) {
   go({ screen: speak ? "speak" : "quiz", title: subject, questions: qs, index: 0, selected: [], phase: "answering", score: 0, mistakesMode: false, recorded: null, draft: "", revealed: false, transcript: "", typed: "", result: null, correctCount: 0, listening: false });
 }
 function newSession(screen, title, questions, mistakesMode, extra) {
-  var s = { screen: screen, title: title, questions: questions, index: 0, selected: [], phase: "answering", score: 0, mistakesMode: !!mistakesMode, recorded: null, draft: "", revealed: false, transcript: "", typed: "", result: null, correctCount: 0, listening: false };
+  var s = { screen: screen, title: title, questions: questions, index: 0, qStart: Date.now(), sessionStart: Date.now(), qTimes: [], timerOn: false, selected: [], phase: "answering", score: 0, mistakesMode: !!mistakesMode, recorded: null, draft: "", revealed: false, transcript: "", typed: "", result: null, correctCount: 0, listening: false };
   if (extra) Object.keys(extra).forEach(function (k) { s[k] = extra[k]; });
   return s;
 }
@@ -366,6 +366,15 @@ function renderQuiz() {
   if (!q) return sessionDone(S.title, S.score + " of " + S.questions.length + " correct");
   var isMulti = q.type === "multi2of6", isReveal = q.type === "reveal";
   var html = backHead(S.title, '<span class="small dim num" style="flex-shrink:0">' + (S.index + 1) + " / " + S.questions.length + "</span>");
+  if (!S.qStart) { S.qStart = Date.now(); S.sessionStart = S.sessionStart || Date.now(); }
+  if (!S.timerOn) { S.timerOn = true; every(function () {
+    var el = document.getElementById("mc-timer"); if (!el || S.screen !== "quiz") return;
+    var qSec = Math.floor((Date.now() - S.qStart) / 1000), totSec = Math.floor((Date.now() - S.sessionStart) / 1000);
+    var avg = S.qTimes && S.qTimes.length ? Math.round(S.qTimes.reduce(function (a, b) { return a + b; }, 0) / S.qTimes.length) : null;
+    el.textContent = "⏱ " + fmtClock(qSec) + " this question · target 2:00" + (qSec > 120 ? " · over pace" : "") + " · session " + fmtClock(totSec) + (avg != null ? " · avg " + fmtClock(avg) + "/question" : "");
+    el.style.color = qSec > 120 ? "#e57373" : qSec > 90 ? "#c9a227" : "";
+  }, 1000); }
+  html += '<p id="mc-timer" class="small dim num" style="margin:0 0 .75rem">⏱ 0:00 this question · target 2:00 · session 0:00</p>';
   html += '<div class="card">' + qMeta(q) + stemHtml(q.stem);
   if (isReveal) {
     html += '<div class="mt"><label class="lbl small" for="reveal-draft">Your answer — write it, then reveal the self-check points</label>' +
@@ -409,6 +418,11 @@ function quizRecord(correct) {
   if (S.recorded === q.id) return;
   S.recorded = q.id;
   if (correct) S.score += 1;
+  var elapsed = Math.max(1, Math.round((Date.now() - (S.qStart || Date.now())) / 1000));
+  if (!S.qTimes) S.qTimes = [];
+  S.qTimes.push(elapsed);
+  var st = P.stats[q.subject] || { answered: 0, correct: 0 };
+  st.timeSec = (st.timeSec || 0) + elapsed; st.timed = (st.timed || 0) + 1; P.stats[q.subject] = st;
   recordAnswer(q, correct, S.mistakesMode);
 }
 
@@ -758,7 +772,7 @@ function startFixedTest(subject, n, resume) {
 function renderFixedTests(subject) {
   var tests = fixedTestsFor(subject);
   var done = tests.filter(function (_, i) { return P.fixed[fixedKey(subject, i + 1)]; }).length;
-  var html = '<h2>Fixed tests — ' + esc(subject) + '</h2><p class="small dim mb">' + tests.length + ' numbered tests of 50 questions in fixed order · ' + done + ' of ' + tests.length + ' completed. Same questions every time, so scores are comparable.</p><div class="stack">';
+  var html = '<h2>' + (subject === "Mixed" ? "Mixed full practice tests — all subjects mixed, exam conditions" : "Fixed subject tests — " + esc(subject)) + '</h2><p class="small dim mb">' + tests.length + ' numbered tests of 50 questions in fixed order · ' + done + ' of ' + tests.length + ' completed. Same questions every time, so scores are comparable.</p><div class="stack">';
   tests.forEach(function (tqs, i) {
     var n = i + 1, key = fixedKey(subject, n), rec = P.fixed[key], res = P.fixedResume[key];
     var status = rec ? ("Completed · " + rec.correct + "/" + rec.total + " · " + Math.round(rec.correct / Math.max(1, rec.total) * 100) + "%" + (rec.best != null && rec.best !== rec.correct ? " · best " + rec.best + "/" + rec.total : "") + " · " + rec.date) : (res ? "In progress — resume where you left off" : "Not started");
@@ -773,7 +787,7 @@ function renderTestsSetup() {
   var effective = Math.min(S.length, available);
   var html = backHead("Tests") +
     '<p class="small dim mb" style="margin-top:0;line-height:1.6">Full practice tests under exam conditions: 2 minutes per question, no feedback or explanations until you submit. Flag questions, move back and forth, and review everything at the end. Wrong answers go to your Mistakes list.</p>' +
-    '<h2>Subject</h2><div class="stack mb">' + ["Mixed"].concat(SUBJECTS).map(function (s) { var avail = availFor(s); return '<button type="button" class="rowbtn' + (S.subject === s ? " chosen" : "") + '" data-act="testSubject" data-subject="' + esc(s) + '"><span class="grow"><span class="t">' + (s === "Mixed" ? "Mixed — all subjects" : esc(s)) + '</span><span class="s">' + avail + ' questions · ' + fixedTestsFor(s).length + ' fixed tests</span></span>' + (S.subject === s ? '<span class="gold">●</span>' : "") + '</button>'; }).join("") + '</div>' +
+    '<h2>Subject</h2><div class="stack mb">' + ["Mixed"].concat(SUBJECTS).map(function (s) { var avail = availFor(s); return '<button type="button" class="rowbtn' + (S.subject === s ? " chosen" : "") + '" data-act="testSubject" data-subject="' + esc(s) + '"><span class="grow"><span class="t">' + (s === "Mixed" ? "Mixed full practice test — all subjects mixed" : esc(s)) + '</span><span class="s">' + avail + ' questions · ' + fixedTestsFor(s).length + ' fixed tests of 50</span></span>' + (S.subject === s ? '<span class="gold">●</span>' : "") + '</button>'; }).join("") + '</div>' +
     renderFixedTests(S.subject) +
     '<h2 class="mt2">Practice test (random questions)</h2><h2>Test length</h2><div class="grid3 mb" role="group" aria-label="Test length">';
   TEST_LENGTHS.forEach(function (n) {
@@ -1038,7 +1052,7 @@ app.addEventListener("click", function (ev) {
     case "next":
       S.recorded = null; S.selected = []; S.draft = ""; S.revealed = false;
       S.phase = "answering"; S.transcript = ""; S.typed = ""; S.result = null; S.listening = false;
-      S.index += 1;
+      S.index += 1; S.qStart = Date.now();
       render(); window.scrollTo(0, 0);
       if (S.screen === "speak") speakEnter();
       break;
