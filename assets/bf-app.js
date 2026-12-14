@@ -561,11 +561,54 @@ var SERIES_NOTES = {
   "Family Law Briefings": "The complete series — Emanuel Family Law, 6th edition, chapters 1–9 in eight parts, essentials only.",
   "Civil Procedure Briefings": "The complete series — the Glannon Civil Procedure Coursebook, 5th edition, in eight parts, with New York CPLR distinctions flagged."
 };
+
+/* Podcast audio loader: direct stream first; if Drive stalls/errors in-browser, fetch (CORS *) to a blob URL and play that. */
+var POD_BLOBS = {};
+function podStatus(msg) { var el = document.getElementById("podcast-status"); if (el) el.textContent = msg; }
+function loadPodcastAudio(autoplay) {
+  var a = document.getElementById("podcast-audio");
+  if (!a || a.dataset.wired) return;
+  a.dataset.wired = "1";
+  var url = a.getAttribute("data-src") || a.src;
+  var fellBack = false, watchdog = null;
+  function tryPlay() { var pr = a.play(); if (pr && pr.catch) pr.catch(function (e) { podStatus("Tap the play button to start."); }); }
+  function fallback(reason) {
+    if (fellBack) return; fellBack = true;
+    if (watchdog) clearTimeout(watchdog);
+    if (POD_BLOBS[url]) { a.src = POD_BLOBS[url]; a.load(); podStatus("Playing."); tryPlay(); return; }
+    podStatus("Loading recording\u2026");
+    fetch(url, { mode: "cors", credentials: "omit" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      var ct = r.headers.get("content-type") || "";
+      if (ct.indexOf("audio") < 0 && ct.indexOf("octet") < 0) throw new Error("Not audio (" + ct + ")");
+      var total = Number(r.headers.get("content-length")) || 0;
+      if (!r.body || !r.body.getReader) return r.blob();
+      var reader = r.body.getReader(), chunks = [], got = 0;
+      function pump() { return reader.read().then(function (res) {
+        if (res.done) return new Blob(chunks, { type: "audio/mpeg" });
+        chunks.push(res.value); got += res.value.length;
+        if (total) podStatus("Loading recording\u2026 " + Math.round(got / total * 100) + "%");
+        return pump();
+      }); }
+      return pump();
+    }).then(function (blob) {
+      POD_BLOBS[url] = URL.createObjectURL(blob);
+      a.src = POD_BLOBS[url]; a.load(); podStatus("Playing."); tryPlay();
+    }).catch(function (e) { podStatus("Could not load the recording (" + e.message + "). Check connection and tap Listen again, or use Read aloud / Transcript."); });
+  }
+  a.addEventListener("error", function () { fallback("error"); }, true);
+  a.addEventListener("playing", function () { if (watchdog) clearTimeout(watchdog); podStatus("Playing."); });
+  a.addEventListener("canplay", function () { if (watchdog) clearTimeout(watchdog); if (a.paused) podStatus("Ready \u2014 tap play."); });
+  a.src = url; a.load();
+  podStatus("Loading recording\u2026");
+  watchdog = setTimeout(function () { if (a.readyState < 2) fallback("stall"); }, 6000);
+  if (autoplay) tryPlay();
+}
 function renderPodcasts() {
   var totalMin = Math.round(PODCASTS.reduce(function (a, e) { return a + e.dur; }, 0) / 60);
   var html = backHead("Podcasts") +
     '<p class="small dim mb" style="margin-top:0;line-height:1.6">Your audio briefings, hosted by Telos — essentials only: one must-know rule and its biggest trap per topic. ' +
-    PODCASTS.length + " episodes · about " + totalMin + " minutes. Tap ▶ Listen on any episode to play the recording right here, or 📖 Transcript to read it. <span class=\"gold\">Build listen-cards Dec 14</span></p>";
+    PODCASTS.length + " episodes · about " + totalMin + " minutes. Tap ▶ Listen on any episode to play the recording right here, or 📖 Transcript to read it. <span class=\"gold\">Build listen-fix2 Dec 14</span></p>";
   var seriesOrder = [];
   PODCASTS.forEach(function (e) { if (seriesOrder.indexOf(e.series) < 0) seriesOrder.push(e.series); });
   seriesOrder.forEach(function (name) {
@@ -580,7 +623,7 @@ function renderPodcasts() {
         '<div style="display:flex;gap:.5rem;margin-top:.75rem">' +
         (ep.audio ? '<button type="button" class="goldbtn" data-act="podcastListen" data-i="' + idx + '" style="flex:1;font-size:1rem;padding:.75rem">' + (isOpen ? "\u23f9 Close player" : "\u25b6 Listen") + "</button>" : "") +
         '<button type="button" class="ghostbtn" data-act="podcastOpen" data-i="' + idx + '" style="flex:1;padding:.75rem">\ud83d\udcd6 Transcript</button></div>' +
-        (isOpen && ep.audio ? '<div style="margin-top:.75rem"><audio id="podcast-audio" controls autoplay preload="auto" style="width:100%" src="' + esc(ep.audio) + '">Your browser cannot play this recording.</audio>' +
+        (isOpen && ep.audio ? '<div style="margin-top:.75rem"><audio id="podcast-audio" controls preload="auto" style="width:100%" data-src="' + esc(ep.audio) + '">Your browser cannot play this recording.</audio><p id=\"podcast-status\" class=\"small gold\" style=\"margin:.5rem 0 0\"></p>' +
           '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem" role="group" aria-label="Playback speed">' +
           [1, 1.25, 1.5, 2].map(function (r) { return '<button type="button" class="ghostbtn ratebtn" data-act="podcastRate" data-rate="' + r + '" aria-pressed="' + (r === 1) + '" style="flex:1;min-width:56px;padding:.5rem .25rem' + (r === 1 ? ";outline:2px solid #e8cd6a" : "") + '">' + r + '\u00d7</button>'; }).join("") +
           "</div></div>" : "") +
@@ -598,7 +641,7 @@ function renderPodcastDetail() {
     '<p class="small dim" style="margin:0 0 1rem">' + esc(ep.subject) + " · " + fmtClock(ep.dur) + " · " + esc(ep.date) + "</p>";
   if (ep.audio) {
     html += '<div class="card mb"><p class="small" style="margin:0 0 .5rem;font-weight:600">Listen</p>' +
-      '<audio id="podcast-audio" controls preload="none" style="width:100%" src="' + esc(ep.audio) + '">Your browser cannot play this recording — use Read aloud below, or read the transcript.</audio>' +
+      '<audio id="podcast-audio" controls preload="auto" style="width:100%" data-src="' + esc(ep.audio) + '">Your browser cannot play this recording — use Read aloud below, or read the transcript.</audio><p id=\"podcast-status\" class=\"small gold\" style=\"margin:.5rem 0 0\"></p>' +
       '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.625rem" role="group" aria-label="Playback speed">' +
       [1, 1.25, 1.5, 2].map(function (r) {
         return '<button type="button" class="ghostbtn ratebtn" data-act="podcastRate" data-rate="' + r + '" aria-pressed="' + (r === 1) + '" style="flex:1;min-width:64px;padding:.5rem .25rem' + (r === 1 ? ";outline:2px solid #e8cd6a" : "") + '">' + r + '\u00d7</button>';
@@ -1172,6 +1215,7 @@ function render() {
     default: html = renderHome();
   }
   app.innerHTML = html;
+  if (S.screen === "podcastDetail") loadPodcastAudio(false);
 }
 function goHome() { if (alarmRinging) { stopAlarmRinging(); return; } go({ screen: "home" }); }
 function back() {
@@ -1331,7 +1375,7 @@ app.addEventListener("click", function (ev) {
       break;
     }
     case "podcastOpen": go({ screen: "podcastDetail", episode: PODCASTS[Number(el.getAttribute("data-i"))] }); break;
-    case "podcastListen": { var li = Number(el.getAttribute("data-i")); S.listenIdx = (S.listenIdx === li ? null : li); render(); var pa2 = document.getElementById("podcast-audio"); if (pa2) { var pr = pa2.play(); if (pr && pr.catch) pr.catch(function () {}); } break; }
+    case "podcastListen": { var li = Number(el.getAttribute("data-i")); S.listenIdx = (S.listenIdx === li ? null : li); render(); if (S.listenIdx !== null) loadPodcastAudio(true); break; }
     case "podcastRate": {
       var pa = document.getElementById("podcast-audio");
       var rate = Number(el.getAttribute("data-rate")) || 1;
