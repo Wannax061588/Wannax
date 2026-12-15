@@ -92,6 +92,14 @@ function nameIt(t) {
   return t;
 }
 function esc(s) { return nameIt(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+/* Gio flashcard rule: number THEN what it is about — never number alone (e.g. "Rule 33 — Interrogatories"). */
+function numFirst(t) {
+  t = String(t == null ? "" : t);
+  var parts = t.split(" — ");
+  if (parts.length === 2 && /^(Rule|FRE|FRCP|CPLR|UCC|PR Rule|Article|§|28 U\.S\.C\.)\b/.test(parts[1].trim()) && parts[1].trim().length < 40) return parts[1].trim() + " — " + parts[0].trim();
+  return t;
+}
+function cardTitle(c) { return numFirst(c.topic); }
 
 function shuffle(arr) { var a = arr.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function stemHtml(text) { return '<div class="stem">' + String(text).split("\n\n").map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") + "</div>"; }
@@ -431,7 +439,7 @@ function renderCardsTopics() {
   topics.forEach(function (t, i) {
     var firstIdx = cards.findIndex(function (c) { return c.topic === t; });
     var n = cards.filter(function (c) { return c.topic === t; }).length;
-    html += '<button type="button" class="rowbtn" data-act="cardStart" data-from="' + firstIdx + '"><span class="grow"><span class="t">' + (i + 1) + ". " + esc(t) + '</span><span class="s">' + n + (n === 1 ? " card" : " cards") + ' — starts here and runs to the end of the deck</span></span><span class="chev" aria-hidden="true">›</span></button>';
+    html += '<button type="button" class="rowbtn" data-act="cardStart" data-from="' + firstIdx + '"><span class="grow"><span class="t">' + (i + 1) + ". " + esc(numFirst(t)) + '</span><span class="s">' + n + (n === 1 ? " card" : " cards") + ' — starts here and runs to the end of the deck</span></span><span class="chev" aria-hidden="true">›</span></button>';
   });
   return html + "</div>";
 }
@@ -443,7 +451,7 @@ function renderCardsRun() {
   var html = backHead(S.title, '<span class="small dim num" style="flex-shrink:0">' + (S.index + 1) + " / " + S.cards.length + "</span>");
   html += '<button type="button" class="flash" data-act="flip" aria-label="' + (S.flipped ? "Flip back to the question" : "Flip to see the rule") + '"><div class="flashinner">';
   if (!S.flipped) {
-    html += '<p class="kicker">' + esc(card.subject) + " · " + esc(card.topic) + '</p><p class="front">' + esc(card.front) + '</p><p class="small dim" style="margin-top:1.5rem">Tap the card to flip it</p>';
+    html += '<p class="kicker">' + esc(card.subject) + " · " + esc(cardTitle(card)) + '</p><p class="front">' + esc(numFirst(card.front)) + '</p><p class="small dim" style="margin-top:1.5rem">Tap the card to flip it</p>';
   } else {
     html += '<p class="kicker">The rule</p><div style="margin-top:.75rem">' +
       card.back.split("\n").map(function (line) { return '<p class="backline">' + boldHtml(line) + "</p>"; }).join("") +
@@ -2313,7 +2321,7 @@ function bfRenderRules() {
   html += "</div>";
   if (cards.length) {
     html += '<h2 class="mt2">Matching flashcards</h2><div class="stack">' + cards.map(function (c) {
-      return bfRow("bfOpenCard", c.topic + " — " + c.subject, c.front, "", ' data-id="' + esc(c.id) + '"');
+      return bfRow("bfOpenCard", cardTitle(c) + " — " + c.subject, numFirst(c.front), "", ' data-id="' + esc(c.id) + '"');
     }).join("") + "</div>";
   }
   return html;
@@ -2680,8 +2688,8 @@ function bfRenderTeach() {
   return backHead("Teach-Back Recording") +
     '<p class="small dim" style="margin-top:0;line-height:1.6">Teach this rule out loud as if to a friend. Record, listen back, then score your explanation against the card. ' +
     (canRec ? "Recording stays in this session only — it is not saved or uploaded." : "This browser cannot record audio here; use voice-to-text or type your teach-back instead.") + "</p>" +
-    '<div class="card"><p class="kicker">' + esc(card.subject) + " · " + esc(card.topic) + '</p>' +
-    '<p style="font-size:1.125rem;line-height:1.65">' + esc(card.front) + "</p>" +
+    '<div class="card"><p class="kicker">' + esc(card.subject) + " · " + esc(cardTitle(card)) + '</p>' +
+    '<p style="font-size:1.125rem;line-height:1.65">' + esc(numFirst(card.front)) + "</p>" +
     '<div class="grid2 mt">' +
     (canRec ? '<button type="button" class="goldbtn" data-act="bfTeachRec">' + (S.recording ? "⏹ Stop recording" : "🎙 Record teach-back") + "</button>" : "") +
     '<button type="button" class="ghostbtn" data-act="bfTeachListen">' + (S.listening ? "Listening…" : "🎙 Voice-to-text") + "</button></div>" +
