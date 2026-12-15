@@ -125,3 +125,55 @@
   .nbcard { border: 1px solid rgba(201,162,39,.4); border-left: 4px solid #c9a227; border-radius: 1.1rem; background: linear-gradient(160deg, rgba(201,162,39,.10), rgba(255,255,255,.04) 55%); padding: 1rem; box-shadow: 0 4px 16px rgba(0,0,0,.32); }
   .nbcard .ghostbtn, .goldbtn, .ghostbtn { min-height: 48px; }
   .chipbtn { min-height: 48px; border-radius: 999px; padding: .55rem 1rem; }
+
+  /* ---- 5-hub layer ---- */
+  .bf-hubgrid .bf-hubcard:last-child { grid-column: 1 / -1; min-height: 84px; }
+  .bf-toolbar { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin-bottom: .85rem; }
+  .bf-tool { min-height: 40px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22);
+    background: rgba(255,255,255,.06); padding: .4rem .8rem; font-size: .85rem; font-weight: 600; color: inherit; }
+  .bf-tool.on { border-color: #c9a227; background: rgba(201,162,39,.25); color: #e8cd6a; }
+  .bf-heat { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .6rem; }
+  .bf-heatcell { border-radius: .9rem; border: 1px solid rgba(255,255,255,.14); padding: .8rem;
+    display: flex; flex-direction: column; gap: .15rem; font-size: .85rem; }
+  .bf-heatcell span { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .bf-flow { display: flex; flex-direction: column; align-items: stretch; gap: .3rem; }
+  .bf-step { border: 1px solid rgba(201,162,39,.45); background: rgba(201,162,39,.10);
+    border-radius: .8rem; padding: .7rem .85rem; line-height: 1.55; font-size: .92rem; }
+  .bf-arrow { text-align: center; color: #e8cd6a; font-weight: 700; line-height: 1; }
+  mark, .bf-hl { background: rgba(232,205,106,.85); color: #0a1e3f; border-radius: .2rem; padding: 0 .12rem; }
+  .bf-sent-on { background: rgba(201,162,39,.35); border-radius: .25rem; }
+  /* font sizes */
+  html.bf-font-s body { font-size: 15px; }
+  html.bf-font-m body { font-size: 16px; }
+  html.bf-font-l body { font-size: 18px; }
+  html.bf-font-xl body { font-size: 20px; }
+  /* light + sepia themes (dark is default) */
+  html.bf-light { background: #f4f6fb; }
+  html.bf-light body { background: linear-gradient(180deg, #f4f6fb 0%, #e3eaf6 100%); color: #12233f; }
+  html.bf-light .dim, html.bf-light .rowbtn .s, html.bf-light .modecard .s, html.bf-light footer p { color: #44597a; }
+  html.bf-light .gold, html.bf-light .chev, html.bf-light .kicker, html.bf-light .prompt { color: #8a6d10; }
+  html.bf-light .card, html.bf-light .rowbtn, html.bf-light .modecard, html.bf-light .flashinner,
+  html.bf-light .expl, html.bf-light .opt, html.bf-light .answerbody { background: rgba(255,255,255,.88); border-color: rgba(18,35,63,.16); color: #12233f; }
+  html.bf-light .stem p, html.bf-light .transcript p { color: #12233f; }
+  html.bf-light .field { background: #fff; color: #12233f; border-color: rgba(18,35,63,.25); }
+  html.bf-light .ghostbtn, html.bf-light .chip, html.bf-light .bf-tool, html.bf-light .backbtn { color: #12233f; border-color: rgba(18,35,63,.3); background: rgba(255,255,255,.7); }
+  html.bf-light .bf-tool.on { color: #8a6d10; background: rgba(201,162,39,.2); }
+  html.bf-light .opt .letter { color: #44597a; border-color: rgba(18,35,63,.35); }
+  html.bf-sepia { background: #f3ead8; }
+  html.bf-sepia body { background: linear-gradient(180deg, #f7efdd 0%, #eadfc6 100%); color: #3a2f1c; }
+  html.bf-sepia .dim, html.bf-sepia .rowbtn .s, html.bf-sepia .modecard .s { color: #6d5c3d; }
+  html.bf-sepia .gold, html.bf-sepia .chev, html.bf-sepia .kicker, html.bf-sepia .prompt { color: #8a6d10; }
+  html.bf-sepia .card, html.bf-sepia .rowbtn, html.bf-sepia .modecard, html.bf-sepia .flashinner,
+  html.bf-sepia .expl, html.bf-sepia .opt, html.bf-sepia .answerbody { background: rgba(255,252,244,.9); border-color: rgba(58,47,28,.2); color: #3a2f1c; }
+  html.bf-sepia .stem p, html.bf-sepia .transcript p { color: #3a2f1c; }
+  html.bf-sepia .field { background: #fffdf6; color: #3a2f1c; border-color: rgba(58,47,28,.3); }
+  html.bf-sepia .ghostbtn, html.bf-sepia .chip, html.bf-sepia .bf-tool, html.bf-sepia .backbtn { color: #3a2f1c; border-color: rgba(58,47,28,.35); background: rgba(255,252,244,.75); }
+  /* print / PDF (notebook) */
+  @media print {
+    body { background: #fff !important; color: #000 !important; }
+    footer, button, .bf-toolbar, .backhead, audio { display: none !important; }
+    main { max-width: none; padding: 0; }
+    .card, .expl, .nbcard { background: #fff !important; color: #000 !important; border: 1px solid #999 !important;
+      box-shadow: none !important; page-break-inside: avoid; }
+    .gold, .dim, .small, p, h1, h2, h3, span, strong { color: #000 !important; }
+  }
