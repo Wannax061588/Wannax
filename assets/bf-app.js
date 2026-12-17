@@ -11,7 +11,7 @@ var WRITING_TASKS = ALL_QUESTIONS.filter(function (q) { return q.type === "revea
 var QUESTIONS = ALL_QUESTIONS.filter(function (q) { return q.type !== "reveal"; });
 var CARDS = D.c.map(function (r) { return { id: r[0], subject: r[1], topic: r[2], front: r[3], back: r[4], source: r[5] }; });
 var ESSAYS = D.e.map(function (r) { return { id: r[0], exam: r[1], number: r[2], subject: r[3], text: r[4], asked: r[5], a1: r[6], a2: r[7] }; });
-var PODCASTS = D.p.map(function (r) { return { series: r[0], episode: r[1], title: r[2], subject: r[3], dur: r[4], date: r[5], topics: r[6], script: r[7], audio: r[8] || "" }; });
+var PODCASTS = D.p.map(function (r) { return { series: r[0], episode: r[1], title: r[2], subject: r[3], dur: r[4], date: r[5], topics: r[6], script: r[7], audio: r[8] || "", recap: r[9] || "", deep: /Deep Dive/.test(r[0]) }; });
 var QBYID = {}; ALL_QUESTIONS.forEach(function (q) { QBYID[q.id] = q; });
 var CBYID = {}; CARDS.forEach(function (c) { CBYID[c.id] = c; });
 
@@ -48,13 +48,21 @@ function touchStreak() {
   P.streak = { count: P.streak.last === localDateStr(y) ? P.streak.count + 1 : 1, last: today };
 }
 function recordAnswer(q, correct, mistakesMode) {
-  if (!mistakesMode) {
+  /* Mistakes variant: q is a fresh same-doctrine question standing in for
+     original mistake S.mistakeMap[q.id]. Correct graduates the ORIGINAL;
+     wrong keeps the original active. The variant itself is tracked in
+     stats/history/SRS but never added to P.mq/P.notebook. */
+  var origId = (typeof S !== "undefined" && S && S.mistakeMap && S.mistakeMap[q.id]) || null;
+  if (!mistakesMode || origId) {
     var s = P.stats[q.subject] || { answered: 0, correct: 0 };
     s.answered += 1; if (correct) s.correct += 1;
     P.stats[q.subject] = s;
   }
-  if (!correct) { if (P.mq.indexOf(q.id) < 0) P.mq.push(q.id); if (P.notebook.indexOf(q.id) < 0) P.notebook.push(q.id); }
-  else if (mistakesMode) { P.mq = P.mq.filter(function (id) { return id !== q.id; }); }
+  if (!correct) {
+    if (origId) { if (P.mq.indexOf(origId) < 0) P.mq.push(origId); if (P.notebook.indexOf(origId) < 0) P.notebook.push(origId); }
+    else { if (P.mq.indexOf(q.id) < 0) P.mq.push(q.id); if (P.notebook.indexOf(q.id) < 0) P.notebook.push(q.id); }
+  }
+  else if (mistakesMode || origId) { var gradId = origId || q.id; P.mq = P.mq.filter(function (id) { return id !== gradId; }); }
   bfOnAnswer(q, correct);
   touchStreak(); save();
 }
@@ -75,6 +83,11 @@ var CPLR_ART={1:"General Provisions",2:"Limitations of Time",3:"Jurisdiction and
 var CPLR_SEC={203:"Method of Computing Limitations Periods; Relation-Back",204:"Stay of Commencement of Action",205:"Termination of Action (Six-Month Saving)",207:"Defendant's Departure from State",208:"Infancy or Insanity Toll",210:"Death of a Party",211:"Nonresident Defendant",213:"Six-Year Limitations Period",214:"Three-Year Limitations Period",214.1:"Medical Malpractice Limitations (CPLR 214-a)",215:"One-Year Limitations Period",216:"Other Limitations Periods",301:"Jurisdiction over Persons, Property or Status",302:"Long-Arm Jurisdiction",304:"Summons; Supplemental Summons",306:"Proof of Service",307:"Personal Service upon the State",308:"Personal Service upon a Natural Person",309:"Service upon an Infant or Incompetent",310:"Service upon a Corporation or Governmental Subdivision",311:"Service upon a Corporation",312:"Service upon a Partnership",313:"Service Outside the State",314:"Service Without the State in Certain Actions",315:"Service by Publication",316:"Service by Publication in Matrimonial Actions",317:"Defense by a Person to Whom Summons Not Personally Delivered",318:"Designation of Agent for Service",321:"Attorneys",1002:"Motion Papers",1201:"Stipulations",1411:"Pure Comparative Negligence",1601:"Limited Joint Liability (CPLR Article 16)",2001:"Mistakes, Omissions, Defects and Irregularities",2103:"Service of Papers",2104:"Stipulation of Settlement",2106:"Affirmation of Truth",2214:"Motion Papers; Answering Affidavits",2215:"Relief Demanded by Other than Moving Party",2301:"Scope of Subpoena",2307:"Subpoena Duces Tecum",3101:"Scope of Disclosure",3102:"Method of Obtaining Disclosure",3106:"Priority of Depositions",3110:"Where Deposition Taken",3116:"Signing Deposition; Physical Examination",3120:"Discovery and Production of Documents",3122:"Objections to Disclosure Demands",3123:"Admission as to Matters of Fact",3124:"Failure to Disclose (Motion to Compel)",3126:"Penalties for Refusal to Disclose",3130:"Interrogatories",3132:"Use of Interrogatories",3133:"Service of Interrogatories",3140:"Disclosure Against State",3211:"Motion to Dismiss",3212:"Motion for Summary Judgment",3213:"Motion for Summary Judgment in Lieu of Complaint",3215:"Default Judgment",3216:"Want of Prosecution",3217:"Voluntary Discontinuance",3218:"Judgment by Confession",3219:"Tender",3220:"Offer to Compromise",3221:"Offer to Liquidate Damages Conditionally",3404:"Dismissal of Abandoned Cases",3406:"Mandatory Filing",4101:"Issues Triable by Jury",4110:"Number of Jurors",4111:"General and Special Verdicts",4401:"Motion for Judgment During Trial",4404:"Post-Trial Motion for Judgment or New Trial",4502:"Spouse Privilege",4503:"Attorney-Client Privilege",4504:"Physician-Patient Privilege",4505:"Clergy Privilege",4507:"Psychologist Privilege",4508:"Social Worker Privilege",4510:"Rape Crisis Counselor Privilege",4518:"Business Records",4519:"Dead Man's Statute",4545:"Collateral Source Rule",4547:"Compromise and Offers to Compromise",4548:"Privileged Communication (Electronic)",5501:"Scope of Review",5512:"Appealable Paper",5513:"Time to Appeal",5515:"Taking an Appeal",5516:"Stay",5519:"Stay of Enforcement",5520:"Omissions",5521:"Pre-Argument Statement",5522:"Statement of Appeal",5523:"Settlement of Transcript",5525:"Preparation of Transcript",5526:"Content of Record",5527:"Agreed Statement",5528:"Briefs",5529:"Form of Briefs",55531:"Description of Action",5601:"Appeals to Court of Appeals as of Right",5602:"Appeals to Court of Appeals by Permission",5701:"Appeals to Appellate Division as of Right",5703:"Appeals to Appellate Division by Permission",7801:"Nature of Proceeding (Article 78)",7803:"Questions Raised (Article 78)",7804:"Procedure (Article 78)"};
 var PENAL_ART={10:"Preliminary",15:"Culpability",20:"Parties to Offenses",25:"Defenses",30:"Fitness to Proceed",35:"Justification",40:"Mental Disease or Defect",60:"Sentences of Imprisonment",65:"Probation",70:"Sentences of Imprisonment",100:"Attempt",105:"Conspiracy",110:"Criminal Facilitation",115:"Criminal Solicitation",120:"Assault and Related Offenses",121:"Strangulation",125:"Homicide",130:"Sex Offenses",135:"Kidnapping, Coercion and Related Offenses",140:"Burglary and Related Offenses",145:"Criminal Mischief",150:"Arson",155:"Larceny",156:"Computer Offenses",158:"Benefit Card Offenses",160:"Robbery",165:"Other Offenses Relating to Theft",170:"Forgery and Related Offenses",1178:"Criminal Diversion of Prescription Medication",11190:"Other Frauds",195:"Official Misconduct and Obstruction",200:"Bribery Involving Public Servants",205:"Escape and Related Offenses",210:"Perjury and Related Offenses",215:"Offenses Relating to Judicial Proceedings",220:"Controlled Substances Offenses",221:"Offenses Involving Marihuana",230:"Prostitution Offenses",235:"Obscenity",240:"Offenses Against Public Order",241:"Harassment of Rent Regulated Tenants",245:"Offenses Against Public Sensibilities",250:"Offenses Against the Right to Privacy",255:"Offenses Affecting the Marital Relationship",260:"Offenses Relating to Children",263:"Sexual Performance by a Child",265:"Firearms and Other Dangerous Weapons",270:"Other Offenses Relating to Public Safety",2470:"Money Laundering",700:"Eavesdropping Warrants",720:"Youthful Offenders",730:"Fitness to Proceed"};
 var USC_SEC={1331:"Federal-Question Jurisdiction",1332:"Diversity Jurisdiction",1333:"Admiralty Jurisdiction",1334:"Bankruptcy Jurisdiction",1337:"Commerce Jurisdiction",1338:"Patent and Copyright Jurisdiction",1343:"Civil Rights Jurisdiction",1367:"Supplemental Jurisdiction",1391:"Venue Generally",1404:"Change of Venue",1406:"Cure or Waiver of Defects (Venue)",1441:"Removal of Civil Actions",1446:"Procedure for Removal",1291:"Final Decisions of District Courts",1292:"Interlocutory Decisions",1982:"Property Rights of Citizens",1983:"Civil Action for Deprivation of Rights",191988:"Attorney's Fees in Civil Rights Cases",2072:"Rules Enabling Act",1651:"All Writs Act",1652:"Rules of Decision Act (Erie)",1738:"Full Faith and Credit",2201:"Declaratory Judgment Act",2202:"Further Relief",2412:"Equal Access to Justice Act",2671:"Federal Tort Claims Act",26813:"Service of Process"};
+/* Next-10 (Dec 16, 2026): bare FRE/FRCP and New York statute citations also
+   expand to number + name at render (overlay/rubric/deep-page text). */
+var NY_CITE_NAMES={"GOL 5-321":"Exculpatory Clauses in Leases Void","GOL 5-322":"Construction-Contract Indemnity Limits","GOL 5-423":"Recovery of Gambling Losses","GOL 5-501":"Interest Rate and Usury","GOL 5-521":"Corporations May Not Plead Usury","GOL 5-702":"Plain Language in Consumer Contracts","GOL 5-903":"Automatic Renewal Notice","GOL 5-1103":"Written Modification Without Consideration","GOL 5-1105":"Past Consideration in a Signed Writing","GOL 15-303":"Written Release Without Consideration","GOL 17-101":"Acknowledgment or Part Payment Reviving Limitations","GOL 7-108":"Security Deposits in Residential Leases","RPL 226-b":"Subletting and Assignment","RPL 226-c":"Notice of Rent Increase or Nonrenewal","RPL 234":"Attorney's Fees in Residential Leases","RPL 235-b":"Warranty of Habitability","RPL 235-f":"Roommate Law — Occupancy","DRL 71":"Sibling Visitation","DRL 110":"Adoption","DRL 170":"Grounds for Divorce","DRL 237":"Maintenance and Counsel Fees","CPLR 202":"Borrowing Statute — Limitations","CPLR 327":"Forum Non Conveniens","CPLR 503":"Venue Based on Residence","CPLR 509":"Venue in Consumer Credit Transactions","CPLR 510":"Change of Venue","CPLR 1001":"Caption","CPLR 3013":"Statements in Pleadings","CPLR 3016":"Particularity in Specific Actions","CPLR 3025":"Amended and Supplemental Pleadings","CPLR 3117":"Use of Depositions","CPLR 4511":"Judicial Notice","CPLR 4514":"Impeachment of Own Witness","CPLR 4515":"Form of Expert Opinion","CPLR 4517":"Prior Statements and Former Testimony","CPLR 4533":"Proof of Mailing","CPLR 5004":"Rate of Interest","CPLR 7501":"Arbitration Agreement"};
+var NY_LAW_NAMES={GOL:"General Obligations Law",RPL:"Real Property Law",DRL:"Domestic Relations Law",EPTL:"Estates, Powers and Trusts Law",SCPA:"Surrogate's Court Procedure Act",BCL:"Business Corporation Law",LLCL:"Limited Liability Company Law"};
+CPLR_ART[9]="Class Actions";CPLR_ART[75]="Arbitration";
 function nameIt(t) {
   t = String(t);
   /* UCC § 2-314 -> UCC § 2-314 (Article 2 — Sales) */
@@ -87,9 +100,27 @@ function nameIt(t) {
   t = t.replace(/\b(UCC|CPLR|Penal Law)\s+Article\s+(\d+)\b(?!\s*—)/g, function (m, pre, n) { var map = pre === "UCC" ? UCC_ART : pre === "CPLR" ? CPLR_ART : PENAL_ART; return map[n] ? m + " — " + map[n] : m; });
   /* § 1331 etc (federal) when not already named */
   t = t.replace(/§\s*(1331|1332|1333|1334|1337|1338|1343|1367|1391|1404|1406|1441|1446|1291|1292|1982|1983|1985|1988|2072|1651|1652|1738|2201|2202)\b(?!\s*\()/g, function (m, n) { return m + " (" + USC_SEC[n] + ")"; });
+  /* Bare FRE 803(8) / FRCP 26 (not "Rule N") */
+  t = t.replace(/\bFRE\s+(\d+)((?:\([a-zA-Z0-9]+\))*)(?!\s*—)/g, function (m, n, sub) { return FRE_NAMES[n] ? "FRE " + n + sub + " — " + FRE_NAMES[n] : m; });
+  t = t.replace(/\bFRCP\s+(\d+(?:\.\d+)?)((?:\([a-zA-Z0-9]+\))*)(?!\s*—)/g, function (m, n, sub) { return FRCP_NAMES[n] ? "FRCP " + n + sub + " — " + FRCP_NAMES[n] : m; });
+  /* New York statutes: GOL 5-321, RPL 235-b, DRL 170, EPTL/SCPA/BCL/LLCL */
+  t = t.replace(/\b(GOL|RPL|DRL|EPTL|SCPA|BCL|LLCL)\s+(\d+(?:-[a-z0-9]+)?(?:\.\d+)?)\b(?!\s*—)/g, function (m, law, n) { var nm = NY_CITE_NAMES[law + " " + n]; return m + " — " + (nm || NY_LAW_NAMES[law] + " § " + n); });
+  /* CPLR sections not in CPLR_SEC map above */
+  t = t.replace(/\bCPLR\s+(\d{3,4})\b(?!\s*—)/g, function (m, n) { return NY_CITE_NAMES["CPLR " + n] ? m + " — " + NY_CITE_NAMES["CPLR " + n] : m; });
+  /* UCC 2-209 without section symbol */
+  t = t.replace(/\bUCC\s+(\d+)-(\d+[a-z]?)\b(?!\s*\()/g, function (m, a) { return UCC_ART[a] ? m + " (Article " + a + " — " + UCC_ART[a] + ")" : m; });
   /* Rule N — FRE if >=101, else FRCP */
   t = t.replace(/\bRule\s+(\d+(?:\.\d+)?)((?:\([a-zA-Z0-9]+\))*)(?=[\s,.;:?!)\]"']|$)(?!\s*—)/g, function (m, n, sub) { var name = Number(n) >= 101 ? FRE_NAMES[n] : FRCP_NAMES[n]; return name ? "Rule " + n + sub + " — " + name : m; });
   return t;
+}
+/* Next-10 explanation overlay (bf-sub6.js): 500 upgrades (416 non-flagged +
+   84 flagged items resolved Dec 17, 2026) shown at
+   render; q.explanation (bank original) is never mutated, so Mistakes
+   variants, patterns and the notebook keep their existing behavior.
+   Official/reveal items have no overlay entry and render unchanged. */
+function bfExpl(q) {
+  var ov = (window.BF && (window.BF.expl || (window.BF.sub && window.BF.sub.expl))) || null;
+  return (q && ov && ov[q.id]) || (q && q.explanation) || "";
 }
 function esc(s) { return nameIt(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 /* Gio flashcard rule: number THEN what it is about — never number alone (e.g. "Rule 33 — Interrogatories"). */
@@ -196,7 +227,7 @@ var timers = [];
 function later(fn, ms) { timers.push(window.setTimeout(fn, ms)); }
 function every(fn, ms) { timers.push(window.setInterval(fn, ms)); }
 function clearTimers() { timers.forEach(function (t) { window.clearTimeout(t); window.clearInterval(t); }); timers = []; }
-function go(screen) { clearTimers(); stopSpeaking(); if (typeof podTTSStop === "function") podTTSStop(); if (typeof nbStopAudio === "function" && screen.screen !== "notebook") nbStopAudio(); var pa = document.getElementById("podcast-audio"); if (pa) { try { pa.pause(); } catch (err) {} } S = screen; render(); window.scrollTo(0, 0); }
+function go(screen) { clearTimers(); stopSpeaking(); if (typeof bfHlHideAll === "function") bfHlHideAll(); if (typeof podTTSStop === "function") podTTSStop(); if (typeof nbStopAudio === "function" && screen.screen !== "notebook") nbStopAudio(); if (typeof bfAudioStop === "function" && screen.screen !== "audioCards") bfAudioStop(); var pa = document.getElementById("podcast-audio"); if (pa) { try { pa.pause(); } catch (err) {} } S = screen; render(); window.scrollTo(0, 0); }
 function counts() {
   var official = QUESTIONS.filter(function (q) { return q.badge === "official"; }).length;
   return { official: official, created: QUESTIONS.length - official, essays: ESSAYS.length, writing: WRITING_TASKS.length, cards: CARDS.length };
@@ -334,13 +365,13 @@ function renderQuiz() {
     } else {
       var wasCorrect = isCorrectSel(q, S.selected);
       html += '<div class="mt"><p class="verdict ' + (wasCorrect ? "ok" : "bad") + '" role="status">' + (wasCorrect ? "Correct" : "Incorrect") + "</p>" +
-        '<div class="expl"><h3>Explanation</h3>' + stemHtml(q.explanation) + "</div>" +
+        '<div class="expl"><h3>Explanation</h3>' + stemHtml(bfExpl(q)) + "</div>" +
         (S.mistakesMode ? notebookEntryHtml(q, true) : "") +
         '<button type="button" class="goldbtn full mt" data-act="next">' + (S.index + 1 === S.questions.length ? "Finish" : "Next question") + "</button></div>";
     }
   }
   html += "</div>";
-  if (S.mistakesMode) html += '<p class="center dim" style="font-size:.75rem;margin-top:.75rem">Mistakes session — a correct answer here removes the item from your mistakes list.</p>';
+  if (S.mistakesMode) html += '<p class="center dim" style="font-size:.75rem;margin-top:.75rem">' + esc(bfMistakesNote()) + (S.variantNote ? " " + esc(S.variantNote) : "") + '</p>';
   return html;
 }
 function quizRecord(correct) {
@@ -385,11 +416,11 @@ function renderSpeak() {
       '<button type="button" class="goldbtn" data-act="gradeTyped"' + (S.typed.trim() ? "" : " disabled") + ">Grade</button></div></div>";
   } else {
     html += '<div class="mt"><p class="verdict ' + (S.result ? "ok" : "bad") + '" role="status">' + (S.result ? "Correct" : "Incorrect") + "</p>" +
-      '<div class="expl"><h3>Explanation</h3>' + stemHtml(q.explanation) + "</div>" +
+      '<div class="expl"><h3>Explanation</h3>' + stemHtml(bfExpl(q)) + "</div>" +
       '<button type="button" class="goldbtn full mt" data-act="next">' + (S.index + 1 === S.questions.length ? "Finish" : "Next question") + "</button></div>";
   }
   html += "</div>";
-  if (S.mistakesMode) html += '<p class="center dim" style="font-size:.75rem;margin-top:.75rem">Mistakes session — a correct answer here removes the item from your mistakes list.</p>';
+  if (S.mistakesMode) html += '<p class="center dim" style="font-size:.75rem;margin-top:.75rem">' + esc(bfMistakesNote()) + (S.variantNote ? " " + esc(S.variantNote) : "") + '</p>';
   return html;
 }
 function speakGrade(text) {
@@ -417,7 +448,12 @@ function speakEnter() {
 /* -------- Flashcards -------- */
 function renderCardsSetup() {
   var html = backHead("Flashcards") +
-    '<p class="small dim mb" style="margin-top:0">Topic cards, one topic per card. Flip the card, then mark Know or Don\'t know — Don\'t know cards go to your mistakes list.</p><div class="stack">';
+    '<p class="small dim mb" style="margin-top:0">Topic cards, one topic per card. Flip the card, then mark Know or Don\'t know — Don\'t know cards go to your mistakes list.</p>' +
+    '<button type="button" class="rowbtn hero mb" data-act="bfAudioOpen"><span class="grow"><span class="t gold">🔊 Audio Flashcards — hands-free Listen</span><span class="s">Front read aloud, think pause, then the answer — speed, shuffle, deck and Know / Don\'t know</span></span><span class="chev" aria-hidden="true">›</span></button>' +
+    '<button type="button" class="rowbtn hero mb" data-act="bfHlDeck"><span class="grow"><span class="t gold">🖍 My Highlight Cards</span><span class="s">' +
+    (bfHlEntries().length ? bfHlEntries().length + " cards you highlighted — flip, Know / Don't know, spaced repetition" : "Select any text anywhere in the app and tap Highlight → Card; your cards collect here") +
+    '</span></span>' + (bfHlEntries().length ? '<span class="modebadge" style="position:static">' + bfHlEntries().length + "</span>" : "") +
+    '<span class="chev" aria-hidden="true">›</span></button><div class="stack">';
   CARD_SUBJECTS.forEach(function (s) {
     var cards = CARDS.filter(function (c) { return c.subject === s; });
     var topics = {};
@@ -582,7 +618,7 @@ function renderBrowseDetail() {
     });
     html += "</div>";
   }
-  html += '<div class="expl mt"><h3>' + (q.type === "reveal" ? "Self-check points" : "Explanation") + "</h3>" + stemHtml(q.explanation) + "</div>";
+  html += '<div class="expl mt"><h3>' + (q.type === "reveal" ? "Self-check points" : "Explanation") + "</h3>" + stemHtml(bfExpl(q)) + "</div>";
   if (q.badge === "official") html += '<p class="dim" style="font-size:.75rem;line-height:1.6">Official NCBE sample material — personal study use only; not to be reproduced or disseminated without a license from NCBE.</p>';
   return html + "</div>";
 }
@@ -754,26 +790,27 @@ function loadPodcastAudio(autoplay) {
 function renderPodcasts() {
   var totalMin = Math.round(PODCASTS.reduce(function (a, e) { return a + e.dur; }, 0) / 60);
   var html = backHead("Podcasts") +
-    '<p class="small dim mb" style="margin-top:0;line-height:1.6">Your audio briefings, hosted by Telos — essentials only: one must-know rule and its biggest trap per topic. ' +
+    '<p class="small dim mb" style="margin-top:0;line-height:1.6">Your audio briefings, hosted by Telos — 66 Essentials (one must-know rule + biggest trap per topic) plus Deep Dive episodes (elements, exceptions, NY distinctions, examples, traps, essay moves). Every episode ends with Key Takeaways, Black Letter Rule, Traps. ' +
     PODCASTS.length + " episodes · about " + totalMin + " minutes. Tap ▶ Listen on any episode to play the recording right here, or 📖 Transcript to read it. <span class=\"gold\">Build predictions deleted + simplified explanations Dec 14</span></p>";
   var seriesOrder = [];
   PODCASTS.forEach(function (e) { if (seriesOrder.indexOf(e.series) < 0) seriesOrder.push(e.series); });
   seriesOrder.forEach(function (name) {
-    html += '<div class="mt2"><h2 style="font-size:1.125rem">' + esc(name) + '</h2><p class="small dim" style="margin:0 0 .75rem;line-height:1.6">' + esc(SERIES_NOTES[name] || "") + '</p><div class="stack">';
+    html += '<div class="mt2"><h2 style="font-size:1.125rem">' + esc(name) + '</h2><p class="small dim" style="margin:0 0 .75rem;line-height:1.6">' + esc(SERIES_NOTES[name] || (/Deep Dive/.test(name) ? "Deep Dive — exhaustive coverage beyond essentials: elements, exceptions, New York distinctions, worked examples, traps and essay moves, ending with Key Takeaways, Black Letter Rule, Traps." : "")) + '</p><div class="stack">';
     PODCASTS.filter(function (e) { return e.series === name; }).forEach(function (ep) {
       var idx = PODCASTS.indexOf(ep);
       var isOpen = S.listenIdx === idx;
       html += '<div class="card" style="padding:1rem">' +
         '<span class="t" style="display:block;font-weight:600;line-height:1.4">' + esc(ep.episode) + ". " + esc(ep.title) + "</span>" +
         '<span class="s" style="display:block;margin-top:.125rem;font-size:.875rem;color:#b8c7e0">' + esc(ep.subject) + " · " + fmtClock(ep.dur) + " · " + esc(ep.date) + "</span>" +
-        '<span class="small" style="display:block;margin-top:.5rem;line-height:1.6;color:rgba(255,255,255,.9)"><strong class="gold">Simplified explanation:</strong> ' + esc(ep.topics) + "</span>" +
+        '<span class="small" style="display:block;margin-top:.5rem;line-height:1.6;color:rgba(255,255,255,.9)"><strong class="gold">' + (ep.deep ? "Deep Dive explanation:" : "Simplified explanation:") + '</strong> ' + esc(ep.topics) + "</span>" +
         '<div style="display:flex;gap:.5rem;margin-top:.75rem">' +
-        (ep.audio ? '<button type="button" class="goldbtn" data-act="podcastListen" data-i="' + idx + '" style="flex:1;font-size:1rem;padding:.75rem">' + (isOpen ? "\u23f9 Close player" : "\u25b6 Listen") + "</button>" : "") +
+        (!ep.audio ? '<button type="button" class="goldbtn" data-act="podcastVoice" data-i="' + idx + '" style="flex:1;font-size:1rem;padding:.75rem">' + (isOpen ? "\u23f9 Stop voice" : "\u25b6 Listen") + "</button>" : '<button type="button" class="goldbtn" data-act="podcastListen" data-i="' + idx + '" style="flex:1;font-size:1rem;padding:.75rem">' + (isOpen ? "\u23f9 Close player" : "\u25b6 Listen") + "</button>") +
         '<button type="button" class="ghostbtn" data-act="podcastOpen" data-i="' + idx + '" style="flex:1;padding:.75rem">\ud83d\udcd6 Transcript</button></div>' +
         (isOpen && ep.audio ? '<div style="margin-top:.75rem"><audio id="podcast-audio" controls preload="auto" style="width:100%" data-i="' + idx + '" data-src="' + esc(ep.audio) + '">Your browser cannot play this recording.</audio><p id=\"podcast-status\" class=\"small gold\" style=\"margin:.5rem 0 0\"></p><button type="button" class="goldbtn" id="podcast-pause-btn" data-act="podcastPauseToggle" aria-label="Pause podcast" style="width:100%;margin-top:.5rem;padding:.85rem;font-size:1.05rem">\u23f8 Pause</button>' + '<div id="podcast-tts-controls" style="display:none;gap:.5rem;margin-top:.5rem"><button type="button" class="goldbtn" id="podcast-tts-pause" data-act="podcastTTSPause" style="flex:1;padding:.6rem">\u23f8 Pause voice</button><button type="button" class="ghostbtn" data-act="podcastTTSStop" style="flex:1;padding:.6rem">\u23f9 Stop voice</button></div>' +
           '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem" role="group" aria-label="Playback speed">' +
           [1, 1.25, 1.5, 2].map(function (r) { return '<button type="button" class="ghostbtn ratebtn" data-act="podcastRate" data-rate="' + r + '" aria-pressed="' + (r === 1) + '" style="flex:1;min-width:56px;padding:.5rem .25rem' + (r === 1 ? ";outline:2px solid #e8cd6a" : "") + '">' + r + '\u00d7</button>'; }).join("") +
           "</div></div>" : "") +
+        (isOpen && !ep.audio ? '<div style="margin-top:.75rem"><p id="podcast-status" class="small gold" style="margin:0"></p><div id="podcast-tts-controls" style="display:flex;gap:.5rem;margin-top:.5rem"><button type="button" class="goldbtn" id="podcast-tts-pause" data-act="podcastTTSPause" style="flex:1;padding:.6rem">\u23f8 Pause voice</button><button type="button" class="ghostbtn" data-act="podcastTTSStop" style="flex:1;padding:.6rem">\u23f9 Stop voice</button></div></div>' : "") +
         "</div>";
     });
     html += "</div></div>";
@@ -795,11 +832,19 @@ function renderPodcastDetail() {
       }).join("") +
       '</div><p class="small dim" style="margin:.625rem 0 0;line-height:1.6">Tap play; drag the bar to seek. If the recording will not start on your connection, Read aloud below speaks the transcript instead.</p></div>';
   }
+  if (!ep.audio) {
+    html += '<div class="card mb"><p class="small" style="margin:0 0 .5rem;font-weight:600">Listen — Deep Dive voice</p>' +
+      '<button type="button" class="goldbtn" data-act="podcastVoice" data-i="' + PODCASTS.indexOf(ep) + '" style="width:100%;padding:.85rem;font-size:1.05rem">\u25b6 Listen</button>' +
+      '<p id="podcast-status" class="small gold" style="margin:.5rem 0 0"></p>' +
+      '<div id="podcast-tts-controls" style="display:none;gap:.5rem;margin-top:.5rem"><button type="button" class="goldbtn" id="podcast-tts-pause" data-act="podcastTTSPause" style="flex:1;padding:.6rem">\u23f8 Pause voice</button><button type="button" class="ghostbtn" data-act="podcastTTSStop" style="flex:1;padding:.6rem">\u23f9 Stop voice</button></div>' +
+      '<p class="small dim" style="margin:.625rem 0 0;line-height:1.6">Your phone voice speaks the full Deep Dive transcript, including the ending recap.</p></div>';
+  }
   html += '<div class="card mb"><p class="small" style="margin:0 0 .5rem;font-weight:600">Read</p>' +
     '<button type="button" class="goldbtn" id="podcast-read-btn" data-act="podcastRead" style="width:100%">Read aloud</button>' +
     '<p class="small dim" style="margin:.625rem 0 0;line-height:1.6">Read aloud uses your phone\u2019s built-in voice to speak the transcript below. Tap again to stop; leaving this episode stops it too.</p></div>' +
-    '<h2 style="font-size:1.125rem;margin:0 0 .75rem">Simplified explanation</h2>' +
-    '<div class="card mb"><p style="margin:0;line-height:1.7">' + esc(ep.topics) + '</p><p class="small dim" style="margin:.625rem 0 0;line-height:1.6">Essentials only: the must-know rule and its biggest trap per topic. Full spoken version in the transcript below.</p></div>' +
+    '<h2 style="font-size:1.125rem;margin:0 0 .75rem">' + (ep.deep ? "Deep Dive explanation" : "Simplified explanation") + '</h2>' +
+    '<div class="card mb"><p style="margin:0;line-height:1.7">' + esc(ep.topics) + '</p><p class="small dim" style="margin:.625rem 0 0;line-height:1.6">' + (ep.deep ? "Deep Dive: elements, exceptions, New York distinctions, examples, traps and essay moves." : "Essentials only: the must-know rule and its biggest trap per topic.") + ' Full spoken version in the transcript below.</p></div>' +
+    (ep.recap ? '<h2 style="font-size:1.125rem;margin:0 0 .75rem">End Recap — Key Takeaways · Black Letter Rule · Traps</h2><div class="card mb">' + ep.recap.split("\n\n").map(function (p) { return '<p style="margin:0 0 .75rem;line-height:1.7">' + esc(p) + "</p>"; }).join("") + "</div>" : "") +
     '<h2 style="font-size:1.125rem;margin:0 0 .75rem">Transcript</h2>' +
     '<div class="card transcript">' +
     ep.script.split("\n\n").map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") +
@@ -1080,7 +1125,7 @@ function renderTestResults(answered, totalTime) {
         });
         html += "</div>";
         if (!sel.length) html += '<p class="small dim">You did not answer this question.</p>';
-        html += '<div class="expl mt"><h3>Explanation</h3>' + stemHtml(q.explanation) + "</div></div>";
+        html += '<div class="expl mt"><h3>Explanation</h3>' + stemHtml(bfExpl(q)) + "</div></div>";
       }
       html += "</div>";
     });
@@ -1204,10 +1249,13 @@ function notebookQuestions() {
 }
 function renderNotebook() {
   var all = notebookQuestions();
-  var html = backHead("Mistake Notebook");
+  var tab = S.nbTab || "mistakes";
+  var html = backHead("Notebook") + bfHlTabsHtml(tab);
+  if (tab !== "mistakes") return html + bfHlRenderSection(tab);
   if (!all.length) {
     return html + '<div class="card center"><p style="font-size:1.125rem;font-weight:600;margin:0">No notebook entries yet on this link</p>' +
       '<p class="dim" style="line-height:1.6">When you miss a multiple-choice question, it lands here automatically — with the black-letter rule, a simplified explanation, the trap, and a memorization technique. If your mistakes are in your old BarForge icon, use <strong>Transfer progress</strong> on the home screen to bring them here.</p>' +
+      '<p class="dim" style="line-height:1.6">Select any text anywhere in the app and tap <strong>🖍 Highlight → Card</strong> to save it under the <strong>Outlines</strong> or <strong>Black Letter Rules</strong> tab above.</p>' +
       '<button type="button" class="goldbtn full" style="font-size:1.125rem;padding:1rem" data-act="nbSample">🔊 Listen — sample notebook entry</button>' +
       '<button type="button" class="ghostbtn full mt" data-act="nbStop">⏹ Stop</button>' +
       '<button type="button" class="goldbtn full mt" data-act="quizSetup">Practice Multiple Choice</button>' +
@@ -1313,16 +1361,27 @@ function mergeProgress(inc) {
   if (inc.x && typeof inc.x === "object") {
     var cx = bfX(), ix = inc.x;
     ["flags", "bookmarks", "guess"].forEach(function (k) { if (Array.isArray(ix[k])) cx[k] = union(cx[k] || [], ix[k]); });
-    ["srs", "conf", "notes", "highlights", "voiceNotes", "activity", "pod", "essayDrafts", "essayGrades", "checklists", "teach", "sim", "irac", "ptDrafts"].forEach(function (k) {
+    ["srs", "conf", "notes", "voiceNotes", "activity", "pod", "essayDrafts", "essayGrades", "checklists", "teach", "sim", "irac", "ptDrafts"].forEach(function (k) {
       if (ix[k] && typeof ix[k] === "object") Object.keys(ix[k]).forEach(function (kk) { if (cx[k][kk] == null) cx[k][kk] = ix[k][kk]; });
     });
+    if (ix.highlights && typeof ix.highlights === "object") {
+      Object.keys(ix.highlights).forEach(function (kk) {
+        if (Array.isArray(ix.highlights[kk])) cx.highlights[kk] = union(cx.highlights[kk] || [], ix.highlights[kk]);
+      });
+    }
+    ["hlCards", "hlNotebook"].forEach(function (k) {
+      if (Array.isArray(ix[k])) cx[k] = (cx[k] || []).concat(ix[k]);
+    });
+    bfHlSyncArrays(cx);
+    bfHlEntries().forEach(bfHlAddMark);
     if (Array.isArray(ix.hist) && ix.hist.length > cx.hist.length) cx.hist = ix.hist.slice(-3000);
   }
 }
 function progressSummary(pr) {
   var answered = 0; Object.keys(pr.stats || {}).forEach(function (k) { answered += pr.stats[k].answered || 0; });
   return answered + " answered · " + pr.mq.length + " mistake questions · " + (pr.notebook ? pr.notebook.length : 0) + " notebook entries · " + pr.mc.length + " mistake cards · " +
-    Object.keys(pr.fixed || {}).length + " fixed tests done · streak " + (pr.streak.count || 0);
+    Object.keys(pr.fixed || {}).length + " fixed tests done · " +
+    ((pr.x && Array.isArray(pr.x.hlNotebook)) ? pr.x.hlNotebook.length : 0) + " highlight cards · streak " + (pr.streak.count || 0);
 }
 function renderTransfer() {
   var html = backHead("Transfer progress");
@@ -1412,12 +1471,7 @@ app.addEventListener("click", function (ev) {
     case "browse": go({ screen: "browse", subject: "All", term: "" }); break;
     case "alarm": go({ screen: "alarm", alarmInput: P.alarm || "07:00", saved: false }); break;
     case "transfer": go({ screen: "transfer", importCode: "", importMsg: "", exportMsg: "" }); break;
-    case "mistakesQuiz": {
-      var qs = QUESTIONS.filter(function (x) { return P.mq.indexOf(x.id) >= 0; });
-      if (qs.length) go(newSession("quiz", "Mistakes-Only Multiple Choice", shuffle(qs), true));
-      else go({ screen: "mistakesEmpty" });
-      break;
-    }
+    case "mistakesQuiz": bfStartMistakes(); break;
     case "notebook": go({ screen: "notebook", term: "", subject: "All", nbMsg: "" }); break;
     case "nbSubject": S.subject = el.getAttribute("data-subject"); render(); break;
     case "nbPlay": {
@@ -1441,7 +1495,8 @@ app.addEventListener("click", function (ev) {
     case "nbSample": speakText("Mistake Notebook sample. Torts. Black-letter rule. Battery is intent to make contact, plus harmful or offensive contact. Simplified. You meant to touch, and the touch was bad. That is battery. The trap. Intent to harm is not required. Memorize it. Picture a bat swinging. Bat-tery hits on contact."); break;
     case "nbRate": nbRate = Number(el.getAttribute("data-rate")) || 1; render(); break;
     case "mistakesCards": {
-      var cs = CARDS.filter(function (x) { return P.mc.indexOf(x.id) >= 0; });
+      var cs = CARDS.filter(function (x) { return P.mc.indexOf(x.id) >= 0; })
+        .concat(bfHlDeckCards().filter(function (x) { return P.mc.indexOf(x.id) >= 0; }));
       if (cs.length) go({ screen: "cardsRun", title: "Mistakes Cards", cards: cs, index: 0, flipped: false, knownCount: 0, mistakesMode: true });
       break;
     }
@@ -1545,6 +1600,7 @@ app.addEventListener("click", function (ev) {
     }
     case "podcastOpen": go({ screen: "podcastDetail", episode: PODCASTS[Number(el.getAttribute("data-i"))] }); break;
     case "podcastListen": { var li = Number(el.getAttribute("data-i")); if (S.listenIdx === li) { podTTSStop(); S.listenIdx = null; render(); } else { primeTTS(); S.listenIdx = li; render(); loadPodcastAudio(true); } break; }
+    case "podcastVoice": { var vi = Number(el.getAttribute("data-i")); if (POD_TTS.active && S.listenIdx === vi) { podTTSStop(); S.listenIdx = null; render(); } else { primeTTS(); S.listenIdx = vi; if (S.screen === "podcasts") render(); podTTSStart(PODCASTS[vi]); } break; }
     case "podcastPauseToggle": podPauseToggle(); break;
     case "podcastTTSPause": {
       if (!POD_TTS.active) break;
@@ -1726,7 +1782,8 @@ function bfFreshX() {
     notes: {}, highlights: {}, voiceNotes: {}, activity: {},
     settings: { theme: "dark", font: "m", nyOnly: false, secondChance: true },
     pod: {}, essayDrafts: {}, essayGrades: {}, checklists: {}, pomo: null,
-    backupAt: null, teach: {}, sim: {}, irac: {}, ptDrafts: {}, sleepUntil: 0 };
+    backupAt: null, teach: {}, sim: {}, irac: {}, ptDrafts: {}, sleepUntil: 0, audioCards: {},
+    adapt: null, essayRubric: {}, hlCards: [], hlNotebook: [] };
 }
 function bfEnsureX() {
   if (!P.x || typeof P.x !== "object") P.x = bfFreshX();
@@ -1734,6 +1791,7 @@ function bfEnsureX() {
   Object.keys(f).forEach(function (k) { if (P.x[k] == null) P.x[k] = f[k]; });
   if (!P.x.settings || typeof P.x.settings !== "object") P.x.settings = f.settings;
   Object.keys(f.settings).forEach(function (k) { if (P.x.settings[k] == null) P.x.settings[k] = f.settings[k]; });
+  if (typeof bfHlSyncArrays === "function") bfHlSyncArrays(P.x);
   return P.x;
 }
 function bfX() { return bfEnsureX(); }
@@ -1796,6 +1854,7 @@ function bfOnAnswer(q, correct) {
     type: q.type, badge: q.badge });
   if (x.hist.length > 3000) x.hist = x.hist.slice(x.hist.length - 3000);
   if (conf) x.conf[q.id] = conf;
+  if (typeof bfAdaptUpdate === "function") bfAdaptUpdate(q, correct, conf, guess);
   if (guess && x.guess.indexOf(q.id) < 0) x.guess.push(q.id);
   bfTouchActivity();
 }
@@ -1886,6 +1945,566 @@ function bfTrapReport() {
   });
   return { wrong: wrong.length, cats: cats, confRows: confRows };
 }
+
+/* ============================================================
+   Wrong-answer patterns + Audio flashcards + Mistakes variants
+   (Dec 16, 2026 — Gio order)
+   - Patterns reads saved mistakes (P.mq / P.notebook / P.mc),
+     answer history (P.x.hist), SRS lapses and subject stats.
+     No new progress keys except P.x.audioCards prefs (additive).
+   - Mistakes-Only NEVER re-serves the same question (id or stem):
+     each original mistake is retested by a same-subject,
+     same-topic/doctrine variant from the bank. A correct variant
+     graduates the ORIGINAL mistake; a wrong variant keeps the
+     original active and is itself tracked in stats/history/SRS
+     (not added to P.mq/P.notebook, so one doctrine = one active
+     mistake entry).
+   - Audio flashcards: speechSynthesis front -> think pause ->
+     back, speed/pause controls, deck select, shuffle, Know /
+     Don't know (recordCard semantics preserved).
+   ============================================================ */
+function bfStemKey(q) {
+  return String((q && q.stem) || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+function bfTopicOf(q) {
+  var label = String((q && q.setLabel) || "").trim();
+  var ny = !!(q && q.badge === "ny");
+  if (!label || /^NCBE\b/i.test(label) || /^NextGen\s*·\s*Select/i.test(label)) {
+    return { topic: "General / official sample", detail: label, ny: ny, general: true };
+  }
+  label = label.replace(/\s*\[(?:NY-law|★)\]\s*$/i, "").trim();
+  if (/^NY-law\s*[—–-]\s*/i.test(label)) {
+    var rest = label.replace(/^NY-law\s*[—–-]\s*/i, "").trim();
+    var head = rest.split(/\s*[;—–]\s*/)[0].trim();
+    if (head.length > 64) head = head.slice(0, 64).replace(/\s+\S*$/, "") + "…";
+    return { topic: head || "New York law", detail: rest, ny: true, general: false };
+  }
+  var parts = label.split(/\s+[—–]\s+|\s+-\s+/);
+  var topic = (parts[0] || label).trim();
+  if (/\[NY-law\]|\(NY-law\)/i.test(label)) ny = true;
+  return { topic: topic, detail: parts.slice(1).join(" — ").trim(), ny: ny, general: false };
+}
+var BF_TRAP_DEFS = [
+  ["Absolute words (always / never / only / must)", /\b(always|never|only|all|none|must|any|every|no)\b/i,
+    "Bar answers with absolutes are usually too broad — look for the exception."],
+  ["Exception / qualification (unless / except / only if)", /\b(unless|except|only if|provided that|subject to|however)\b/i,
+    "The qualifier is the rule — read what follows unless/except before choosing."],
+  ["Mental state / intent", /\b(intent|intended|knowingly|reckless|negligent|malice|purpose|willful)\b/i,
+    "Pin the exact mental state each element needs; do not borrow it from a neighboring offense."],
+  ["Timing / deadline / limitations", /\b(days?|within|timely|deadline|limitations|toll|relation back|before|after)\b/i,
+    "Say the clock out loud: trigger, length, and what stops or extends it."],
+  ["Burden / standard of review", /\b(burden|preponderance|clear and convincing|beyond a reasonable|strict scrutiny|intermediate scrutiny|rational basis|abuse of discretion|de novo)\b/i,
+    "Name who must prove what, and to what standard, before applying facts."],
+  ["Consent / waiver / forfeiture", /\b(consent|waiv|forfeit|voluntar|knowing and voluntary)\b/i,
+    "Check who can consent or waive, and whether it was knowing and voluntary."],
+  ["Causation / foreseeability", /\b(cause|causation|foreseeable|proximate|superseding|intervening)\b/i,
+    "Separate actual cause from proximate cause; foreseeability decides the second."],
+  ["Jurisdiction / justiciability gate", /\b(jurisdiction|venue|standing|moot|ripe|removal|diversity|supplemental)\b/i,
+    "Decide the court's power first — merits answers are traps when the gate fails."]
+];
+function bfTrapCatsFor(q) {
+  if (!q) return [];
+  var wrongText = q.options.filter(function (_, i) { return q.correct.indexOf(i) < 0; }).join(" ");
+  var text = wrongText + " " + (q.explanation || "");
+  var out = [];
+  BF_TRAP_DEFS.forEach(function (d, i) { if (d[1].test(text)) out.push(i); });
+  return out;
+}
+function bfWrongPatterns() {
+  var x = bfX(), hist = x.hist || [];
+  var activeQs = P.mq.map(function (id) { return QBYID[id]; }).filter(function (q) { return q && q.type !== "reveal"; });
+  var notebookQs = P.notebook.map(function (id) { return QBYID[id]; }).filter(function (q) { return q && q.type !== "reveal"; });
+  var activeIds = {}; activeQs.forEach(function (q) { activeIds[q.id] = 1; });
+  var histWrong = hist.filter(function (h) { return !h.ok; });
+  var wrongById = {}, totalById = {};
+  hist.forEach(function (h) {
+    totalById[h.id] = (totalById[h.id] || 0) + 1;
+    if (!h.ok) wrongById[h.id] = (wrongById[h.id] || 0) + 1;
+  });
+  var subjects = SUBJECTS.map(function (s) {
+    var st = P.stats[s] || { answered: 0, correct: 0 };
+    var hSub = hist.filter(function (h) { return h.subj === s; });
+    var active = activeQs.filter(function (q) { return q.subject === s; }).length;
+    var nb = notebookQs.filter(function (q) { return q.subject === s; }).length;
+    return { subject: s, active: active, notebook: nb, graduated: nb - active,
+      answered: st.answered || 0, correct: st.correct || 0,
+      acc: st.answered ? st.correct / st.answered : null,
+      histWrong: hSub.filter(function (h) { return !h.ok; }).length, histTotal: hSub.length,
+      share: activeQs.length ? Math.round(active / activeQs.length * 100) : 0,
+      mistakeCards: P.mc.filter(function (id) { return CBYID[id] && CBYID[id].subject === s; }).length };
+  }).sort(function (a, b) { return (b.active - a.active) || (b.notebook - a.notebook) || (b.histWrong - a.histWrong); });
+  var topicMap = {};
+  notebookQs.forEach(function (q) {
+    var t = bfTopicOf(q), k = q.subject + "|" + t.topic;
+    if (!topicMap[k]) topicMap[k] = { subject: q.subject, topic: t.topic, detail: t.detail,
+      active: 0, notebook: 0, repeatWrong: 0, ny: 0, general: !!t.general };
+    topicMap[k].notebook += 1;
+    if (activeIds[q.id]) topicMap[k].active += 1;
+    if (t.ny) topicMap[k].ny += 1;
+    topicMap[k].repeatWrong += Math.max(0, (wrongById[q.id] || 0) - 1);
+    if (t.detail && !topicMap[k].detail) topicMap[k].detail = t.detail;
+  });
+  var topics = Object.keys(topicMap).map(function (k) { return topicMap[k]; })
+    .sort(function (a, b) { return (b.active - a.active) || (b.notebook - a.notebook) || (b.repeatWrong - a.repeatWrong); });
+  var traps = BF_TRAP_DEFS.map(function (d, i) {
+    var active = activeQs.filter(function (q) { return bfTrapCatsFor(q).indexOf(i) >= 0; }).length;
+    var picked = 0;
+    histWrong.forEach(function (h) {
+      var q = QBYID[h.id]; if (!q || !h.picked) return;
+      h.picked.forEach(function (pi) {
+        if (q.correct.indexOf(pi) < 0 && d[1].test(q.options[pi] || "")) picked += 1;
+      });
+    });
+    return { label: d[0], hint: d[2], active: active, picked: picked,
+      share: activeQs.length ? Math.round(active / activeQs.length * 100) : 0 };
+  }).sort(function (a, b) { return (b.picked - a.picked) || (b.active - a.active); });
+  var repeatIds = {};
+  Object.keys(wrongById).forEach(function (id) { if (wrongById[id] >= 2) repeatIds[id] = 1; });
+  Object.keys(x.srs || {}).forEach(function (k) {
+    if (k.indexOf("q:") === 0 && x.srs[k] && x.srs[k].lapses >= 2) repeatIds[k.slice(2)] = 1;
+  });
+  var repeats = Object.keys(repeatIds).map(function (id) {
+    var q = QBYID[id]; if (!q || q.type === "reveal") return null;
+    var t = bfTopicOf(q);
+    return { id: id, subject: q.subject, topic: t.topic, active: !!activeIds[id],
+      wrongCount: wrongById[id] || 0, attempts: totalById[id] || 0,
+      lapses: (x.srs["q:" + id] && x.srs["q:" + id].lapses) || 0,
+      stem: bfSnippet(q.stem, 110) };
+  }).filter(Boolean).sort(function (a, b) {
+    return (b.wrongCount - a.wrongCount) || (b.lapses - a.lapses) || (b.active - a.active);
+  });
+  var cardMap = {};
+  P.mc.forEach(function (id) {
+    var c = CBYID[id]; if (!c) return;
+    var k = c.subject + "|" + c.topic;
+    if (!cardMap[k]) cardMap[k] = { subject: c.subject, topic: c.topic, n: 0, lapses: 0 };
+    cardMap[k].n += 1;
+    cardMap[k].lapses += (x.srs["c:" + id] && x.srs["c:" + id].lapses) || 0;
+  });
+  var cardTopics = Object.keys(cardMap).map(function (k) { return cardMap[k]; })
+    .sort(function (a, b) { return (b.n - a.n) || (b.lapses - a.lapses); });
+  function accOf(rows) { return rows.length ? Math.round(rows.filter(function (h) { return h.ok; }).length / rows.length * 100) : null; }
+  var trend = { recentAcc: accOf(hist.slice(-50)), recentN: Math.min(50, hist.length),
+    priorAcc: hist.length > 50 ? accOf(hist.slice(-100, -50)) : null,
+    priorN: Math.max(0, Math.min(50, hist.length - 50)) };
+  var topSubject = subjects.filter(function (r) { return r.active > 0; })[0] || null;
+  var topTopic = topics.filter(function (r) { return r.active > 0; })[0] || null;
+  var topTrap = traps.filter(function (r) { return r.picked > 0 || r.active > 0; })[0] || null;
+  var headline = "";
+  if (!activeQs.length && !notebookQs.length && !histWrong.length && !P.mc.length) {
+    headline = "No saved mistakes yet — miss a question and this report builds itself from your mistakes, notebook and answer history.";
+  } else if (topSubject) {
+    headline = "Biggest leak: " + topSubject.subject + " — " + topSubject.active + " of " + activeQs.length +
+      " active mistakes (" + topSubject.share + "%)" +
+      (topTopic ? "; hottest topic: " + topTopic.topic + " (" + topTopic.active + " active)" : "") +
+      (repeats.length ? "; " + repeats.length + " question" + (repeats.length === 1 ? "" : "s") + " missed more than once" : "") + ".";
+  } else {
+    headline = "No active mistake questions — " + notebookQs.length + " notebook entries have graduated. Keep it empty with the weak drill.";
+  }
+  return { active: activeQs.length, notebook: notebookQs.length,
+    graduated: notebookQs.length - activeQs.length, mistakeCards: P.mc.length,
+    histWrong: histWrong.length, histTotal: hist.length,
+    subjects: subjects, topics: topics.slice(0, 12), traps: traps,
+    behavior: bfTrapReport(), repeats: repeats.slice(0, 15), repeatTotal: repeats.length,
+    cardTopics: cardTopics.slice(0, 8), trend: trend,
+    topSubject: topSubject, topTopic: topTopic, topTrap: topTrap, headline: headline };
+}
+function bfRenderPatterns() {
+  var r = bfWrongPatterns();
+  var html = backHead("Wrong-Answer Patterns");
+  html += '<div class="card"><p style="margin:0;line-height:1.65"><strong class="gold">' + esc(r.headline) + "</strong></p>" +
+    '<p class="small dim" style="margin:.5rem 0 0;line-height:1.6">Built on this device from your saved mistakes (' + r.active +
+    " active), Mistake Notebook (" + r.notebook + " entries, " + r.graduated + " graduated), mistake cards (" + r.mistakeCards +
+    ") and answer history (" + r.histWrong + " wrong of " + r.histTotal + " recorded). Topics come from each question's bank topic label; " +
+    "trap rows scan the tempting wrong options and, where recorded, the option you actually picked. A guide to aim your drilling — not an official score.</p>" +
+    (r.trend.recentAcc != null ? '<p class="small" style="margin:.5rem 0 0">Recent form: <strong>' + r.trend.recentAcc +
+      "%</strong> correct over your last " + r.trend.recentN + " recorded answers" +
+      (r.trend.priorAcc != null ? " (previous " + r.trend.priorN + ": " + r.trend.priorAcc + "%)" : "") + ".</p>" : "") +
+    "</div>";
+  if (!r.active && !r.notebook && !r.histWrong && !r.mistakeCards) {
+    return html + '<div class="grid2 mt"><button type="button" class="goldbtn" data-act="quizSetup">Practice Multiple Choice</button>' +
+      '<button type="button" class="ghostbtn" data-act="notebook">Open Mistake Notebook</button></div>';
+  }
+  html += '<div class="grid2 mt">' +
+    '<button type="button" class="goldbtn" data-act="mistakesQuiz"' + (r.active ? "" : " disabled") +
+    ">🎯 Mistakes drill — same doctrine, new questions (" + r.active + ")</button>" +
+    '<button type="button" class="ghostbtn" data-act="bfStart" data-kind="weak">Weak-Topic Drill</button></div>' +
+    '<p class="small dim" style="line-height:1.6">Mistakes drill never repeats the same question: each mistake is retested with a different bank question on the same issue/doctrine. ' +
+    "Answer the variant right and the original mistake graduates; miss it and the original stays active.</p>";
+  html += '<h2 class="mt2">By subject — where mistakes pile up</h2><div class="card">' +
+    r.subjects.filter(function (s) { return s.active || s.notebook || s.histWrong || s.mistakeCards; }).map(function (s) {
+      return '<div class="statrow"><span class="small">' + esc(s.subject) + '</span><span class="small dim num">' +
+        s.active + " active (" + s.share + "%) · " + s.notebook + " notebook · " +
+        (s.acc == null ? "no stats yet" : Math.round(s.acc * 100) + "% of " + s.answered) +
+        (s.mistakeCards ? " · " + s.mistakeCards + " mistake cards" : "") + "</span></div>" +
+        '<div class="progress" style="margin:.25rem 0 .5rem"><div style="width:' + s.share + '%"></div></div>' +
+        (s.active ? '<button type="button" class="ghostbtn" data-act="bfPatternDrill" data-subject="' + esc(s.subject) +
+          '">Drill ' + esc(s.subject) + " variants + fresh (20)</button>" : "");
+    }).join("") + "</div>";
+  html += '<h2 class="mt2">Hottest topics</h2><div class="card">' +
+    (r.topics.length ? r.topics.map(function (t) {
+      return '<div class="statrow"><span class="small" style="min-width:0">' + esc(t.subject) + " · <strong>" + esc(t.topic) + "</strong>" +
+        (t.detail ? '<span class="dim"> — ' + esc(bfSnippet(t.detail, 90)) + "</span>" : "") +
+        (t.ny ? ' <span class="badge ny">NY law</span>' : "") +
+        '</span><span class="small gold num">' + t.active + " active / " + t.notebook + "</span></div>" +
+        (t.active && !t.general ? '<button type="button" class="ghostbtn" data-act="bfPatternDrill" data-subject="' + esc(t.subject) +
+          '" data-topic="' + esc(t.topic) + '">Drill this topic (new questions)</button>' : "");
+    }).join("") : '<p class="small dim" style="margin:0">No topic pattern yet.</p>') + "</div>";
+  html += '<h2 class="mt2">Trap patterns — how wrong options tempt you</h2><div class="card">' +
+    r.traps.map(function (t) {
+      return '<div class="statrow"><span class="small">' + esc(t.label) + '</span><span class="small dim num">' +
+        t.picked + " picked · in " + t.active + " active (" + t.share + "%)</span></div>" +
+        '<p class="small dim" style="margin:0 0 .5rem;line-height:1.55">' + esc(t.hint) + "</p>";
+    }).join("") +
+    (r.behavior.wrong ? '<h3 style="margin:.75rem 0 .25rem">Behavior</h3>' + r.behavior.cats.map(function (c) {
+      return '<div class="statrow"><span class="small">' + esc(c[0]) + '</span><span class="small gold num">' + c[1] + "</span></div>";
+    }).join("") : "") + "</div>";
+  html += '<h2 class="mt2">Repeat misses — missed more than once</h2><div class="card">' +
+    (r.repeats.length ? r.repeats.map(function (m) {
+      return '<div class="statrow"><span class="small" style="min-width:0">' + esc(m.subject) + " · " + esc(m.topic) +
+        ' <span class="dim">' + esc(m.stem) + '</span></span><span class="small gold num">' +
+        Math.max(m.wrongCount, m.lapses) + "× wrong" + (m.active ? " · active" : " · graduated") + "</span></div>";
+    }).join("") + '<p class="small dim" style="line-height:1.6">These doctrines get variant retests in the mistakes drill — passing a fresh question on the same issue is what graduates them, not remembering the old answer.</p>'
+      : '<p class="small dim" style="margin:0">No repeat misses recorded yet. History builds as you answer; imported mistakes still count in the subject and topic rows above.</p>') +
+    "</div>";
+  if (r.cardTopics.length) {
+    html += '<h2 class="mt2">Mistake-card topics</h2><div class="card">' +
+      r.cardTopics.map(function (c) {
+        return '<div class="statrow"><span class="small">' + esc(c.subject) + " · " + esc(numFirst(c.topic)) +
+          '</span><span class="small gold num">' + c.n + " cards</span></div>";
+      }).join("") +
+      '<button type="button" class="ghostbtn full mt" data-act="bfAudioOpen" data-deck="__mistakes">🔊 Listen to mistake cards (audio flashcards)</button></div>';
+  }
+  html += '<div class="grid2 mt"><button type="button" class="goldbtn" data-act="mistakesQuiz"' + (r.active ? "" : " disabled") +
+    ">🎯 Mistakes drill (variants)</button>" +
+    '<button type="button" class="ghostbtn" data-act="notebook">Mistake Notebook — rules &amp; traps</button></div>';
+  return html;
+}
+/* ---- Mistakes variants: same doctrine, different question ---- */
+function bfMistakeVariants(mistakeQs, limit) {
+  var originals = (mistakeQs || []).filter(function (q) { return q && q.type !== "reveal"; });
+  var excludeIds = {}, seenStems = {}, seenIds = {};
+  originals.forEach(function (q) { excludeIds[q.id] = 1; seenStems[bfStemKey(q)] = 1; });
+  P.mq.forEach(function (id) { excludeIds[id] = 1; });
+  var histSeen = {}, notebookIds = {};
+  bfX().hist.forEach(function (h) { histSeen[h.id] = 1; });
+  P.notebook.forEach(function (id) { notebookIds[id] = 1; });
+  var bySubject = {};
+  QUESTIONS.forEach(function (q) {
+    if (q.type === "reveal") return;
+    (bySubject[q.subject] = bySubject[q.subject] || []).push(q);
+  });
+  var order = shuffle(originals);
+  if (limit && limit > 0) order = order.slice(0, limit);
+  var questions = [], map = {}, skipped = [];
+  order.forEach(function (orig) {
+    var ot = bfTopicOf(orig);
+    var oTerms = keyTerms((orig.explanation || "") + " " + orig.correct.map(function (i) { return orig.options[i] || ""; }).join(" "));
+    var oTraps = bfTrapCatsFor(orig);
+    var best = null, bestScore = -Infinity;
+    (bySubject[orig.subject] || []).forEach(function (cand) {
+      if (excludeIds[cand.id] || seenIds[cand.id]) return;
+      var sk = bfStemKey(cand);
+      if (!sk || seenStems[sk]) return;
+      var ct = bfTopicOf(cand), score = Math.random() * 9;
+      if (!ot.general && !ct.general && ct.topic === ot.topic) score += 80;
+      if (ot.detail && ct.detail && ct.detail === ot.detail) score += 25;
+      var cText = ((cand.explanation || "") + " " + cand.correct.map(function (i) { return cand.options[i] || ""; }).join(" ")).toLowerCase();
+      var overlap = 0;
+      oTerms.forEach(function (t) { if (cText.indexOf(t) >= 0) overlap += 1; });
+      score += Math.min(24, overlap * 3);
+      var cTraps = bfTrapCatsFor(cand);
+      oTraps.forEach(function (i) { if (cTraps.indexOf(i) >= 0) score += 5; });
+      if (cand.badge === orig.badge) score += 10;
+      if (cand.type === orig.type) score += 6;
+      if (!histSeen[cand.id]) score += 18;
+      if (notebookIds[cand.id]) score -= 30;
+      if (score > bestScore) { bestScore = score; best = cand; }
+    });
+    if (!best) { skipped.push(orig.id); return; }
+    seenIds[best.id] = 1; seenStems[bfStemKey(best)] = 1;
+    questions.push(best); map[best.id] = orig.id;
+  });
+  return { questions: questions, map: map, skipped: skipped,
+    originalCount: originals.length, exactExcluded: true };
+}
+function bfMistakesNote() {
+  if (S && S.mistakeMap) {
+    return "Same doctrine, new question — this is a variant of a mistake, never the same question again. " +
+      "Answer it right and the original mistake graduates; miss it and the original stays active.";
+  }
+  return "Mistakes session — a correct answer here removes the item from your mistakes list.";
+}
+function bfStartMistakes() {
+  var qs = QUESTIONS.filter(function (x) { return P.mq.indexOf(x.id) >= 0; });
+  if (!qs.length) { go({ screen: "mistakesEmpty" }); return; }
+  var built = bfMistakeVariants(qs);
+  if (!built.questions.length) {
+    bfMsg("Mistakes-Only Multiple Choice",
+      "No fresh variant questions are available in the bank for your active mistakes right now, so nothing was served — BarForge will not repeat the same question. Your mistakes stay active; try the Weak-Topic Drill or Mistake Notebook.");
+    return;
+  }
+  var sess = newSession("quiz", "Mistakes-Only — Same Doctrine, New Questions", built.questions, true);
+  sess.mistakeMap = built.map;
+  sess.variantNote = built.questions.length + " variant questions for " + built.originalCount + " active mistakes" +
+    (built.skipped.length ? " (" + built.skipped.length + " had no fresh variant and were held back, not repeated)" : "") + ".";
+  go(sess);
+}
+function bfPatternDrill(subject, topic) {
+  var mistakeQs = P.mq.map(function (id) { return QBYID[id]; })
+    .filter(function (q) { return q && q.subject === subject && (!topic || bfTopicOf(q).topic === topic); });
+  var built = bfMistakeVariants(mistakeQs);
+  var seenIds = {}, seenStems = {};
+  built.questions.forEach(function (q) { seenIds[q.id] = 1; seenStems[bfStemKey(q)] = 1; });
+  P.mq.forEach(function (id) { seenIds[id] = 1; if (QBYID[id]) seenStems[bfStemKey(QBYID[id])] = 1; });
+  var pool = QUESTIONS.filter(function (q) {
+    return q.subject === subject && q.type !== "reveal" && !seenIds[q.id] && !seenStems[bfStemKey(q)] &&
+      (!topic || bfTopicOf(q).topic === topic);
+  });
+  var qs = built.questions.concat(shuffle(pool)).slice(0, 20);
+  if (qs.length < 20 && topic) {
+    var fill = shuffle(QUESTIONS.filter(function (q) {
+      return q.subject === subject && q.type !== "reveal" && !seenIds[q.id] &&
+        qs.indexOf(q) < 0 && !seenStems[bfStemKey(q)];
+    }));
+    qs = qs.concat(fill).slice(0, 20);
+  }
+  if (!qs.length) { bfMsg("Pattern drill", "No fresh questions are available for that pattern right now."); return; }
+  var sess = newSession("quiz", (topic ? topic + " — " : "") + subject + " Pattern Drill (new questions)", qs, false);
+  sess.mistakeMap = built.map;
+  sess.variantNote = "Fresh questions only — no active mistake question is repeated. Correct variants graduate their original mistake.";
+  go(sess);
+}
+/* ---- Audio flashcards (hands-free Listen) ---- */
+function bfAudioPrefs() {
+  var x = bfX();
+  if (!x.audioCards || typeof x.audioCards !== "object") x.audioCards = {};
+  var p = x.audioCards;
+  if ([0.75, 1, 1.25, 1.5].indexOf(p.rate) < 0) p.rate = 1;
+  if ([2, 4, 6, 10].indexOf(p.pauseSec) < 0) p.pauseSec = 4;
+  if (typeof p.shuffle !== "boolean") p.shuffle = true;
+  if (typeof p.auto !== "boolean") p.auto = true;
+  if (typeof p.subject !== "string") p.subject = "All";
+  return p;
+}
+function bfAudioDeck(subject, shuffleOn) {
+  var pool;
+  if (subject === "__mistakes") pool = CARDS.filter(function (c) { return P.mc.indexOf(c.id) >= 0; })
+    .concat(bfHlDeckCards().filter(function (c) { return P.mc.indexOf(c.id) >= 0; }));
+  else if (subject === "__hl") pool = bfHlDeckCards();
+  else if (subject === "__due") pool = bfDueKeys("c:").map(function (k) {
+      return CBYID[k.slice(2)] || (bfHlFind(k.slice(2)) ? bfHlCardObj(bfHlFind(k.slice(2))) : null);
+    }).filter(Boolean);
+  else if (subject && subject !== "All") pool = CARDS.filter(function (c) { return c.subject === subject; });
+  else pool = CARDS.slice();
+  if (shuffleOn) pool = shuffle(pool);
+  return pool.slice(0, 100);
+}
+function bfAudioOpen(subject) {
+  var p = bfAudioPrefs();
+  var deckSubject = subject || p.subject || "All";
+  p.subject = deckSubject; save();
+  go({ screen: "audioCards", deckSubject: deckSubject, cards: bfAudioDeck(deckSubject, p.shuffle),
+    index: 0, phase: "idle", playing: false, paused: false, rate: p.rate, pauseSec: p.pauseSec,
+    shuffleOn: p.shuffle, auto: p.auto, graded: {}, knownCount: 0, dontCount: 0, msg: "", done: false });
+}
+function bfSpeakClean(t) {
+  return nameIt(String(t == null ? "" : t))
+    .replace(/\*\*/g, "").replace(/§§/g, "sections ").replace(/§/g, "section ")
+    .replace(/\s*[—–·]\s*/g, ", ").replace(/\s+/g, " ").trim();
+}
+function bfAudioFrontText(card, i, n) {
+  return "Card " + (i + 1) + " of " + n + ". " + card.subject + ". " +
+    bfSpeakClean(cardTitle(card)) + ". " + bfSpeakClean(numFirst(card.front));
+}
+function bfAudioBackText(card) {
+  return "Answer. " + bfSpeakClean(card.back);
+}
+var bfAudioGen = 0, bfAudioTimer = null, bfAudioTimerEndsAt = 0, bfAudioTimerRemaining = 0, bfAudioTimerFn = null;
+function bfAudioClearTimer() {
+  if (bfAudioTimer) { window.clearTimeout(bfAudioTimer); bfAudioTimer = null; }
+  bfAudioTimerFn = null; bfAudioTimerRemaining = 0;
+}
+function bfAudioAfter(ms, gen, fn) {
+  bfAudioClearTimer();
+  bfAudioTimerFn = fn; bfAudioTimerEndsAt = Date.now() + ms; bfAudioTimerRemaining = ms;
+  bfAudioTimer = window.setTimeout(function () {
+    bfAudioTimer = null; bfAudioTimerFn = null;
+    if (gen === bfAudioGen) fn();
+  }, ms);
+}
+function bfAudioStop() {
+  bfAudioGen += 1;
+  bfAudioClearTimer();
+  if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (err) {} }
+  readingAloud = false;
+  if (S && S.screen === "audioCards") { S.playing = false; S.paused = false; }
+}
+function bfAudioSpeak(text, gen, done) {
+  if (!("speechSynthesis" in window)) {
+    if (S && S.screen === "audioCards") S.msg = "This browser has no built-in voice — cards still advance on screen. Open in Safari or Chrome for sound.";
+    bfAudioAfter(Math.min(9000, 1400 + text.length * 45 / (S.rate || 1)), gen, done);
+    return;
+  }
+  var chunks = [];
+  String(text).split(/\n+/).forEach(function (para) {
+    var sentences = para.match(/[^.!?]+[.!?]+["'”)]?\s*|[^.!?]+$/g) || [para];
+    var cur = "";
+    sentences.forEach(function (sent) {
+      if ((cur + sent).length > 220 && cur) { chunks.push(cur); cur = sent; }
+      else cur += sent;
+    });
+    if (cur.trim()) chunks.push(cur);
+  });
+  chunks = chunks.map(function (c) { return c.trim(); }).filter(Boolean);
+  if (!chunks.length) { done(); return; }
+  readingAloud = true;
+  var i = 0;
+  function next() {
+    if (gen !== bfAudioGen) return;
+    if (i >= chunks.length) { readingAloud = false; done(); return; }
+    var u = new SpeechSynthesisUtterance(chunks[i]);
+    u.rate = S.rate || 1;
+    i += 1;
+    u.onend = next;
+    u.onerror = next;
+    try { window.speechSynthesis.speak(u); } catch (err) { next(); }
+  }
+  next();
+}
+function bfAudioPlayCard() {
+  var card = S.cards[S.index];
+  if (!card) { S.done = true; S.playing = false; S.phase = "done"; render(); return; }
+  bfAudioGen += 1;
+  var gen = bfAudioGen;
+  bfAudioClearTimer();
+  if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (err) {} }
+  S.playing = true; S.paused = false; S.done = false; S.phase = "front"; S.msg = S.msg || "";
+  render();
+  bfAudioSpeak(bfAudioFrontText(card, S.index, S.cards.length), gen, function () {
+    if (gen !== bfAudioGen || S.screen !== "audioCards") return;
+    S.phase = "pause"; render();
+    bfAudioAfter((S.pauseSec || 4) * 1000, gen, function () {
+      if (S.screen !== "audioCards") return;
+      S.phase = "back"; render();
+      bfAudioSpeak(bfAudioBackText(card), gen, function () {
+        if (gen !== bfAudioGen || S.screen !== "audioCards") return;
+        if (!S.auto) { S.playing = false; render(); return; }
+        bfAudioAfter(2500, gen, function () { bfAudioAdvance(true); });
+      });
+    });
+  });
+}
+function bfAudioAdvance(keepPlaying) {
+  var wasPlaying = keepPlaying || S.playing;
+  bfAudioGen += 1; bfAudioClearTimer();
+  if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (err) {} }
+  readingAloud = false;
+  if (S.index + 1 >= S.cards.length) {
+    S.done = true; S.phase = "done"; S.playing = false; S.paused = false; render(); return;
+  }
+  S.index += 1; S.phase = "idle"; S.paused = false;
+  if (wasPlaying) bfAudioPlayCard(); else { S.playing = false; render(); }
+}
+function bfAudioGrade(known) {
+  var card = S.cards[S.index];
+  if (!card || S.graded[S.index]) return;
+  var wasPlaying = S.playing && !S.paused;
+  S.graded[S.index] = known ? "know" : "dont";
+  if (known) S.knownCount += 1; else S.dontCount += 1;
+  recordCard(card, known, S.deckSubject === "__mistakes");
+  bfAudioAdvance(wasPlaying);
+}
+function bfRenderAudioCards() {
+  var p = bfAudioPrefs();
+  var card = S.cards[S.index];
+  var deckLabel = S.deckSubject === "__hl" ? "My Highlight Cards" :
+    S.deckSubject === "__mistakes" ? "Mistakes cards" :
+    S.deckSubject === "__due" ? "Due cards (spaced repetition)" :
+    S.deckSubject === "All" ? "All subjects (100-card session)" : S.deckSubject;
+  var html = backHead("Audio Flashcards", card && !S.done ?
+    '<span class="small dim num" style="flex-shrink:0">' + (S.index + 1) + " / " + S.cards.length + "</span>" : "");
+  html += '<p class="small dim" style="margin-top:0;line-height:1.6">Hands-free Listen: the front is read aloud, you get a think pause, then the answer is read. ' +
+    "Tap <strong>Know</strong> or <strong>Don't know</strong> any time after the front — Don't know sends the card to your mistakes list" +
+    (S.deckSubject === "__mistakes" ? "; Know here removes it from mistakes" : "") +
+    ". Cards you do not grade are not recorded. Text stays on screen as your transcript.</p>";
+  var decks = [["All", "All subjects"], ["__hl", "🖍 My Highlight Cards (" + bfHlEntries().length + ")"],
+    ["__mistakes", "Mistakes (" + P.mc.length + ")"],
+    ["__due", "Due (" + bfDueKeys("c:").length + ")"]]
+    .concat(CARD_SUBJECTS.filter(function (s) {
+      return CARDS.some(function (c) { return c.subject === s; });
+    }).map(function (s) { return [s, s]; }));
+  html += '<h2>Deck</h2><div style="display:flex;flex-wrap:wrap;gap:.5rem">' + decks.map(function (d) {
+    return '<button type="button" class="ghostbtn chipbtn" data-act="bfAudioDeck" data-deck="' + esc(d[0]) +
+      '" aria-pressed="' + (S.deckSubject === d[0]) + '"' +
+      (S.deckSubject === d[0] ? ' style="outline:2px solid #c9a227"' : "") + ">" + esc(d[1]) + "</button>";
+  }).join("") + "</div>";
+  html += '<div class="card mt"><p class="small" style="margin:0 0 .5rem"><strong class="gold">' + esc(deckLabel) +
+    "</strong> <span class=\"dim\">· " + S.cards.length + " cards · speed " + S.rate + "× · think pause " + S.pauseSec +
+    "s · shuffle " + (S.shuffleOn ? "on" : "off") + " · auto-advance " + (S.auto ? "on" : "off") + "</span></p>" +
+    '<div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center">' +
+    [0.75, 1, 1.25, 1.5].map(function (r) {
+      return '<button type="button" class="ghostbtn chipbtn" data-act="bfAudioRate" data-rate="' + r +
+        '" aria-pressed="' + (S.rate === r) + '"' + (S.rate === r ? ' style="outline:2px solid #c9a227"' : "") + ">" + r + "×</button>";
+    }).join("") +
+    [2, 4, 6, 10].map(function (sec) {
+      return '<button type="button" class="ghostbtn chipbtn" data-act="bfAudioPauseSec" data-sec="' + sec +
+        '" aria-pressed="' + (S.pauseSec === sec) + '"' + (S.pauseSec === sec ? ' style="outline:2px solid #c9a227"' : "") + ">" + sec + "s pause</button>";
+    }).join("") +
+    '<button type="button" class="ghostbtn chipbtn" data-act="bfAudioShuffle" aria-pressed="' + S.shuffleOn + '">Shuffle ' + (S.shuffleOn ? "on" : "off") + "</button>" +
+    '<button type="button" class="ghostbtn chipbtn" data-act="bfAudioAuto" aria-pressed="' + S.auto + '">Auto-advance ' + (S.auto ? "on" : "off") + "</button>" +
+    "</div>" + (S.msg ? '<p class="small" style="margin:.5rem 0 0;color:#fca5a5">' + esc(S.msg) + "</p>" : "") + "</div>";
+  if (!S.cards.length) {
+    return html + '<div class="card center mt"><p style="font-weight:600;margin:0">No cards in this deck yet</p>' +
+      '<p class="dim" style="line-height:1.6">' +
+      (S.deckSubject === "__hl" ? "Select any text anywhere in the app and tap Highlight → Card; your cards collect here for listening review." :
+       S.deckSubject === "__mistakes" ? "Mark a flashcard Don't know and it lands here for listening review." :
+       S.deckSubject === "__due" ? "Grade flashcards and due cards schedule themselves here." :
+       "Pick another deck above.") + "</p></div>";
+  }
+  if (S.done || !card) {
+    return html + '<div class="card center mt"><p style="font-size:1.125rem;font-weight:600;margin:0">Deck complete 🎧</p>' +
+      '<p class="dim" style="line-height:1.6">Know ' + S.knownCount + " · Don't know " + S.dontCount +
+      " · not graded " + (S.cards.length - S.knownCount - S.dontCount) + " of " + S.cards.length + ".</p>" +
+      '<div class="grid2"><button type="button" class="goldbtn" data-act="bfAudioRestart">▶ Listen again</button>' +
+      '<button type="button" class="ghostbtn" data-act="cardsSetup">Flashcards</button></div></div>';
+  }
+  var phaseLabel = S.paused ? "Paused" :
+    S.phase === "front" ? "🔊 Listening — front" :
+    S.phase === "pause" ? "🤔 Think — answer in " + S.pauseSec + "s" :
+    S.phase === "back" ? "🔊 Listening — answer" : "Ready — tap Play";
+  html += '<div class="card mt"><p class="small gold" style="margin:0 0 .5rem" role="status">' + esc(phaseLabel) +
+    ' <span class="dim">· Know ' + S.knownCount + " · Don't know " + S.dontCount + "</span></p>" +
+    '<p class="kicker">' + esc(card.subject) + " · " + esc(cardTitle(card)) + "</p>" +
+    '<p class="front">' + esc(numFirst(card.front)) + "</p>";
+  if (S.phase === "back" || S.graded[S.index]) {
+    html += '<div style="border-top:1px solid rgba(255,255,255,.1);margin-top:1rem;padding-top:.75rem">' +
+      card.back.split("\n").map(function (line) { return '<p class="backline">' + boldHtml(line) + "</p>"; }).join("") +
+      '<p class="dim" style="font-size:.75rem">' + esc(card.source) + "</p></div>";
+  } else if (S.phase === "pause") {
+    html += '<p class="dim center" style="margin-top:1rem">Say the rule out loud before the answer plays…</p>';
+  }
+  html += "</div>";
+  html += '<div class="grid3 mt">' +
+    '<button type="button" class="ghostbtn" data-act="bfAudioPrev"' + (S.index === 0 ? " disabled" : "") + ">⏮ Prev</button>" +
+    (S.playing && !S.paused
+      ? '<button type="button" class="goldbtn" data-act="bfAudioPauseToggle">⏸ Pause</button>'
+      : '<button type="button" class="goldbtn" data-act="bfAudioPlay">' + (S.paused ? "▶ Resume" : "▶ Play") + "</button>") +
+    '<button type="button" class="ghostbtn" data-act="bfAudioNext">Next ⏭</button></div>' +
+    '<div class="grid2 mt">' +
+    '<button type="button" class="ghostbtn" data-act="bfAudioReplay">↺ Replay card</button>' +
+    '<button type="button" class="ghostbtn" data-act="bfAudioStop">⏹ Stop</button></div>';
+  var canGrade = (S.phase === "pause" || S.phase === "back") && !S.graded[S.index];
+  html += '<div class="grid2 mt"><button type="button" class="knowbtn no" data-act="bfAudioGrade" data-known="0"' +
+    (canGrade ? "" : " disabled") + ">Don't know</button>" +
+    '<button type="button" class="knowbtn yes" data-act="bfAudioGrade" data-known="1"' +
+    (canGrade ? "" : " disabled") + ">Know</button></div>" +
+    '<p class="center dim" style="font-size:.75rem;margin-top:.75rem">Grading opens during the think pause. ' +
+    (S.auto ? "With auto-advance on, an ungraded card moves on 2.5s after the answer and is not recorded." :
+      "Auto-advance is off — the player waits after each answer.") + "</p>";
+  return html;
+}
+
 function bfIsNY(q) {
   return q.badge === "ny" || /\b(New York|NY |CPLR|Penal Law)\b/.test(q.stem + " " + q.explanation);
 }
@@ -1923,6 +2542,14 @@ var BF_CASE_STUBS = [
 ];
 function bfCases() {
   var subCases = (window.BF && window.BF.sub && window.BF.sub.cases) || null;
+  var casesNew = (window.BF && window.BF.sub && window.BF.sub.casesNew) || null;
+  if (casesNew && casesNew.length) {
+    var seenCase = {}, mergedCases = [];
+    (subCases || []).concat(casesNew).forEach(function (c) {
+      if (c && c.id && !seenCase[c.id]) { seenCase[c.id] = 1; mergedCases.push(c); }
+    });
+    if (mergedCases.length) subCases = mergedCases;
+  }
   if (subCases && subCases.length) {
     return subCases.map(function (c) {
       return { id: c.id, name: c.name, year: c.year, subject: c.subject, facts: c.facts,
@@ -2121,9 +2748,10 @@ function bfRenderHub(hub) {
       bfRow("quizSetup", "Multiple Choice", "One subject or Compilation — timed, explanations, confidence + guess markers", QUESTIONS.length) +
       bfRow("testsSetup", "Tests", "364 fixed numbered tests + random practice tests, exam conditions", "364") +
       bfScreenRow("simulator", "NextGen Simulator", "Mixed single, select-two and short-answer set under one clock (simulator-lite, not the official exam)", "") +
+      bfRow("bfStart", "Adaptive Practice — Targets Your Weak Topics", bfAdaptStatusLine(), "20", ' data-kind="adaptive"') +
       bfRow("bfStart", "Weak-Topic Drill", weak ? "Weakest now: " + weak.subject + (weak.acc == null ? "" : " · " + Math.round(weak.acc * 100) + "%") + " — 20 questions from your weakest subjects + mistakes" : "Answer questions first; then this targets your weakest subjects", "", ' data-kind="weak"') +
       bfRow("bfStart", "Spaced Repetition — Due Questions", dueQ ? dueQ + " questions due for review now" : "Nothing due right now — missed and answered questions schedule themselves", dueQ, ' data-kind="srsQ"') +
-      bfRow("mistakesQuiz", "Mistakes-Only Multiple Choice", P.mq.length ? P.mq.length + " questions you got wrong — get one right and it graduates" : "Only questions you got wrong — none yet", P.mq.length) +
+      bfRow("mistakesQuiz", "Mistakes-Only Multiple Choice", P.mq.length ? P.mq.length + " active mistakes retested as same-doctrine variants — never the same question; pass the variant to graduate" : "Same doctrine, new questions — none yet", P.mq.length) +
       bfRow("speakSetup", "Speak the Answer", "Hear it, answer out loud, scored on key terms with missing terms shown", "") +
       bfRow("bfStart", "1-Minute Drill", "60 seconds, rapid-fire single answers, instant feedback", "", ' data-kind="drill"') +
       bfScreenRow("issue", "Issue-Spotting Drill", "Read an essay fact pattern and list every issue before seeing the questions asked", "") +
@@ -2135,11 +2763,12 @@ function bfRenderHub(hub) {
     var cont = bfPodContinue();
     html = backHead("Learn") + '<div class="stack">' +
       bfRow("cardsSetup", "Flashcards", "Flip, then Know or Don't know — memory hook on every card; Again/Hard/Good/Easy schedules review", CARDS.length) +
+      bfRow("bfAudioOpen", "Audio Flashcards — Hands-Free Listen", "Front read aloud, think pause, then the answer — speed, shuffle, deck select, Know / Don't know", CARDS.length) +
       bfRow("podcasts", "Podcasts", "Listen or read — continue where you left off, sleep timer, transcript highlighting (approx.)", PODCASTS.length) +
       (cont ? bfRow("bfPodContinue", "Continue Podcast", cont.ep.title + " · at " + fmtClock(cont.t), "▶") : "") +
       bfScreenRow("outlines", "Subject Outlines", "9 outlines · 286 rules with traps, essentials only", (bfSub().outlines || []).length || "") +
       bfScreenRow("blackletter", "Black-Letter Rules", "Searchable rule + trap for every topic", (bfSub().blackletter || []).length || "") +
-      bfScreenRow("lectures", "Lectures — Simplified + Deep", "66 lectures: must-know rule + biggest trap, plus deep dive text", bfLectures().length || "") +
+      bfScreenRow("lectures", "Lectures — Simplified + Deep", "66 lectures: must-know rule + biggest trap, deep dive text and deep page (elements, exceptions, traps, NY note)", bfLectures().length || "") +
       bfScreenRow("nydist", "New York Distinctions", "Flagged NY distinctions with traps", (bfSub().nyDistinctions || []).length || "") +
       bfScreenRow("traps", "Trap Library", "Exam traps across all nine subjects", (bfSub().traps || []).length || "") +
       bfScreenRow("subjChecklists", "Subject Checklists", "Issue checklists to run before every essay and test", (bfSub().checklists || []).length || "") +
@@ -2158,8 +2787,11 @@ function bfRenderHub(hub) {
   } else if (hub === "review") {
     var pred = bfPredictor();
     html = backHead("Review") + '<div class="stack">' +
-      bfRow("notebook", "Mistake Notebook", P.notebook.length ? P.notebook.length + " entries — rule, simplified explanation, trap, memory hook; listen, print or save as PDF" : "Entries appear automatically when you miss a question", P.notebook.length) +
-      bfRow("mistakesQuiz", "Mistakes-Only Multiple Choice", P.mq.length + " active mistake questions", P.mq.length) +
+      bfScreenRow("patterns", "Wrong-Answer Patterns", P.mq.length ? "Trap, topic and subject patterns from your " + P.mq.length + " active mistakes + repeat misses — drill the biggest leak" : "Trap, topic and subject patterns from your saved mistakes and repeat misses", P.mq.length) +
+      bfRow("notebook", "Notebook — Mistakes, Outlines & Black Letter Rules",
+        P.notebook.length + " mistake entries · " + bfHlEntries().length + " highlights — select any text and tap Highlight → Card; listen, print or save as PDF",
+        P.notebook.length + bfHlEntries().length) +
+      bfRow("mistakesQuiz", "Mistakes-Only Multiple Choice", P.mq.length + " active mistakes — same-doctrine variant questions, never repeats", P.mq.length) +
       (P.mc.length ? bfRow("mistakesCards", "Mistakes Cards", "Cards you marked Don't know", P.mc.length) : "") +
       bfRow("bfStart", "Spaced Repetition — Due Cards", dueC ? dueC + " cards due now" : "No cards due right now", dueC, ' data-kind="srsC"') +
       bfRow("bfStart", "Spaced Repetition — Due Questions", dueQ ? dueQ + " questions due now" : "No questions due right now", dueQ, ' data-kind="srsQ"') +
@@ -2173,6 +2805,7 @@ function bfRenderHub(hub) {
   } else if (hub === "write") {
     html = backHead("Write") + '<div class="stack">' +
       bfRow("essays", "Essays", "117 official MEE essays with BarForge analysis — write under a timer, self-grade, compare with sample answers", ESSAYS.length) +
+      bfScreenRow("essayRubric", "Essay Rubric & Missing Issues", "BarForge rubric (100 pts) + issue checklists for 11 subjects — keyword approximation, not an official grade", (bfSub().essayRubric ? 103 : "")) +
       bfScreenRow("irac", "IRAC Builder", "Issue · Rule (number + name) · Application · Conclusion, with word count and rubric", "") +
       bfScreenRow("issue", "Issue-Spotting Drill", "List every issue in a fact pattern, then grade against the questions asked", "") +
       bfScreenRow("pt", "Performance Tasks", bfPtAll().length + " BarForge-created tasks, timed writing and self-grade rubric, plus official NCBE sample links", bfPtAll().length) +
@@ -2273,6 +2906,7 @@ function bfRenderAnalytics() {
     }).join("") + '<p class="small dim" style="line-height:1.6">From ' + trap.wrong + " recorded wrong answers. Fix the biggest row first.</p>"
       : '<p class="small dim" style="margin:0">No wrong answers recorded yet — the trap report builds itself from your misses.</p>') +
     "</div>";
+  html += '<button type="button" class="goldbtn full mt" data-act="bfScreen" data-screen="patterns">Wrong-Answer Patterns — trap / topic / subject report</button>';
   html += '<h2 class="mt2">Confidence calibration</h2><div class="card">' +
     trap.confRows.map(function (r) {
       return '<div class="statrow"><span class="small">Confidence: ' + r.conf + '</span><span class="small dim num">' +
@@ -2492,8 +3126,8 @@ function bfSearchAll(term) {
       out.push({ kind: "blackletter", id: r.id, title: r.subject + " · " + r.section, sub: bfSnippet(r.rule, 130) });
   });
   (sub.nyDistinctions || []).forEach(function (r) {
-    if (hit(r.subject + " " + r.distinction + " " + r.trap))
-      out.push({ kind: "nydist", id: r.id, title: "NY distinction · " + r.subject, sub: bfSnippet(r.distinction, 130) });
+    if (hit(r.subject + " " + (r.title || "") + " " + (r.distinction || "") + " " + (r.nyRule || "") + " " + (r.federalOrGeneral || "") + " " + r.trap + " " + (r.example || "")))
+      out.push({ kind: "nydist", id: r.id, title: "NY distinction · " + r.subject + (r.title ? " · " + r.title : ""), sub: bfSnippet(r.nyRule || r.distinction || "", 130) });
   });
   (sub.traps || []).forEach(function (r) {
     if (hit(r.subject + " " + r.trap))
@@ -2509,12 +3143,19 @@ function bfSearchAll(term) {
         out.push({ kind: "outline", id: o.subject, title: o.subject + " outline · " + sec.section, sub: sec.rules.length + " rules with traps" });
     });
   });
-  return out.slice(0, 80);
+  var hlHits = bfHlEntries().filter(function (e) {
+    return hit(e.front + " " + e.back + " " + e.note + " " + (e.tags || []).join(" ") + " " +
+      e.subject + " " + e.topic + " " + e.source.label);
+  }).map(function (e) {
+    return { kind: "hl", id: e.id, title: "🖍 Highlight · " + bfHlSectionLabel(e.section) +
+      (e.subject ? " · " + e.subject : ""), sub: bfSnippet(e.back, 130) };
+  });
+  return hlHits.concat(out).slice(0, 80);
 }
 function bfRenderSearchAll() {
   var results = bfSearchAll(S.term || "");
   return backHead("Search Everything") +
-    '<p class="small dim" style="margin-top:0;line-height:1.6">Questions, flashcards, essays, podcasts, case briefs, glossary and rules — one search.</p>' +
+    '<p class="small dim" style="margin-top:0;line-height:1.6">Questions, flashcards, essays, podcasts, case briefs, glossary, rules and your highlights — one search.</p>' +
     '<label class="lbl small" for="bf-search-all">Search</label>' +
     '<input id="bf-search-all" class="field mb" placeholder="e.g. hearsay, Erie, CPLR 3212, battery…" data-bind="bfSearch" value="' + esc(S.term || "") + '" />' +
     ((S.term || "").trim().length < 2
@@ -2551,7 +3192,7 @@ function bfRenderSaved() {
       return '<div class="card" style="padding:.875rem"><p class="small dim" style="margin:0">' + esc(k) +
         '</p><p class="small" style="margin:.375rem 0 0;line-height:1.65">' +
         x.highlights[k].map(function (h) { return "<mark>" + esc(h) + "</mark>"; }).join(" · ") + "</p></div>";
-    }).join("") || '<p class="small dim">Save highlight phrases from essays and transcripts; they are marked in the text when you return.</p>') + "</div>";
+    }).join("") || '<p class="small dim">Select any text anywhere in the app and tap 🖍 Highlight → Card; highlights stay marked in the text when you return and collect in the Notebook.</p>') + "</div>";
   return html;
 }
 /* ---- simulator / 1-minute drill / issue spotting ---- */
@@ -2808,6 +3449,7 @@ function bfRenderEssayCompare() {
     "keyword overlap with Sample Answer 1: <strong class=\"gold num\">" + cmp.pct + "%</strong> · " +
     "asked issues touched: <strong class=\"gold num\">" + issues.found + "/" + issues.total + "</strong></p>" +
     '<p class="small dim" style="line-height:1.6">Overlap is a rough signal, not a grade. Read both sample answers for substance.</p>' +
+    bfEssayRubricPanelHtml(e, draft, true) +
     (cmp.missing.length ? '<p class="small" style="line-height:1.65"><strong class="gold">Sample-answer terms you did not use:</strong> ' +
       esc(cmp.missing.slice(0, 24).join(", ")) + "</p>" : "") + "</div>" +
     '<h2 class="mt2">Your draft</h2><div class="card"><p class="preline" style="margin:0;line-height:1.7">' +
@@ -2821,6 +3463,8 @@ function bfRender(screen) {
   switch (screen) {
     case "hub": return bfRenderHub(S.hub || "practice");
     case "analytics": return bfRenderAnalytics();
+    case "patterns": return bfRenderPatterns();
+    case "audioCards": return bfRenderAudioCards();
     case "rules": return bfRenderRules();
     case "cases": return bfRenderCases();
     case "caseDetail": return bfRenderCaseDetail();
@@ -2850,6 +3494,7 @@ function bfRender(screen) {
     case "traps": return bfRenderTraps();
     case "subjChecklists": return bfRenderSubjChecklists();
     case "lectures": return bfRenderLectures();
+    case "essayRubric": return bfRenderEssayRubric();
     case "bfMsg": return backHead(S.title || "BarForge") +
       '<div class="card center"><p style="line-height:1.65">' + esc(S.line || "") + '</p>' +
       '<button type="button" class="goldbtn full" data-act="home">Back to home</button></div>';
@@ -2866,10 +3511,11 @@ function bfBack() {
   var hubScreens = ["quizSetup", "speakSetup", "cardsSetup", "testsSetup", "podcasts", "essays", "browse",
     "alarm", "transfer", "notebook", "mistakesEmpty", "analytics", "rules", "cases", "glossary", "diagrams",
     "mnemonics", "youtube", "mpre", "nyle", "searchAll", "saved", "simulator", "issue", "irac", "pt",
-    "teach", "pomodoro", "backup", "settings", "checklists", "shortcuts", "bfMsg", "drill",
-    "outlines", "blackletter", "nydist", "traps", "subjChecklists", "lectures"];
+    "teach", "pomodoro", "backup", "settings", "checklists", "shortcuts", "bfMsg", "drill", "patterns", "audioCards",
+    "outlines", "blackletter", "nydist", "traps", "subjChecklists", "lectures", "essayRubric"];
   if (bfHub && hubScreens.indexOf(S.screen) >= 0) {
     if (S.screen === "notebook") nbStopAudio();
+    if (S.screen === "audioCards") bfAudioStop();
     go({ screen: "hub", hub: bfHub });
     return true;
   }
@@ -3000,7 +3646,7 @@ function bfAugment(html) {
       '<div class="grid2 mt"><button type="button" class="goldbtn" data-act="bfCompare">Compare with sample answers</button>' +
       '<button type="button" class="ghostbtn" data-act="bfScreen" data-screen="irac">IRAC builder</button></div></div>' +
       bfToolbar();
-    html = html.replace('<div id="answers"', panel + bfEssayAnalysisHtml(S.essay) + '<div id="answers"');
+    html = html.replace('<div id="answers"', panel + bfEssayRubricPanelHtml(S.essay, draft) + bfEssayAnalysisHtml(S.essay) + '<div id="answers"');
   }
   if (S.screen === "podcasts") {
     var cont = bfPodContinue();
@@ -3026,9 +3672,13 @@ function bfAugment(html) {
 
 /* ---- after-render wiring: podcast continue/highlight, saved highlights ---- */
 function bfWrapHighlights() {
-  var key = bfItemKey();
-  if (!key || !document.createTreeWalker) return;
-  var phrases = (bfX().highlights[key] || []).filter(Boolean);
+  if (!document.createTreeWalker) return;
+  var phrases = [];
+  bfHlMarkKeys().forEach(function (key) {
+    (bfX().highlights[key] || []).forEach(function (ph) {
+      if (ph && phrases.indexOf(ph) < 0) phrases.push(ph);
+    });
+  });
   if (!phrases.length) return;
   phrases.forEach(function (phrase) {
     var walker = document.createTreeWalker(app, 4, null);
@@ -3109,17 +3759,36 @@ function bfStartKind(kind, el) {
     if (!weak.length) { bfMsg("Weak-Topic Drill", "Answer some Multiple Choice questions first — then this drill targets your weakest subjects automatically."); return; }
     var names = weak.map(function (r) { return r.subject; });
     var mistakeQs = P.mq.map(function (id) { return QBYID[id]; }).filter(function (q) { return q && q.type !== "reveal"; });
-    var pool = QUESTIONS.filter(function (q) { return names.indexOf(q.subject) >= 0 && q.type !== "reveal"; });
-    var qs = shuffle(mistakeQs.concat(shuffle(pool))).filter(function (q, i, arr) {
+    var builtWeak = bfMistakeVariants(mistakeQs);
+    var weakSeenStems = {};
+    builtWeak.questions.forEach(function (q) { weakSeenStems[bfStemKey(q)] = 1; });
+    mistakeQs.forEach(function (q) { weakSeenStems[bfStemKey(q)] = 1; });
+    var pool = QUESTIONS.filter(function (q) {
+      return names.indexOf(q.subject) >= 0 && q.type !== "reveal" &&
+        P.mq.indexOf(q.id) < 0 && !weakSeenStems[bfStemKey(q)];
+    });
+    var qs = shuffle(builtWeak.questions.concat(shuffle(pool))).filter(function (q, i, arr) {
       return arr.indexOf(q) === i;
     }).slice(0, 20);
-    go(newSession("quiz", "Weak-Topic Drill — " + names.join(" + "), qs, false));
+    var weakSess = newSession("quiz", "Weak-Topic Drill — " + names.join(" + "), qs, false);
+    weakSess.mistakeMap = builtWeak.map;
+    weakSess.variantNote = "Mistakes appear as same-doctrine variants, never the same question.";
+    go(weakSess);
+  } else if (kind === "adaptive") {
+    var adaptQs = bfAdaptiveSet(20);
+    if (!adaptQs.length) { bfMsg("Adaptive Practice", "No questions are available for an adaptive set right now."); return; }
+    var adaptSess = newSession("quiz", "Adaptive Practice — weak topics first", adaptQs, false);
+    adaptSess.adaptive = true;
+    bfAdaptSessionStart();
+    go(adaptSess);
   } else if (kind === "srsQ") {
     var due = bfDueKeys("q:").map(function (k) { return QBYID[k.slice(2)]; }).filter(function (q) { return q && q.type !== "reveal"; });
     if (!due.length) { bfMsg("Spaced Repetition", "No questions are due right now. Answered and missed questions schedule themselves — correct answers push review out, misses bring it back in 10 minutes."); return; }
     go(newSession("quiz", "Spaced Repetition — Due Questions", due.slice(0, 30), false));
   } else if (kind === "srsC") {
-    var dueCards = bfDueKeys("c:").map(function (k) { return CBYID[k.slice(2)]; }).filter(Boolean);
+    var dueCards = bfDueKeys("c:").map(function (k) {
+      return CBYID[k.slice(2)] || (bfHlFind(k.slice(2)) ? bfHlCardObj(bfHlFind(k.slice(2))) : null);
+    }).filter(Boolean);
     if (!dueCards.length) { bfMsg("Spaced Repetition", "No cards are due right now. Grade cards Again/Hard/Good/Easy and they schedule themselves."); return; }
     go({ screen: "cardsRun", title: "Spaced Repetition — Due Cards", cards: dueCards.slice(0, 50), index: 0, flipped: false, knownCount: 0, mistakesMode: false });
   } else if (kind === "sim") {
@@ -3186,6 +3855,8 @@ function bfToggleIn(list, id) {
 }
 function bfClick(act, el) {
   var x = bfX(), key, id;
+  if (act.indexOf("bfHl") === 0 ||
+      (act === "bfSearchOpen" && el.getAttribute("data-kind") === "hl")) return bfHlClick(act, el);
   switch (act) {
     case "bfHub": go({ screen: "hub", hub: el.getAttribute("data-hub") }); return true;
     case "bfScreen": {
@@ -3194,6 +3865,69 @@ function bfClick(act, el) {
       return true;
     }
     case "bfStart": bfStartKind(el.getAttribute("data-kind"), el); return true;
+    case "bfPatternDrill":
+      bfPatternDrill(el.getAttribute("data-subject"), el.getAttribute("data-topic") || null);
+      return true;
+    case "bfAudioOpen": bfAudioOpen(el.getAttribute("data-deck") || null); return true;
+    case "bfAudioDeck": bfAudioOpen(el.getAttribute("data-deck")); return true;
+    case "bfAudioRestart": bfAudioOpen(S.deckSubject); return true;
+    case "bfAudioPlay": {
+      if (S.paused) {
+        S.paused = false;
+        if (bfAudioTimerFn) {
+          var resumeFn = bfAudioTimerFn, resumeMs = Math.max(50, bfAudioTimerRemaining || 50);
+          var resumeGen = bfAudioGen;
+          bfAudioAfter(resumeMs, resumeGen, resumeFn);
+        } else if ("speechSynthesis" in window) {
+          try { window.speechSynthesis.resume(); } catch (err) {}
+        }
+        render();
+      } else bfAudioPlayCard();
+      return true;
+    }
+    case "bfAudioPauseToggle": {
+      if (bfAudioTimerFn) {
+        bfAudioTimerRemaining = Math.max(50, bfAudioTimerEndsAt - Date.now());
+        if (bfAudioTimer) { window.clearTimeout(bfAudioTimer); bfAudioTimer = null; }
+      } else if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.pause(); } catch (err) {}
+      }
+      S.paused = true; render(); return true;
+    }
+    case "bfAudioStop": bfAudioStop(); S.phase = "idle"; render(); return true;
+    case "bfAudioReplay": bfAudioPlayCard(); return true;
+    case "bfAudioNext": bfAudioAdvance(S.playing && !S.paused); return true;
+    case "bfAudioPrev": {
+      var wasPlayingPrev = S.playing && !S.paused;
+      bfAudioStop();
+      if (S.index > 0) S.index -= 1;
+      S.done = false; S.phase = "idle";
+      if (wasPlayingPrev) bfAudioPlayCard(); else render();
+      return true;
+    }
+    case "bfAudioGrade": bfAudioGrade(el.getAttribute("data-known") === "1"); return true;
+    case "bfAudioRate": {
+      S.rate = Number(el.getAttribute("data-rate")) || 1;
+      bfAudioPrefs().rate = S.rate; save();
+      if (S.playing && !S.paused && (S.phase === "front" || S.phase === "back")) bfAudioPlayCard();
+      else render();
+      return true;
+    }
+    case "bfAudioPauseSec": {
+      S.pauseSec = Number(el.getAttribute("data-sec")) || 4;
+      bfAudioPrefs().pauseSec = S.pauseSec; save(); render(); return true;
+    }
+    case "bfAudioShuffle": {
+      S.shuffleOn = !S.shuffleOn;
+      bfAudioPrefs().shuffle = S.shuffleOn; save();
+      var rest = S.cards.slice(S.index + 1);
+      S.cards = S.cards.slice(0, S.index + 1).concat(S.shuffleOn ? shuffle(rest) : rest);
+      render(); return true;
+    }
+    case "bfAudioAuto": {
+      S.auto = !S.auto;
+      bfAudioPrefs().auto = S.auto; save(); render(); return true;
+    }
     case "bfToggle": {
       var k = el.getAttribute("data-key");
       x.settings[k] = !x.settings[k];
@@ -3267,7 +4001,7 @@ function bfClick(act, el) {
     case "bfHearExpl": {
       key = bfItemKey();
       var qq = key ? QBYID[key.slice(2)] : null;
-      if (qq) readAloudText("Explanation. " + qq.explanation);
+      if (qq) readAloudText("Explanation. " + bfExpl(qq));
       return true;
     }
     case "bfHearText": readAloudText(el.getAttribute("data-text") || ""); return true;
@@ -3277,7 +4011,7 @@ function bfClick(act, el) {
       if (card) {
         bfSrsGrade("c:" + card.id, grade);
         if (grade > 0) S.knownCount += 1;
-        if (grade === 0 && P.mc.indexOf(card.id) < 0 && CBYID[card.id]) P.mc.push(card.id);
+        if (grade === 0 && P.mc.indexOf(card.id) < 0 && (CBYID[card.id] || bfHlFind(card.id))) P.mc.push(card.id);
         if (grade >= 2 && S.mistakesMode) P.mc = P.mc.filter(function (cid) { return cid !== card.id; });
         bfTouchActivity(); touchStreak(); save();
       }
@@ -3326,6 +4060,23 @@ function bfClick(act, el) {
       S.index += 1;
       if (S.index >= S.questions.length) S.done = true;
       render();
+      return true;
+    }
+    case "bfRubricScore": {
+      if (S.essay) {
+        var rdraft = bfX().essayDrafts[S.essay.id] != null ? bfX().essayDrafts[S.essay.id] : (S.draft || "");
+        S.rubricResult = bfEssayRubricScore(S.essay, rdraft);
+        render();
+      }
+      return true;
+    }
+    case "bfRubricSelf": {
+      if (S.essay) {
+        var er = bfX().essayRubric || (bfX().essayRubric = {});
+        er[S.essay.id] = er[S.essay.id] || {};
+        er[S.essay.id][el.getAttribute("data-dim")] = Number(el.getAttribute("data-frac"));
+        save(); render();
+      }
       return true;
     }
     case "bfIssueGrade": S.issueResult = bfIssueGrade(S.essay, S.issueText || ""); render(); return true;
@@ -3513,6 +4264,7 @@ function bfClick(act, el) {
 }
 function bfInput(bind, el) {
   var x = bfX();
+  if (bind.indexOf("bfHl") === 0) return bfHlInput(bind, el);
   function searchBind(id) {
     S.term = el.value;
     var pos = el.selectionStart;
@@ -3556,7 +4308,12 @@ function bfKeydown(ev) {
     if (btn && !btn.disabled) { btn.click(); return true; }
     return false;
   }
-  if (/^[1-6]$/.test(k)) {
+  if (S.screen === "audioCards" && (k === " " || k === "k" || k === "K" || k === "j" || k === "J")) {
+    ev.preventDefault();
+    if (k === " ") { if (!clickAct("bfAudioPauseToggle")) clickAct("bfAudioPlay"); }
+    else if (k === "k" || k === "K") clickAct("bfAudioGrade", '[data-known="1"]');
+    else clickAct("bfAudioGrade", '[data-known="0"]');
+  } else if (/^[1-6]$/.test(k)) {
     var i = Number(k) - 1;
     if (S.screen === "quiz") clickAct("option", '[data-i="' + i + '"]');
     else if (S.screen === "test") clickAct("testOption", '[data-i="' + i + '"]');
@@ -3576,6 +4333,7 @@ function bfKeydown(ev) {
 function bfInit() {
   bfEnsureX();
   bfApplySettings();
+  if (typeof bfHlInit === "function") bfHlInit();
   if (document.addEventListener) document.addEventListener("keydown", bfKeydown);
   window.setInterval(function () {
     var x = bfX();
@@ -3598,6 +4356,7 @@ function bfInit() {
       var a = document.getElementById("podcast-audio");
       if (a) { try { a.pause(); } catch (err) {} }
       podTTSStop();
+      bfAudioStop();
       stopSpeaking();
       podStatus("Sleep timer stopped playback.");
     }
@@ -3606,14 +4365,490 @@ function bfInit() {
 window.BFApp = { bfSrsNext: bfSrsNext, bfPredictor: bfPredictor, bfWeakSubjects: bfWeakSubjects,
   bfSearchAll: bfSearchAll, bfCases: bfCases, bfGradeText: bfGradeText, bfTrapReport: bfTrapReport,
   bfRenderHub: bfRenderHub, bfRender: bfRender, bfAugment: bfAugment, bfSubjectStats: bfSubjectStats,
-  bfIssueGrade: bfIssueGrade, bfRuleEntries: bfRuleEntries, bfFreshX: bfFreshX };
+  bfIssueGrade: bfIssueGrade, bfRuleEntries: bfRuleEntries, bfFreshX: bfFreshX,
+  bfWrongPatterns: bfWrongPatterns, bfMistakeVariants: bfMistakeVariants, bfTopicOf: bfTopicOf,
+  bfAudioDeck: bfAudioDeck, bfAudioFrontText: bfAudioFrontText, bfAudioBackText: bfAudioBackText,
+  bfRenderPatterns: bfRenderPatterns, bfRenderAudioCards: bfRenderAudioCards,
+  bfExpl: bfExpl, bfAdaptiveSet: bfAdaptiveSet, bfAdaptUpdate: bfAdaptUpdate,
+  bfItemB: bfItemB, bfMissingIssues: bfMissingIssues,
+  bfEssayRubricScore: bfEssayRubricScore, bfRenderEssayRubric: bfRenderEssayRubric,
+  bfLectures: bfLectures, nameIt: nameIt,
+  bfHlSaveHighlight: bfHlSaveHighlight, bfHlUpdate: bfHlUpdate, bfHlDelete: bfHlDelete,
+  bfHlEntries: bfHlEntries, bfHlFind: bfHlFind, bfHlNorm: bfHlNorm,
+  bfHlSuggestSection: bfHlSuggestSection, bfHlSourceInfo: bfHlSourceInfo,
+  bfHlDeckCards: bfHlDeckCards, bfHlRenderSection: bfHlRenderSection,
+  bfHlCapture: bfHlCapture, bfHlOpenSheet: bfHlOpenSheet, bfHlState: function () { return BF_HL; },
+  mergeProgress: mergeProgress, parseProgressCode: parseProgressCode,
+  exportProgressCode: exportProgressCode, sanitizeProgress: sanitizeProgress,
+  renderNotebook: renderNotebook, renderCardsSetup: renderCardsSetup,
+  getProgress: function () { return P; }, setProgress: function (np) { P = np; bfEnsureX(); },
+  getState: function () { return S; }, setState: function (ns) { S = ns; } };
 
 
-/* ---- substance chunks (bf-sub1..5.js): window.BF.sub ---- */
+
+/* ============================================================
+   Next-10 layer (Dec 16, 2026): adaptive difficulty (Practice
+   hub) + essay rubric / missing issues (Write hub).
+   Adaptive: no calibrated item difficulty exists in the bank, so
+   difficulty is a labeled proxy and ability is a per-learner
+   estimate from P.x.hist — never a predicted bar score. Fixed
+   numbered tests are never reordered or rescored by this layer;
+   manual subject practice is untouched. State is additive under
+   P.x.adapt / P.x.essayRubric; old progress loads unchanged.
+   ============================================================ */
+function bfAdaptEnsure() {
+  var x = bfX();
+  if (!x.adapt || typeof x.adapt !== "object") {
+    x.adapt = { theta: {}, topicTheta: {}, n: {}, session: { served: 0, correct: 0 } };
+  }
+  if (!x.adapt.theta) x.adapt.theta = {};
+  if (!x.adapt.topicTheta) x.adapt.topicTheta = {};
+  if (!x.adapt.n) x.adapt.n = {};
+  if (!x.adapt.session) x.adapt.session = { served: 0, correct: 0 };
+  return x.adapt;
+}
+var BF_B_CACHE = {};
+function bfItemB(q) {
+  if (!q) return 0;
+  if (BF_B_CACHE[q.id] != null) return BF_B_CACHE[q.id];
+  var b = q.type === "multi2of6" ? 0.3 : -0.2;
+  if (q.badge === "ny") b += 0.3;
+  if (String(q.stem || "").length > 600) b += 0.2;
+  var abs = 0;
+  (q.options || []).forEach(function (o) {
+    if (/\b(always|never|only|all|none|must|every)\b/i.test(o || "")) abs += 1;
+  });
+  b += Math.min(0.3, abs * 0.1);
+  if (String(q.explanation || "").length >= 800) b -= 0.2;
+  b = Math.max(-1.5, Math.min(1.5, b));
+  BF_B_CACHE[q.id] = b;
+  return b;
+}
+function bfAdaptTheta(subject) {
+  var a = bfAdaptEnsure();
+  return typeof a.theta[subject] === "number" ? a.theta[subject] : 0;
+}
+function bfAdaptUpdate(q, correct, conf, guess) {
+  if (!q || q.type === "reveal" || SUBJECTS.indexOf(q.subject) < 0) return;
+  var a = bfAdaptEnsure(), b = bfItemB(q);
+  var ok = correct ? 1 : 0;
+  if (guess && correct) ok = 0.5;
+  var weight = (!correct && conf === "high") ? 2 : 1;
+  var theta = bfAdaptTheta(q.subject);
+  var p = 1 / (1 + Math.exp(-(theta - b)));
+  var nSubj = a.n[q.subject] || 0;
+  var K = 0.35 / (1 + nSubj / 50);
+  a.theta[q.subject] = Math.max(-2, Math.min(2, theta + weight * K * (ok - p)));
+  a.n[q.subject] = nSubj + 1;
+  var topic = bfTopicOf(q).topic, key = q.subject + "|" + topic;
+  var tt = a.topicTheta[key] || { t: 0, n: 0 };
+  var pt = 1 / (1 + Math.exp(-(tt.t - b)));
+  var Kt = 0.35 / (1 + tt.n / 50);
+  tt.t = Math.max(-2, Math.min(2, tt.t + weight * Kt * (ok - pt)));
+  tt.n += 1;
+  a.topicTheta[key] = tt;
+  /* Anti-frustration guardrail inside an adaptive set: after 10 answers,
+     reorder the remaining questions toward an easier/harder target. */
+  if (typeof S !== "undefined" && S && S.adaptive && S.screen === "quiz") {
+    a.session.served += 1;
+    if (correct) a.session.correct += 1;
+    if (a.session.served === 10 && !S.adaptShifted && S.questions) {
+      S.adaptShifted = true;
+      var acc = a.session.correct / 10;
+      var shift = acc < 0.4 ? -0.5 : acc > 0.9 ? 0.4 : 0;
+      if (shift) {
+        var rest = S.questions.slice(S.index + 1).sort(function (x1, x2) {
+          return Math.abs(bfItemB(x1) - (bfAdaptTheta(x1.subject) + shift)) -
+                 Math.abs(bfItemB(x2) - (bfAdaptTheta(x2.subject) + shift));
+        });
+        S.questions = S.questions.slice(0, S.index + 1).concat(rest);
+      }
+    }
+  }
+}
+function bfAdaptSessionStart() {
+  bfAdaptEnsure().session = { served: 0, correct: 0 };
+}
+function bfAdaptStatusLine() {
+  var hist = bfX().hist || [];
+  if (hist.length < 30) {
+    return "20 questions at your level — calibrating (" + hist.length + "/30 answers). Targets weak topics; not a score prediction";
+  }
+  var weak = bfWeakSubjects()[0];
+  return "20 questions: weak topics, due reviews, at-level breadth and a stretch" +
+    (weak ? " — weakest now: " + weak.subject + ", building" : "") +
+    ". Targets your weak topics; not a score prediction";
+}
+function bfAdaptiveSet(n) {
+  n = n || 20;
+  var x = bfX(), a = bfAdaptEnsure(), now = Date.now();
+  var hist = x.hist || [];
+  var correctCount = {}, lastTs = {};
+  hist.forEach(function (h) {
+    if (h.ok) correctCount[h.id] = (correctCount[h.id] || 0) + 1;
+    if (!lastTs[h.id] || h.ts > lastTs[h.id]) lastTs[h.id] = h.ts;
+  });
+  var dueIds = bfDueKeys("q:").map(function (k) { return k.slice(2); });
+  var dueSet = {};
+  dueIds.forEach(function (id) { dueSet[id] = 1; });
+  function eligible(q) {
+    if (!q || q.type === "reveal") return false;
+    var srs = x.srs["q:" + q.id];
+    if (srs && srs.interval >= 21 && (correctCount[q.id] || 0) >= 2) return false;
+    if (lastTs[q.id] && now - lastTs[q.id] < 86400000 && !dueSet[q.id]) return false;
+    return true;
+  }
+  var pool = QUESTIONS.filter(eligible);
+  var picked = [], pickedIds = {}, topicCounts = {};
+  var topicCap = Math.max(2, Math.ceil(n * 0.25));
+  function topicKey(q) { return q.subject + "|" + bfTopicOf(q).topic; }
+  function take(q) {
+    picked.push(q); pickedIds[q.id] = 1;
+    topicCounts[topicKey(q)] = (topicCounts[topicKey(q)] || 0) + 1;
+  }
+  function pickBy(candidates, count, targetOf) {
+    var cands = candidates.filter(function (q) { return !pickedIds[q.id]; })
+      .map(function (q) { return { q: q, d: Math.abs(bfItemB(q) - targetOf(q)) + Math.random() * 0.15 }; })
+      .sort(function (u, v) { return u.d - v.d; });
+    var got = 0;
+    for (var i = 0; i < cands.length && got < count && picked.length < n; i++) {
+      if ((topicCounts[topicKey(cands[i].q)] || 0) >= topicCap) continue;
+      take(cands[i].q); got += 1;
+    }
+    return got;
+  }
+  if (hist.length < 30) {
+    /* Cold start: pure breadth near b=0, spread across subjects. */
+    var subjPicked = {};
+    var cands = pool.slice();
+    while (picked.length < n && cands.length) {
+      cands.sort(function (u, v) {
+        var du = Math.abs(bfItemB(u)) + 0.35 * (subjPicked[u.subject] || 0) + Math.random() * 0.05;
+        var dv = Math.abs(bfItemB(v)) + 0.35 * (subjPicked[v.subject] || 0) + Math.random() * 0.05;
+        return du - dv;
+      });
+      var q0 = cands.shift();
+      if ((topicCounts[topicKey(q0)] || 0) >= topicCap) continue;
+      take(q0); subjPicked[q0.subject] = (subjPicked[q0.subject] || 0) + 1;
+    }
+    return shuffle(picked);
+  }
+  var nWeak = Math.round(n * 0.4), nDue = Math.round(n * 0.3),
+      nBreadth = Math.round(n * 0.2), nStretch = Math.max(0, n - nWeak - nDue - nBreadth);
+  /* 40% weak topics (lowest topicTheta with n>=3), slightly above level. */
+  var weakKeys = Object.keys(a.topicTheta)
+    .filter(function (k) { return a.topicTheta[k].n >= 3; })
+    .sort(function (u, v) { return a.topicTheta[u].t - a.topicTheta[v].t; })
+    .slice(0, 12);
+  var weakSet = {};
+  weakKeys.forEach(function (k) { weakSet[k] = 1; });
+  pickBy(pool.filter(function (q) { return weakSet[topicKey(q)]; }), nWeak, function (q) {
+    var tt = a.topicTheta[topicKey(q)];
+    return (tt ? tt.t : bfAdaptTheta(q.subject)) + 0.2;
+  });
+  /* 30% due SRS, oldest-due first. */
+  var dueGot = 0;
+  for (var di = 0; di < dueIds.length && dueGot < nDue && picked.length < n; di++) {
+    var dq = QBYID[dueIds[di]];
+    if (!dq || pickedIds[dq.id] || !eligible(dq)) continue;
+    if ((topicCounts[topicKey(dq)] || 0) >= topicCap) continue;
+    take(dq); dueGot += 1;
+  }
+  /* 20% at-level breadth, subjects weighted by (1 - mastery). */
+  var stats = bfSubjectStats(), mastery = {}, coverage = {};
+  stats.forEach(function (r) { mastery[r.subject] = r.mastery / 100; coverage[r.subject] = r.coverage; });
+  var breadthPicked = {};
+  var breadthGot = 0, guard = 0;
+  while (breadthGot < nBreadth && picked.length < n && guard < 200) {
+    guard += 1;
+    var subj = SUBJECTS.slice().sort(function (u, v) {
+      return ((1 - (mastery[v] || 0)) / (1 + (breadthPicked[v] || 0))) -
+             ((1 - (mastery[u] || 0)) / (1 + (breadthPicked[u] || 0)));
+    })[0];
+    var got1 = pickBy(pool.filter(function (q) { return q.subject === subj; }), 1, function (q) {
+      return bfAdaptTheta(q.subject);
+    });
+    if (!got1) break;
+    breadthPicked[subj] = (breadthPicked[subj] || 0) + 1;
+    breadthGot += 1;
+  }
+  /* 10% stretch in subjects with real coverage. */
+  pickBy(pool.filter(function (q) { return (coverage[q.subject] || 0) > 0.2; }), nStretch, function (q) {
+    return bfAdaptTheta(q.subject) + 0.8;
+  });
+  /* Fill any shortfall at level. */
+  if (picked.length < n) {
+    pickBy(pool, n - picked.length, function (q) { return bfAdaptTheta(q.subject); });
+  }
+  return shuffle(picked);
+}
+
+/* ---- essay rubric + missing issues (Write hub) ---- */
+function bfRubricData() { return bfSub().essayRubric || null; }
+function bfNormText(t) {
+  return String(t || "").toLowerCase()
+    .replace(/[‘’]/g, "'").replace(/[^a-z0-9' ]+/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+function bfCanonText(t, syn) {
+  var out = " " + bfNormText(t) + " ";
+  Object.keys(syn || {}).forEach(function (k) {
+    var from = " " + bfNormText(k) + " ", to = " " + bfNormText(syn[k]) + " ";
+    while (out.indexOf(from) >= 0) out = out.replace(from, to);
+  });
+  return out.trim();
+}
+function bfMissingIssues(subject, promptText, answerText, expectedIds) {
+  var data = bfRubricData();
+  var label = "BarForge-created keyword approximation; not an official grade";
+  if (!data || !data.subjects || !data.subjects[subject]) {
+    return { subject: subject, triggeredIssues: [], perIssue: [], missingIssues: [],
+      issueSpottingEstimate: { points: 0, of: 40, confidence: "low" }, label: label,
+      note: "Rubric chunk (bf-sub6.js) is not loaded, or this subject has no checklist." };
+  }
+  var checklist = data.subjects[subject].issueChecklist || [];
+  var syn = (data.missingIssuesLogic && data.missingIssuesLogic.synonymMap) || {};
+  var promptNorm = bfCanonText(promptText, syn);
+  var candidates;
+  if (expectedIds && expectedIds.length) {
+    candidates = checklist.filter(function (c) { return expectedIds.indexOf(c.id) >= 0; });
+  } else {
+    candidates = checklist.filter(function (c) {
+      return (c.triggerKeywords || []).some(function (k) {
+        return promptNorm.indexOf(bfCanonText(k, syn)) >= 0;
+      });
+    });
+  }
+  var paragraphs = String(answerText || "").split(/\n+/).map(function (p) {
+    return bfCanonText(p, syn);
+  }).filter(Boolean);
+  if (!paragraphs.length) paragraphs = [""];
+  var markers = ["because", "here", "the fact that", "therefore", "however"];
+  var frac = { applied: 1, spotted: 0.6, mentioned: 0.3, missed: 0 };
+  var perIssue = candidates.map(function (c) {
+    var strong = (c.triggerKeywords || []).concat([c.issue]).map(function (k) {
+      return bfCanonText(k, syn);
+    }).filter(Boolean);
+    var evidence = null, status = "missed";
+    paragraphs.forEach(function (para) {
+      strong.forEach(function (k) {
+        var idx = para.indexOf(k);
+        if (idx < 0) return;
+        if (!evidence) evidence = k;
+        /* Negation guard: "no <issue> issue" is spotted, never applied. */
+        var before = para.slice(Math.max(0, idx - 30), idx);
+        var negated = /\b(no|not|never|without)\s+(\w+\s+){0,2}$/.test(before);
+        var elementHits = keyTerms(c.rulePrompt || "").filter(function (t) {
+          return para.indexOf(t) >= 0;
+        }).length;
+        var hasMarker = markers.some(function (m) { return para.indexOf(m) >= 0; });
+        if (!negated && (elementHits >= 2 || hasMarker)) status = "applied";
+        else if (status !== "applied") status = "spotted";
+      });
+    });
+    if (status === "missed") {
+      var weak = keyTerms(c.issue || "").concat(
+        Object.keys(syn).filter(function (k) {
+          return strong.join(" ").indexOf(bfCanonText(syn[k], syn)) >= 0;
+        }).map(function (k) { return bfCanonText(k, syn); }));
+      var hit = weak.filter(function (w) {
+        return w && paragraphs.some(function (para) { return para.indexOf(w) >= 0; });
+      })[0];
+      if (hit) { status = "mentioned"; evidence = hit; }
+    }
+    return { id: c.id, issue: c.issue, status: status, evidence: evidence,
+      rulePrompt: c.rulePrompt, commonMiss: c.commonMiss, nyNote: c.nyNote || null,
+      weightTier: c.weightTier || "core", fraction: frac[status] };
+  });
+  var missing = perIssue.filter(function (r) { return r.status === "missed"; })
+    .sort(function (u, v) { return (u.weightTier === "core" ? 0 : 1) - (v.weightTier === "core" ? 0 : 1); })
+    .concat(perIssue.filter(function (r) { return r.status === "mentioned"; }));
+  var mean = perIssue.length
+    ? perIssue.reduce(function (acc, r) { return acc + r.fraction; }, 0) / perIssue.length : 0;
+  return {
+    subject: subject,
+    triggeredIssues: perIssue.map(function (r) { return r.id; }),
+    perIssue: perIssue,
+    missingIssues: missing.map(function (r) {
+      return { id: r.id, issue: r.issue, status: r.status, rulePrompt: r.rulePrompt,
+        commonMiss: r.commonMiss, nyNote: r.nyNote };
+    }),
+    issueSpottingEstimate: {
+      points: Math.round(40 * mean * 10) / 10, of: 40,
+      confidence: expectedIds && expectedIds.length ? "high" : (perIssue.length ? "medium" : "low")
+    },
+    label: label
+  };
+}
+function bfEssayRubricScore(essay, draft) {
+  var analysis = typeof bfEssayAnalysis === "function" ? bfEssayAnalysis(essay.id) : null;
+  var prompt = [essay.text || "", (essay.asked || []).join("\n"),
+    analysis && analysis.keywordIssues ? analysis.keywordIssues.join("\n") : "",
+    analysis && analysis.callOfQuestion ? analysis.callOfQuestion.join("\n") : ""].join("\n");
+  /* Essay subjects "Criminal Law" / "Criminal Procedure" share one checklist. */
+  var subject = /^(Criminal Law|Criminal Procedure)$/.test(essay.subject)
+    ? "Criminal Law & Procedure" : essay.subject;
+  var base = bfMissingIssues(subject, prompt, draft || "", null);
+  /* Union with checklist items matching the curated keywordIssues (>=2 shared
+     key terms with issue name + trigger keywords), so a curated issue is not
+     lost just because its exact trigger phrase is absent from the prompt. */
+  var data = bfRubricData();
+  if (data && data.subjects[subject] && analysis && analysis.keywordIssues) {
+    var ids = base.triggeredIssues.slice();
+    data.subjects[subject].issueChecklist.forEach(function (c) {
+      if (ids.indexOf(c.id) >= 0) return;
+      var terms = keyTerms(c.issue + " " + (c.triggerKeywords || []).join(" "));
+      var hit = analysis.keywordIssues.some(function (k) {
+        var kt = keyTerms(k);
+        return kt.filter(function (t) { return terms.indexOf(t) >= 0; }).length >= 2;
+      });
+      if (hit) ids.push(c.id);
+    });
+    if (ids.length > base.triggeredIssues.length) {
+      var merged = bfMissingIssues(subject, prompt, draft || "", ids);
+      merged.issueSpottingEstimate.confidence = "medium";
+      return merged;
+    }
+  }
+  return base;
+}
+function bfRubricBand(total) {
+  var data = bfRubricData();
+  var bands = (data && data.scoringRubric && data.scoringRubric.bands) || [];
+  for (var i = 0; i < bands.length; i++) if (total >= bands[i].min) return bands[i];
+  return { label: "Beginning", meaning: "" };
+}
+function bfEssayRubricPanelHtml(essay, draft, compact) {
+  var data = bfRubricData();
+  if (!data) {
+    return '<div class="card mt"><h2>Essay rubric &amp; missing issues</h2>' +
+      '<p class="small dim" style="line-height:1.6;margin:0">Rubric chunk (bf-sub6.js) is not loaded in this shell yet.</p></div>';
+  }
+  var r = (typeof S !== "undefined" && S && S.rubricResult && S.essay && S.essay.id === essay.id)
+    ? S.rubricResult : null;
+  var html = '<div class="card mt"><h2>Essay rubric &amp; missing issues</h2>' +
+    '<p class="small dim" style="line-height:1.6;margin:0">BarForge-created study rubric and keyword approximation — ' +
+    'not an official NCBE/MEE grading standard, model answer, or score prediction. Keyword presence is evidence of ' +
+    'spotting, not proof of correct analysis.</p>' +
+    '<button type="button" class="goldbtn full mt" data-act="bfRubricScore">Score my draft — missing issues</button>';
+  if (r) {
+    var self = (bfX().essayRubric || {})[essay.id] || {};
+    var dims = data.scoringRubric.dimensions || [];
+    var selfPoints = 0, selfDone = 0;
+    dims.forEach(function (d) {
+      if (d.id === "issue-spotting") return;
+      if (typeof self[d.id] === "number") { selfPoints += d.points * self[d.id]; selfDone += 1; }
+    });
+    var total = Math.round((r.issueSpottingEstimate.points + selfPoints) * 10) / 10;
+    var band = bfRubricBand(total);
+    html += '<p class="small mt" style="line-height:1.65;margin-bottom:0">Issue spotting estimate: <strong class="gold num">' +
+      r.issueSpottingEstimate.points + " / 40</strong> (confidence: " + esc(r.issueSpottingEstimate.confidence) +
+      ") across " + r.triggeredIssues.length + " triggered checklist issue(s). Untriggered checklist items never count against you.</p>";
+    if (r.perIssue.length) {
+      html += r.perIssue.map(function (row) {
+        var mark = row.status === "applied" ? "✓ Applied" : row.status === "spotted" ? "◐ Spotted" :
+          row.status === "mentioned" ? "◐ Mentioned only" : "✗ Missed";
+        return '<p class="small" style="line-height:1.6;margin:.375rem 0 0">' + mark + ": <strong>" +
+          esc(row.issue) + "</strong>" + (row.evidence ? ' <span class="dim">(matched: “' + esc(row.evidence) + '”)</span>' : "") + "</p>";
+      }).join("");
+    } else {
+      html += '<p class="small dim" style="line-height:1.6">No checklist issues were triggered by this prompt — judge against the sample answers.</p>';
+    }
+    if (r.missingIssues.length) {
+      html += '<h3 style="margin:1rem 0 .375rem">Missing issues (' + r.missingIssues.length + ")</h3>" +
+        r.missingIssues.slice(0, 8).map(function (m) {
+          return '<p class="small" style="line-height:1.65;margin:0 0 .5rem"><strong class="gold">' + esc(m.issue) +
+            "</strong> — " + esc(m.rulePrompt || "") + "<br><span class=\"dim\">Common miss: " + esc(m.commonMiss || "") +
+            (m.nyNote ? "<br>" + esc(m.nyNote) : "") + "</span></p>";
+        }).join("") +
+        (r.missingIssues.length > 8 ? '<p class="small dim">Showing first 8 of ' + r.missingIssues.length + " missing issues.</p>" : "");
+    }
+    if (!compact) {
+      html += '<h3 style="margin:1rem 0 .375rem">Self-grade the other dimensions</h3>' +
+        dims.filter(function (d) { return d.id !== "issue-spotting"; }).map(function (d) {
+          var cur = self[d.id];
+          return '<p class="small" style="line-height:1.6;margin:.75rem 0 .25rem"><strong>' + esc(d.name) +
+            " (" + d.points + ' pts)</strong><br><span class="dim">Full: ' + esc(d.descriptors.full) + "</span></p>" +
+            '<div class="grid3">' + [[0, "Minimal"], [0.5, "Partial"], [1, "Full"]].map(function (o) {
+              var on = cur === o[0];
+              return '<button type="button" class="ghostbtn" data-act="bfRubricSelf" data-dim="' + esc(d.id) +
+                '" data-frac="' + o[0] + '" aria-pressed="' + on + '"' +
+                (on ? ' style="outline:2px solid #e8cd6a"' : "") + ">" + o[1] + "</button>";
+            }).join("") + "</div>";
+        }).join("") +
+        '<p class="small mt" style="line-height:1.65">Rubric total so far: <strong class="gold num">' + total +
+        " / 100</strong> — " + esc(band.label) + ". " + esc(band.meaning) +
+        (selfDone < dims.length - 1 ? " Self-grade every dimension for a complete total." : "") +
+        " Study feedback only, never an official grade.</p>";
+    }
+  }
+  return html + "</div>";
+}
+function bfRenderEssayRubric() {
+  var data = bfRubricData();
+  if (!data) return bfMsgHtml("Essay Rubric", "Rubric chunk (bf-sub6.js) is not loaded in this shell yet.");
+  var dims = data.scoringRubric.dimensions || [], bands = data.scoringRubric.bands || [];
+  var totalItems = Object.keys(data.subjects).reduce(function (acc, s) {
+    return acc + (data.subjects[s].issueChecklist || []).length;
+  }, 0);
+  var html = backHead("Essay Rubric & Missing Issues") +
+    '<p class="small dim" style="margin-top:0;line-height:1.6">' + esc(data.meta.label) +
+    ". Score a draft inside any essay (Write → Essays): triggered issues are checked by keyword, " +
+    "missing issues are listed with the rule prompt and common miss, and the other dimensions are self-graded. " +
+    totalItems + " checklist issues across " + Object.keys(data.subjects).length + " subjects.</p>" +
+    '<h2 class="mt2">Scoring rubric (100 points)</h2><div class="stack">' +
+    dims.map(function (d) {
+      return '<div class="card" style="padding:.875rem"><p class="small" style="margin:0;line-height:1.65"><strong class="gold">' +
+        esc(d.name) + " — " + d.points + ' pts</strong><br>Full: ' + esc(d.descriptors.full) +
+        "<br>Partial: " + esc(d.descriptors.partial) + "<br>Minimal: " + esc(d.descriptors.minimal) + "</p></div>";
+    }).join("") + "</div>" +
+    '<h2 class="mt2">Bands</h2><div class="card">' +
+    bands.map(function (b) {
+      return '<div class="statrow"><span class="small"><strong class="gold num">' + b.min + '+</strong> ' +
+        esc(b.label) + '</span><span class="small dim" style="text-align:right">' + esc(b.meaning) + "</span></div>";
+    }).join("") + "</div>" +
+    '<h2 class="mt2">Issue checklists</h2>';
+  Object.keys(data.subjects).forEach(function (subject) {
+    var rows = data.subjects[subject].issueChecklist || [];
+    html += '<h3 style="margin:1rem 0 .375rem">' + esc(subject) + ' <span class="dim small">(' + rows.length + " issues)</span></h3>" +
+      '<div class="stack">' + rows.map(function (c) {
+        return '<div class="card" style="padding:.875rem"><p class="small" style="margin:0;line-height:1.65"><strong>' +
+          esc(c.issue) + '</strong> <span class="dim">(' + esc(c.weightTier || "core") + ")</span><br>" +
+          esc(c.rulePrompt || "") + '<br><span class="dim">Common miss: ' + esc(c.commonMiss || "") +
+          (c.nyNote ? "<br>" + esc(c.nyNote) : "") + "</span></p></div>";
+      }).join("") + "</div>";
+  });
+  return html;
+}
+
+/* ---- substance chunks (bf-sub1..6.js): window.BF.sub ---- */
 function bfSub() { return (window.BF && window.BF.sub) || {}; }
 function bfLectures() {
   var s = bfSub();
-  return (s.lecturesA || []).concat(s.lecturesB || []);
+  var lectures = (s.lecturesA || []).concat(s.lecturesB || []);
+  var deepPages = s.deepPages || null;
+  if (deepPages) lectures.forEach(function (lec) {
+    if (lec && lec.id && deepPages[lec.id] && !lec.deepPage) lec.deepPage = deepPages[lec.id];
+  });
+  return lectures;
+}
+function bfDeepPageHtml(lec) {
+  var d = lec && lec.deepPage;
+  if (!d) return "";
+  function list(title, items) {
+    return (items && items.length)
+      ? '<h3 style="margin:1rem 0 .375rem">' + esc(title) + '</h3><ul style="margin:0;padding-left:1.25rem;line-height:1.65">' +
+        items.map(function (t) { return '<li class="small">' + esc(t) + "</li>"; }).join("") + "</ul>"
+      : "";
+  }
+  return '<div class="card mb"><h2>Deep page</h2>' +
+    '<p style="line-height:1.7;margin:0">' + esc(d.deepExplanation || "") + "</p>" +
+    list("Elements", d.elements) + list("Exceptions", d.exceptions) + list("Traps", d.traps) +
+    (d.example ? '<h3 style="margin:1rem 0 .375rem">Example</h3><p class="small" style="line-height:1.65;margin:0">' + esc(d.example) + "</p>" : "") +
+    (d.nyNote ? '<h3 style="margin:1rem 0 .375rem">New York note</h3><p class="small" style="line-height:1.65;margin:0">' + esc(d.nyNote) + "</p>" : "") +
+    (d.writingMove ? '<h3 style="margin:1rem 0 .375rem">Writing move</h3><p class="small" style="line-height:1.65;margin:0">' + esc(d.writingMove) + "</p>" : "") +
+    (d.label ? '<p class="small dim" style="line-height:1.6;margin:.75rem 0 0">' + esc(d.label) + "</p>" : "") +
+    "</div>";
 }
 function bfPtAll() {
   var sub = (bfSub().performanceTasks || []).map(function (p) {
@@ -3701,11 +4936,14 @@ function bfRenderNyDist() {
   var rows = bfSub().nyDistinctions || [];
   if (!rows.length) return bfMsgHtml("New York Distinctions", "New York distinctions chunk (bf-sub3.js) is not loaded in this shell yet.");
   return backHead("New York Distinctions") +
-    '<p class="small dim" style="margin-top:0;line-height:1.6">' + rows.length + " flagged New York distinctions with traps. " + esc(bfSubNote()) + '</p><div class="stack">' +
+    '<p class="small dim" style="margin-top:0;line-height:1.6">' + rows.length + " flagged New York distinctions — New York rule side-by-side with the federal/general rule, trap and example. " + esc(bfSubNote()) + '</p><div class="stack">' +
     rows.map(function (r) {
-      return '<div class="card" style="padding:.875rem"><p class="kicker">' + esc(r.flag || "NY DISTINCTION") + " · " + esc(r.subject) +
-        '</p><p class="small" style="margin:.375rem 0 0;line-height:1.65">' + esc(r.distinction) +
-        '</p><p class="small" style="margin:.375rem 0 0;line-height:1.65"><strong class="gold">Trap:</strong> ' + esc(r.trap) + "</p></div>";
+      return '<div class="card" style="padding:.875rem"><p class="kicker">' + esc(r.flag || "NY DISTINCTION") + " · " + esc(r.subject) + "</p>" +
+        (r.title ? '<p class="small" style="margin:.375rem 0 0;line-height:1.65"><strong>' + esc(r.title) + "</strong></p>" : "") +
+        '<p class="small" style="margin:.375rem 0 0;line-height:1.65"><strong class="gold">New York:</strong> ' + esc(r.nyRule || r.distinction || "") + "</p>" +
+        (r.federalOrGeneral ? '<p class="small" style="margin:.375rem 0 0;line-height:1.65"><strong class="gold">Federal / general:</strong> ' + esc(r.federalOrGeneral) + "</p>" : "") +
+        '<p class="small" style="margin:.375rem 0 0;line-height:1.65"><strong class="gold">Trap:</strong> ' + esc(r.trap) + "</p>" +
+        (r.example ? '<p class="small" style="margin:.375rem 0 0;line-height:1.65"><strong class="gold">Example:</strong> ' + esc(r.example) + "</p>" : "") + "</div>";
     }).join("") + "</div>" +
     '<button type="button" class="goldbtn full mt" data-act="bfStart" data-kind="cplrCards">Drill CPLR cards</button>';
 }
@@ -3758,6 +4996,7 @@ function bfRenderLectures() {
       ((lec.simplified && lec.simplified.keyRulesAndTraps) || []).map(function (t) {
         return '<p class="small" style="line-height:1.65;margin:.5rem 0 0">' + esc(t) + "</p>";
       }).join("") + "</div>" +
+      bfDeepPageHtml(lec) +
       (Array.isArray(deep) && deep.length ?
         '<div class="card mb"><h2>Deep dive</h2>' +
         deep.map(function (sec) {
@@ -3801,6 +5040,620 @@ function bfEssayAnalysisHtml(e) {
     (a.method && a.method.length ? '<p class="small gold" style="font-weight:600;margin:.75rem 0 .375rem">Method</p>' +
       a.method.map(function (m) { return '<p class="small" style="line-height:1.6;margin:0 0 .25rem">' + esc(m) + "</p>"; }).join("") : "") +
     "</div>";
+}
+
+
+/* ============================================================
+   Highlighter -> My Highlight Cards + Notebook (Dec 17, 2026)
+   Select text anywhere in app content (mouse + touch): a floating
+   bar offers "Highlight -> Card" with a notebook choice (Outlines /
+   Black Letter Rules, auto-suggested by source screen, switchable
+   before saving). Saving creates ONE shared entry stored in both
+   P.x.hlCards (the "My Highlight Cards" deck inside Flashcards,
+   Know/Don't know + SRS via the existing c: keys + mistakes list)
+   and P.x.hlNotebook (Notebook tabs: Mistakes / Outlines / Black
+   Letter Rules), and adds the phrase to the existing
+   P.x.highlights[sourceKey] so it stays <mark>-ed on return.
+   Additive only: LS_KEY, bank counts, hubs and old progress are
+   untouched; export/import carries the arrays in P.x.
+   ============================================================ */
+var BF_HL = { text: "", source: null, section: "outlines", bar: null, sheet: null,
+  toast: null, els: {}, timer: null, suppressClickUntil: 0, sheetOpen: false };
+function bfHlNorm(t) { return String(t == null ? "" : t).toLowerCase().replace(/\s+/g, " ").trim(); }
+function bfHlSectionLabel(section) { return section === "blackletter" ? "Black Letter Rules" : "Outlines"; }
+function bfHlSanitizeEntry(e) {
+  if (!e || typeof e !== "object") return null;
+  var text = String(e.back || e.text || "").trim();
+  if (!text) return null;
+  var src = (e.source && typeof e.source === "object") ? e.source : {};
+  var source = {
+    kind: String(src.kind || "screen"), key: String(src.key || "screen:home"),
+    label: String(src.label || "BarForge"), subject: String(src.subject || e.subject || ""),
+    topic: String(src.topic || e.topic || ""), ref: src.ref == null ? "" : src.ref,
+    screen: String(src.screen || "")
+  };
+  return {
+    id: String(e.id || ("hl-" + Math.random().toString(36).slice(2, 10))),
+    front: String(e.front || (source.label + ": What does this say — what is the rule?")),
+    back: text, text: text,
+    section: e.section === "blackletter" ? "blackletter" : "outlines",
+    note: String(e.note || ""),
+    tags: Array.isArray(e.tags) ? e.tags.map(function (t) { return String(t); }).filter(Boolean)
+      : String(e.tags || "").split(",").map(function (t) { return t.trim(); }).filter(Boolean),
+    subject: String(e.subject || source.subject || ""), topic: String(e.topic || source.topic || ""),
+    source: source,
+    createdAt: e.createdAt || new Date().toISOString(),
+    updatedAt: e.updatedAt || e.createdAt || new Date().toISOString()
+  };
+}
+/* hlCards and hlNotebook hold the SAME entry objects (one highlight =
+   one card + one notebook entry); after a JSON reload/import they are
+   re-unified here by id, deduped by normalized text + source key. */
+function bfHlSyncArrays(x) {
+  /* Already unified (same array reference): entries were sanitized when
+     unified or on save, so bfX() stays cheap on every render. */
+  if (Array.isArray(x.hlCards) && x.hlCards === x.hlNotebook) return x.hlCards;
+  if (!Array.isArray(x.hlCards)) x.hlCards = [];
+  if (!Array.isArray(x.hlNotebook)) x.hlNotebook = [];
+  var byId = {}, order = [];
+  x.hlNotebook.concat(x.hlCards).forEach(function (raw) {
+    var e = bfHlSanitizeEntry(raw);
+    if (!e) return;
+    if (!byId[e.id]) { byId[e.id] = e; order.push(e.id); }
+  });
+  var seen = {}, entries = [];
+  order.forEach(function (id) {
+    var e = byId[id], k = bfHlNorm(e.back) + "|" + e.source.key;
+    if (seen[k]) return;
+    seen[k] = 1; entries.push(e);
+  });
+  x.hlCards = entries;
+  x.hlNotebook = entries;
+  return entries;
+}
+function bfHlEntries() { return bfX().hlNotebook || []; }
+function bfHlFind(id) {
+  var found = null;
+  bfHlEntries().forEach(function (e) { if (e.id === id) found = e; });
+  return found;
+}
+function bfHlSuggestSection(source) {
+  if (!source) return "outlines";
+  if (["blackletter", "nydist", "rules", "nyle", "mpre"].indexOf(source.kind) >= 0) return "blackletter";
+  if (source.kind === "card" && /CPLR/i.test(source.topic + " " + source.label)) return "blackletter";
+  return "outlines";
+}
+function bfHlSourceInfo() {
+  var screen = (S && S.screen) || "home";
+  function src(kind, key, label, subject, topic, ref) {
+    return { kind: kind, key: key, label: label, subject: subject || "", topic: topic || "",
+      ref: ref == null ? "" : ref, screen: screen };
+  }
+  if ((screen === "quiz" || screen === "speak" || screen === "test" || screen === "drill") &&
+      S.questions && S.questions[S.index]) {
+    var q = S.questions[S.index];
+    return src("question", "q:" + q.id, q.subject + " question", q.subject, bfTopicOf(q).topic, q.id);
+  }
+  if (screen === "browseDetail" && S.question) {
+    return src("question", "q:" + S.question.id, S.question.subject + " question",
+      S.question.subject, bfTopicOf(S.question).topic, S.question.id);
+  }
+  if (screen === "cardsRun" && S.cards && S.cards[S.index]) {
+    var c = S.cards[S.index];
+    return src("card", "c:" + c.id, c.subject + " flashcard · " + cardTitle(c), c.subject, c.topic, c.id);
+  }
+  if (screen === "essayDetail" && S.essay) {
+    return src("essay", "e:" + S.essay.id, S.essay.exam + " Essay " + S.essay.number + " · " + S.essay.subject,
+      S.essay.subject, "", S.essay.id);
+  }
+  if (screen === "podcastDetail" && S.episode) {
+    var pi = PODCASTS.indexOf(S.episode);
+    return src("podcast", "p:" + pi, S.episode.title + " (transcript)", S.episode.subject, S.episode.series, pi);
+  }
+  if (screen === "lectures" && S.lecIdx != null && bfLectures()[S.lecIdx]) {
+    var lec = bfLectures()[S.lecIdx];
+    return src("lecture", "lec:" + (lec.id || S.lecIdx), lec.title, lec.subject, lec.series, S.lecIdx);
+  }
+  if (screen === "outlines" && S.subject) {
+    return src("outline", "outline:" + S.subject, S.subject + " outline", S.subject, "", S.subject);
+  }
+  if (screen === "blackletter") {
+    var bs = S.subject && S.subject !== "All" ? S.subject : "";
+    return src("blackletter", "blackletter", "Black-Letter Rules" + (bs ? " · " + bs : ""), bs, "", bs);
+  }
+  if (screen === "nydist") return src("nydist", "nydist", "New York Distinctions", "", "", "");
+  if (screen === "rules") return src("rules", "rules", "Rule Library", "", S.term || "", S.term || "");
+  if (screen === "nyle") return src("nyle", "nyle", "NYLE / New York Distinctions", "", "", "");
+  if (screen === "mpre") return src("mpre", "mpre", "MPRE Module", "PR & NYLE", "", "");
+  if (screen === "caseDetail" && bfCases()[S.caseIdx]) {
+    var cs = bfCases()[S.caseIdx];
+    return src("case", "case:" + cs.id, cs.name, cs.subject, "", cs.id);
+  }
+  if (screen === "notebook") {
+    return src("notebook", "notebook:" + (S.nbTab || "mistakes"), "Notebook", "", "", S.nbTab || "mistakes");
+  }
+  var labels = { lectures: "Lectures", outlines: "Subject Outlines", cases: "Case Briefs",
+    glossary: "Glossary", traps: "Trap Library", essays: "Essays", podcasts: "Podcasts",
+    browse: "Browse Questions", cardsSetup: "Flashcards", searchAll: "Search Everything",
+    saved: "Bookmarks, Flags & Notes", patterns: "Wrong-Answer Patterns", home: "BarForge home" };
+  return src("screen", "screen:" + screen, labels[screen] || "BarForge", S.subject && S.subject !== "All" ? S.subject : "", "", screen);
+}
+function bfHlMarkKeys() {
+  var keys = [];
+  try { var info = bfHlSourceInfo(); if (info && info.key) keys.push(info.key); } catch (err) {}
+  var legacy = bfItemKey();
+  if (legacy && keys.indexOf(legacy) < 0) keys.push(legacy);
+  return keys;
+}
+function bfHlAddMark(entry) {
+  var x = bfX(), key = entry.source.key;
+  if (!x.highlights || typeof x.highlights !== "object") x.highlights = {};
+  x.highlights[key] = x.highlights[key] || [];
+  if (x.highlights[key].indexOf(entry.back) < 0) x.highlights[key].push(entry.back);
+}
+function bfHlRemoveMark(text, key, exceptId) {
+  var x = bfX();
+  var stillUsed = bfHlEntries().some(function (e) {
+    return e.id !== exceptId && e.source.key === key && e.back === text;
+  });
+  if (!stillUsed && x.highlights && Array.isArray(x.highlights[key])) {
+    x.highlights[key] = x.highlights[key].filter(function (h) { return h !== text; });
+    if (!x.highlights[key].length) delete x.highlights[key];
+  }
+}
+function bfHlSaveHighlight(opts) {
+  opts = opts || {};
+  var text = String(opts.text || opts.back || "").trim().slice(0, 2000);
+  if (text.length < 2) return { ok: false, error: "empty" };
+  var source = opts.source || bfHlSourceInfo();
+  var dup = null;
+  bfHlEntries().forEach(function (e) {
+    if (e.source.key === source.key && bfHlNorm(e.back) === bfHlNorm(text)) dup = e;
+  });
+  if (dup) return { ok: false, duplicate: true, entry: dup };
+  var now = new Date().toISOString();
+  var entry = bfHlSanitizeEntry({
+    id: "hl-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
+    front: String(opts.front || "").trim() ||
+      ((source.topic || source.label) + ": What does this say — what is the rule?"),
+    back: text, section: opts.section || bfHlSuggestSection(source),
+    note: opts.note || "", tags: opts.tags || [], source: source,
+    subject: source.subject || "", topic: source.topic || "",
+    createdAt: now, updatedAt: now
+  });
+  var x = bfX();
+  x.hlCards.push(entry);
+  if (x.hlNotebook !== x.hlCards) x.hlNotebook.push(entry);
+  bfHlAddMark(entry);
+  save();
+  return { ok: true, entry: entry };
+}
+function bfHlUpdate(id, fields) {
+  var e = bfHlFind(id);
+  if (!e) return null;
+  fields = fields || {};
+  var oldBack = e.back;
+  if (fields.front != null && String(fields.front).trim()) e.front = String(fields.front).trim();
+  if (fields.back != null && String(fields.back).trim()) { e.back = String(fields.back).trim(); e.text = e.back; }
+  if (fields.section === "outlines" || fields.section === "blackletter") e.section = fields.section;
+  if (fields.note != null) e.note = String(fields.note);
+  if (fields.tags != null) {
+    e.tags = Array.isArray(fields.tags) ? fields.tags.map(String).filter(Boolean)
+      : String(fields.tags).split(",").map(function (t) { return t.trim(); }).filter(Boolean);
+  }
+  e.updatedAt = new Date().toISOString();
+  if (oldBack !== e.back) { bfHlRemoveMark(oldBack, e.source.key, e.id); bfHlAddMark(e); }
+  save();
+  return e;
+}
+function bfHlDelete(id) {
+  var e = bfHlFind(id);
+  if (!e) return false;
+  var x = bfX();
+  x.hlCards = x.hlCards.filter(function (c) { return c.id !== id; });
+  x.hlNotebook = x.hlCards;
+  bfHlRemoveMark(e.back, e.source.key, id);
+  delete x.srs["c:" + id];
+  P.mc = P.mc.filter(function (cid) { return cid !== id; });
+  save();
+  return true;
+}
+function bfHlCardObj(e) {
+  return { id: e.id, subject: e.subject || "My Highlight Cards",
+    topic: e.topic || bfHlSectionLabel(e.section), front: e.front, back: e.back,
+    source: "🖍 Highlighted from " + e.source.label + " · " + bfHlSectionLabel(e.section) + " notebook" };
+}
+function bfHlDeckCards() { return bfHlEntries().map(bfHlCardObj); }
+function bfHlOpenSource(e) {
+  if (!e) return;
+  var s = e.source, x = bfX();
+  if (s.kind === "question" && QBYID[s.ref]) {
+    go({ screen: "browseDetail", question: QBYID[s.ref], returnSubject: "All", returnTerm: "" });
+  } else if (s.kind === "card" && CBYID[s.ref]) {
+    go({ screen: "cardsRun", title: CBYID[s.ref].subject, cards: [CBYID[s.ref]], index: 0, flipped: false, knownCount: 0, mistakesMode: false });
+  } else if (s.kind === "card" && bfHlFind(s.ref)) {
+    go({ screen: "cardsRun", title: "My Highlight Cards", cards: bfHlDeckCards(), index: 0, flipped: false, knownCount: 0, mistakesMode: false });
+  } else if (s.kind === "essay") {
+    var es = ESSAYS.filter(function (y) { return y.id === s.ref; })[0];
+    if (es) go({ screen: "essayDetail", essay: es, draft: x.essayDrafts[es.id] || "", openAnswer: null, returnFilter: "All" });
+    else go({ screen: "essays", filter: "All" });
+  } else if (s.kind === "podcast" && PODCASTS[Number(s.ref)]) {
+    go({ screen: "podcastDetail", episode: PODCASTS[Number(s.ref)] });
+  } else if (s.kind === "lecture") {
+    go({ screen: "lectures", lecIdx: Number(s.ref) });
+  } else if (s.kind === "outline") {
+    go({ screen: "outlines", subject: s.ref });
+  } else if (s.kind === "blackletter") {
+    go({ screen: "blackletter", term: "", subject: s.ref || "All" });
+  } else if (s.kind === "nydist") go({ screen: "nydist" });
+  else if (s.kind === "rules") go({ screen: "rules", term: s.ref || "" });
+  else if (s.kind === "nyle" || s.kind === "mpre") go({ screen: s.kind });
+  else if (s.kind === "case") {
+    var idx = -1;
+    bfCases().forEach(function (c, i) { if (c.id === s.ref) idx = i; });
+    go(idx >= 0 ? { screen: "caseDetail", caseIdx: idx } : { screen: "cases" });
+  } else if (s.kind === "notebook") {
+    go({ screen: "notebook", term: "", subject: "All", nbMsg: "", nbTab: s.ref || "mistakes" });
+  } else if (s.screen && s.screen !== "home") {
+    go({ screen: s.screen, term: "", subject: "All" });
+  } else goHome();
+}
+/* ---- Notebook tabs + highlight entries ---- */
+function bfHlTabsHtml(active) {
+  var counts = { mistakes: P.notebook.length, outlines: 0, blackletter: 0 };
+  bfHlEntries().forEach(function (e) { counts[e.section] += 1; });
+  return '<div class="bf-hl-tabs" role="tablist" aria-label="Notebook sections">' +
+    [["mistakes", "Mistakes"], ["outlines", "Outlines"], ["blackletter", "Black Letter Rules"]].map(function (t) {
+      return '<button type="button" class="chip' + (active === t[0] ? " active" : "") +
+        '" data-act="bfHlTab" data-tab="' + t[0] + '" aria-pressed="' + (active === t[0]) + '">' +
+        t[1] + " · " + counts[t[0]] + "</button>";
+    }).join("") + "</div>";
+}
+function bfHlEntryHtml(e) {
+  var date = "";
+  try { date = localDateStr(new Date(e.createdAt)); } catch (err) { date = String(e.createdAt || "").slice(0, 10); }
+  var meta = [e.subject, e.topic].concat(e.tags || []).filter(Boolean);
+  var html = '<div class="expl mt nbcard bf-hl-entry" id="hl-entry-' + esc(e.id) + '">' +
+    "<h3>🖍 " + esc(bfHlSectionLabel(e.section)) + (e.subject ? " · " + esc(e.subject) : "") + "</h3>" +
+    '<p class="small" style="line-height:1.65;margin:.25rem 0"><strong class="gold">Card front:</strong> ' + esc(e.front) + "</p>" +
+    '<p class="small" style="line-height:1.7;margin:.25rem 0"><mark>' + esc(e.back) + "</mark></p>" +
+    (e.note ? '<p class="small" style="line-height:1.65;margin:.25rem 0"><strong class="gold">Note:</strong> ' + esc(e.note) + "</p>" : "") +
+    '<p class="small dim" style="line-height:1.6;margin:.375rem 0">From ' + esc(e.source.label) +
+    (date ? " · " + esc(date) : "") + (meta.length ? " · " + esc(meta.join(" · ")) : "") + "</p>";
+  if (S.hlEditId === e.id) {
+    html += '<label class="lbl small" for="hl-edit-front">Card front (prompt)</label>' +
+      '<textarea id="hl-edit-front" class="field" rows="2" data-bind="bfHlEditFront">' + esc(S.hlEditFront || "") + "</textarea>" +
+      '<label class="lbl small mt" for="hl-edit-back">Highlighted text (card back)</label>' +
+      '<textarea id="hl-edit-back" class="field" rows="3" data-bind="bfHlEditBack">' + esc(S.hlEditBack || "") + "</textarea>" +
+      '<p class="small dim" style="margin:.75rem 0 .375rem">Notebook section</p><div class="bf-hl-tabs">' +
+      [["outlines", "Outlines"], ["blackletter", "Black Letter Rules"]].map(function (t) {
+        return '<button type="button" class="chip' + (S.hlEditSection === t[0] ? " active" : "") +
+          '" data-act="bfHlEditSection" data-v="' + t[0] + '" aria-pressed="' + (S.hlEditSection === t[0]) + '">' + t[1] + "</button>";
+      }).join("") + "</div>" +
+      '<label class="lbl small" for="hl-edit-tags">Tags (comma-separated)</label>' +
+      '<input id="hl-edit-tags" class="field" data-bind="bfHlEditTags" value="' + esc(S.hlEditTags || "") + '" />' +
+      '<label class="lbl small mt" for="hl-edit-note">Note</label>' +
+      '<input id="hl-edit-note" class="field" data-bind="bfHlEditNote" value="' + esc(S.hlEditNote || "") + '" />' +
+      '<div class="grid2 mt"><button type="button" class="goldbtn" data-act="bfHlEditSave" data-id="' + esc(e.id) + '">Save changes</button>' +
+      '<button type="button" class="ghostbtn" data-act="bfHlEditCancel">Cancel</button></div>';
+  } else if (S.hlConfirmDeleteId === e.id) {
+    html += '<p class="small" style="color:#fca5a5;line-height:1.6">Delete this highlight card, its notebook entry and its mark in the source text?</p>' +
+      '<div class="grid2"><button type="button" class="knowbtn no" data-act="bfHlDeleteConfirm" data-id="' + esc(e.id) + '">Yes, delete</button>' +
+      '<button type="button" class="ghostbtn" data-act="bfHlDeleteCancel">Keep it</button></div>';
+  } else {
+    html += '<div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem">' +
+      '<button type="button" class="ghostbtn" data-act="bfHlListen" data-id="' + esc(e.id) + '">🔊 Listen</button>' +
+      '<button type="button" class="ghostbtn" data-act="bfHlSource" data-id="' + esc(e.id) + '">Open source</button>' +
+      '<button type="button" class="ghostbtn" data-act="bfHlStudy" data-id="' + esc(e.id) + '">Study card</button>' +
+      '<button type="button" class="ghostbtn" data-act="bfHlEdit" data-id="' + esc(e.id) + '">Edit</button>' +
+      '<button type="button" class="ghostbtn" data-act="bfHlDelete" data-id="' + esc(e.id) + '">Delete</button></div>';
+  }
+  return html + "</div>";
+}
+function bfHlRenderSection(section) {
+  var term = (S.term || "").trim().toLowerCase();
+  var all = bfHlEntries().filter(function (e) { return e.section === section; });
+  var shown = all.filter(function (e) {
+    if (!term) return true;
+    return (e.front + " " + e.back + " " + e.note + " " + (e.tags || []).join(" ") + " " +
+      e.subject + " " + e.topic + " " + e.source.label).toLowerCase().indexOf(term) >= 0;
+  }).slice().reverse();
+  var html = '<p class="small dim" style="margin-top:0;line-height:1.6">' + all.length +
+    " highlight" + (all.length === 1 ? "" : "s") + " saved to " + bfHlSectionLabel(section) +
+    ". Each one is also a card in <strong>My Highlight Cards</strong> (Flashcards).</p>" +
+    '<label class="lbl small" for="nb-search">Search your notebook</label>' +
+    '<input id="nb-search" class="field" placeholder="Search highlights, tags, subjects…" data-bind="nbTerm" value="' + esc(S.term || "") + '" />';
+  if (!all.length) {
+    html += '<div class="card center mt"><p style="font-size:1.125rem;font-weight:600;margin:0">No ' +
+      bfHlSectionLabel(section) + ' highlights yet</p>' +
+      '<p class="dim" style="line-height:1.65">Select any text in a lecture, outline, black-letter rule, case brief, essay, question, explanation, podcast transcript or flashcard — then tap <strong>🖍 Highlight → Card</strong>. It becomes a flashcard and lands here in your notebook, and the text stays marked where you found it.</p>' +
+      '<button type="button" class="goldbtn full" data-act="bfScreen" data-screen="lectures">Open Lectures</button>' +
+      '<button type="button" class="ghostbtn full mt" data-act="bfScreen" data-screen="blackletter">Open Black-Letter Rules</button></div>';
+  } else if (!shown.length) {
+    html += '<div class="card mt center"><p class="dim" style="margin:0">No highlights match that search.</p></div>';
+  } else {
+    shown.forEach(function (e) { html += bfHlEntryHtml(e); });
+  }
+  return html;
+}
+function bfHlClick(act, el) {
+  var id = el.getAttribute("data-id");
+  switch (act) {
+    case "bfHlTab":
+      S.nbTab = el.getAttribute("data-tab"); S.hlEditId = null; S.hlConfirmDeleteId = null; render(); return true;
+    case "bfHlDeck": {
+      var deck = bfHlDeckCards();
+      if (!deck.length) {
+        go({ screen: "notebook", term: "", subject: "All", nbMsg: "", nbTab: "outlines" });
+      } else {
+        go({ screen: "cardsRun", title: "My Highlight Cards", cards: shuffle(deck), index: 0, flipped: false, knownCount: 0, mistakesMode: false });
+      }
+      return true;
+    }
+    case "bfHlListen": {
+      var e1 = bfHlFind(id);
+      if (readingAloud) { stopSpeaking(); render(); }
+      else if (e1 && !readAloudText(e1.front + " " + e1.back + (e1.note ? " Note. " + e1.note : ""))) {
+        bfHlToast("Read-aloud is not supported in this browser.");
+      }
+      return true;
+    }
+    case "bfHlSource": bfHlOpenSource(bfHlFind(id)); return true;
+    case "bfHlStudy": {
+      var e2 = bfHlFind(id);
+      if (e2) go({ screen: "cardsRun", title: "My Highlight Cards", cards: [bfHlCardObj(e2)], index: 0, flipped: false, knownCount: 0, mistakesMode: false });
+      return true;
+    }
+    case "bfHlEdit": {
+      var e3 = bfHlFind(id);
+      if (e3) {
+        S.hlEditId = id; S.hlConfirmDeleteId = null;
+        S.hlEditFront = e3.front; S.hlEditBack = e3.back; S.hlEditSection = e3.section;
+        S.hlEditTags = (e3.tags || []).join(", "); S.hlEditNote = e3.note || "";
+        render();
+      }
+      return true;
+    }
+    case "bfHlEditSection": S.hlEditSection = el.getAttribute("data-v"); render(); return true;
+    case "bfHlEditCancel": S.hlEditId = null; render(); return true;
+    case "bfHlEditSave": {
+      var updated = bfHlUpdate(id, { front: S.hlEditFront, back: S.hlEditBack,
+        section: S.hlEditSection, tags: S.hlEditTags, note: S.hlEditNote });
+      S.hlEditId = null;
+      if (updated) S.nbTab = updated.section;
+      render();
+      bfHlToast("Highlight updated.");
+      return true;
+    }
+    case "bfHlDelete": S.hlConfirmDeleteId = id; S.hlEditId = null; render(); return true;
+    case "bfHlDeleteCancel": S.hlConfirmDeleteId = null; render(); return true;
+    case "bfHlDeleteConfirm":
+      bfHlDelete(id); S.hlConfirmDeleteId = null; render();
+      bfHlToast("Highlight deleted — card, notebook entry and mark removed.");
+      return true;
+    case "bfSearchOpen": {
+      var e4 = bfHlFind(id);
+      if (e4) go({ screen: "notebook", term: "", subject: "All", nbMsg: "", nbTab: e4.section });
+      return true;
+    }
+    default: return false;
+  }
+}
+function bfHlInput(bind, el) {
+  switch (bind) {
+    case "bfHlEditFront": S.hlEditFront = el.value; return true;
+    case "bfHlEditBack": S.hlEditBack = el.value; return true;
+    case "bfHlEditTags": S.hlEditTags = el.value; return true;
+    case "bfHlEditNote": S.hlEditNote = el.value; return true;
+    default: return false;
+  }
+}
+/* ---- floating selection bar + save sheet + toast (outside #app) ---- */
+function bfHlEl(tag, cls, text) {
+  var n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function bfHlToast(msg) {
+  if (!BF_HL.toast || !document.body) return;
+  BF_HL.toast.textContent = msg;
+  BF_HL.toast.style.display = "block";
+  window.clearTimeout(BF_HL.toastTimer);
+  BF_HL.toastTimer = window.setTimeout(function () { BF_HL.toast.style.display = "none"; }, 3600);
+}
+function bfHlHideBar() { if (BF_HL.bar) BF_HL.bar.style.display = "none"; }
+function bfHlHideAll() {
+  bfHlHideBar();
+  if (BF_HL.sheet) BF_HL.sheet.style.display = "none";
+  BF_HL.sheetOpen = false;
+}
+function bfHlSyncBar() {
+  if (!BF_HL.els.barOutlines) return;
+  BF_HL.els.barOutlines.className = "bf-hl-chip" + (BF_HL.section === "outlines" ? " on" : "");
+  BF_HL.els.barBlack.className = "bf-hl-chip" + (BF_HL.section === "blackletter" ? " on" : "");
+  BF_HL.els.barOutlines.setAttribute("aria-pressed", String(BF_HL.section === "outlines"));
+  BF_HL.els.barBlack.setAttribute("aria-pressed", String(BF_HL.section === "blackletter"));
+}
+function bfHlSyncSheet() {
+  if (!BF_HL.els.sheetOutlines) return;
+  BF_HL.els.sheetOutlines.className = "bf-hl-chip" + (BF_HL.section === "outlines" ? " on" : "");
+  BF_HL.els.sheetBlack.className = "bf-hl-chip" + (BF_HL.section === "blackletter" ? " on" : "");
+  BF_HL.els.sheetOutlines.setAttribute("aria-pressed", String(BF_HL.section === "outlines"));
+  BF_HL.els.sheetBlack.setAttribute("aria-pressed", String(BF_HL.section === "blackletter"));
+}
+function bfHlShowBar(rect) {
+  if (!BF_HL.bar) return;
+  bfHlSyncBar();
+  BF_HL.bar.style.display = "flex";
+  var w = BF_HL.bar.offsetWidth || 320, h = BF_HL.bar.offsetHeight || 52;
+  var vw = window.innerWidth || 360, vh = window.innerHeight || 640;
+  var left = Math.max(8, Math.min(rect.left + rect.width / 2 - w / 2, vw - w - 8));
+  var top = rect.bottom + 10;
+  if (top + h > vh - 8) top = Math.max(8, rect.top - h - 10);
+  BF_HL.bar.style.left = left + "px";
+  BF_HL.bar.style.top = top + "px";
+}
+function bfHlOpenSheet() {
+  if (!BF_HL.sheet || !BF_HL.text) return;
+  bfHlHideBar();
+  var source = BF_HL.source || bfHlSourceInfo();
+  BF_HL.els.sheetTitle.textContent = "🖍 Highlight → Card";
+  BF_HL.els.sheetSource.textContent = "From " + source.label +
+    (source.subject ? " · " + source.subject : "");
+  BF_HL.els.sheetMark.textContent = BF_HL.text;
+  BF_HL.els.front.value = (source.topic || source.label) + ": What does this say — what is the rule?";
+  BF_HL.els.tags.value = "";
+  BF_HL.els.note.value = "";
+  bfHlSyncSheet();
+  BF_HL.sheet.style.display = "flex";
+  BF_HL.sheetOpen = true;
+}
+function bfHlCloseSheet(clearSelection) {
+  if (BF_HL.sheet) BF_HL.sheet.style.display = "none";
+  BF_HL.sheetOpen = false;
+  if (clearSelection && window.getSelection) {
+    try { window.getSelection().removeAllRanges(); } catch (err) {}
+  }
+}
+function bfHlCapture() {
+  if (BF_HL.sheetOpen || !window.getSelection) return;
+  var sel = window.getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) { bfHlHideBar(); return; }
+  var text = String(sel.toString() || "").trim();
+  if (text.length < 2) { bfHlHideBar(); return; }
+  var range = sel.getRangeAt(0);
+  var node = range.commonAncestorContainer;
+  var el = node && node.nodeType === 1 ? node : node && node.parentNode;
+  if (!el || (app && app.contains && !app.contains(el))) { bfHlHideBar(); return; }
+  if (el.closest && el.closest("input,textarea,select,.bf-hl-ui")) { bfHlHideBar(); return; }
+  BF_HL.text = text.slice(0, 2000);
+  BF_HL.source = bfHlSourceInfo();
+  BF_HL.section = bfHlSuggestSection(BF_HL.source);
+  var rect = range.getBoundingClientRect ? range.getBoundingClientRect()
+    : { left: 16, top: 80, bottom: 110, width: 200, height: 30 };
+  bfHlShowBar(rect);
+}
+function bfHlInit() {
+  if (!document.body || !document.createElement || BF_HL.bar) return;
+  var bar = bfHlEl("div", "bf-hl-ui bf-hl-bar");
+  bar.setAttribute("role", "toolbar");
+  bar.setAttribute("aria-label", "Highlight selection");
+  var saveBtn = bfHlEl("button", "bf-hl-main", "🖍 Highlight → Card");
+  saveBtn.type = "button";
+  saveBtn.onclick = function () { bfHlOpenSheet(); };
+  var outBtn = bfHlEl("button", "bf-hl-chip", "Outlines");
+  outBtn.type = "button";
+  outBtn.onclick = function () { BF_HL.section = "outlines"; bfHlSyncBar(); };
+  var blackBtn = bfHlEl("button", "bf-hl-chip", "Black Letter Rules");
+  blackBtn.type = "button";
+  blackBtn.onclick = function () { BF_HL.section = "blackletter"; bfHlSyncBar(); };
+  var cancelBtn = bfHlEl("button", "bf-hl-chip", "Cancel");
+  cancelBtn.type = "button";
+  cancelBtn.onclick = function () {
+    bfHlHideBar();
+    if (window.getSelection) { try { window.getSelection().removeAllRanges(); } catch (err) {} }
+  };
+  bar.appendChild(saveBtn); bar.appendChild(outBtn); bar.appendChild(blackBtn); bar.appendChild(cancelBtn);
+  bar.style.display = "none";
+  document.body.appendChild(bar);
+  BF_HL.bar = bar;
+  BF_HL.els.barOutlines = outBtn; BF_HL.els.barBlack = blackBtn; BF_HL.els.barSave = saveBtn;
+
+  var sheet = bfHlEl("div", "bf-hl-ui bf-hl-sheetwrap");
+  var card = bfHlEl("div", "bf-hl-sheet");
+  var title = bfHlEl("h2", "bf-hl-sheettitle", "🖍 Highlight → Card");
+  var sourceLine = bfHlEl("p", "bf-hl-sheetsource", "");
+  var markP = bfHlEl("p", "bf-hl-sheetmark");
+  var mark = bfHlEl("mark", "", "");
+  markP.appendChild(mark);
+  var frontLbl = bfHlEl("label", "lbl small", "Card front (prompt — edit it)");
+  var front = bfHlEl("textarea", "field");
+  front.rows = 2; front.id = "bf-hl-front";
+  frontLbl.htmlFor = "bf-hl-front";
+  var sectionLbl = bfHlEl("p", "bf-hl-sheetsource", "Notebook section");
+  var sectionRow = bfHlEl("div", "bf-hl-tabs");
+  var sOut = bfHlEl("button", "bf-hl-chip", "Outlines"); sOut.type = "button";
+  sOut.onclick = function () { BF_HL.section = "outlines"; bfHlSyncSheet(); };
+  var sBlack = bfHlEl("button", "bf-hl-chip", "Black Letter Rules"); sBlack.type = "button";
+  sBlack.onclick = function () { BF_HL.section = "blackletter"; bfHlSyncSheet(); };
+  sectionRow.appendChild(sOut); sectionRow.appendChild(sBlack);
+  var tagsLbl = bfHlEl("label", "lbl small", "Tags (optional, comma-separated)");
+  var tags = bfHlEl("input", "field"); tags.id = "bf-hl-tags";
+  tags.placeholder = "e.g. hearsay, NY trap";
+  tagsLbl.htmlFor = "bf-hl-tags";
+  var noteLbl = bfHlEl("label", "lbl small", "Note (optional)");
+  var note = bfHlEl("input", "field"); note.id = "bf-hl-note";
+  note.placeholder = "Why this matters…";
+  noteLbl.htmlFor = "bf-hl-note";
+  var btnRow = bfHlEl("div", "grid2 mt");
+  var doSave = bfHlEl("button", "goldbtn", "Save highlight card"); doSave.type = "button";
+  doSave.onclick = function () {
+    var result = bfHlSaveHighlight({
+      text: BF_HL.text, front: front.value, section: BF_HL.section,
+      tags: tags.value, note: note.value, source: BF_HL.source
+    });
+    bfHlCloseSheet(true);
+    if (result.duplicate) bfHlToast("Already saved — this highlight is already in My Highlight Cards.");
+    else if (result.ok) {
+      bfHlToast("Saved to My Highlight Cards + Notebook (" + bfHlSectionLabel(result.entry.section) + ").");
+      render();
+    } else bfHlToast("Select a little more text, then try again.");
+  };
+  var doCancel = bfHlEl("button", "ghostbtn", "Cancel"); doCancel.type = "button";
+  doCancel.onclick = function () { bfHlCloseSheet(true); };
+  btnRow.appendChild(doSave); btnRow.appendChild(doCancel);
+  [title, sourceLine, markP, frontLbl, front, sectionLbl, sectionRow,
+   tagsLbl, tags, noteLbl, note, btnRow].forEach(function (n) { card.appendChild(n); });
+  sheet.appendChild(card);
+  sheet.style.display = "none";
+  sheet.onclick = function (ev) { if (ev.target === sheet) bfHlCloseSheet(true); };
+  document.body.appendChild(sheet);
+  BF_HL.sheet = sheet;
+  BF_HL.els.sheetTitle = title; BF_HL.els.sheetSource = sourceLine; BF_HL.els.sheetMark = mark;
+  BF_HL.els.front = front; BF_HL.els.tags = tags; BF_HL.els.note = note;
+  BF_HL.els.sheetOutlines = sOut; BF_HL.els.sheetBlack = sBlack;
+  BF_HL.els.sheetSave = doSave; BF_HL.els.sheetCancel = doCancel;
+
+  var toast = bfHlEl("div", "bf-hl-ui bf-hl-toast");
+  toast.setAttribute("role", "status");
+  toast.style.display = "none";
+  document.body.appendChild(toast);
+  BF_HL.toast = toast;
+
+  function schedule(ms) {
+    window.clearTimeout(BF_HL.timer);
+    BF_HL.timer = window.setTimeout(bfHlCapture, ms);
+  }
+  function armSuppress(ev) {
+    var t = ev && ev.target;
+    if (t && t.closest && t.closest(".bf-hl-ui")) return;
+    if (window.getSelection && String(window.getSelection().toString() || "").trim().length >= 2) {
+      BF_HL.suppressClickUntil = Date.now() + 450;
+    }
+  }
+  if (document.addEventListener) {
+    document.addEventListener("selectionchange", function () { schedule(280); });
+    document.addEventListener("mouseup", function (ev) { armSuppress(ev); schedule(60); });
+    document.addEventListener("touchend", function (ev) { armSuppress(ev); schedule(120); }, { passive: true });
+    document.addEventListener("keyup", function () { schedule(120); });
+    /* A selection drag ending on a button-card/flashcard must not also
+       fire that card's click (flip / navigate) underneath the bar. */
+    document.addEventListener("click", function (ev) {
+      if (Date.now() > BF_HL.suppressClickUntil) return;
+      var t = ev.target;
+      if (t && t.closest && t.closest(".bf-hl-ui")) return;
+      if (app && t && app.contains && app.contains(t)) {
+        ev.preventDefault();
+        if (ev.stopPropagation) ev.stopPropagation();
+        BF_HL.suppressClickUntil = 0;
+      }
+    }, true);
+  }
+  if (window.addEventListener) {
+    window.addEventListener("scroll", function () { if (!BF_HL.sheetOpen) bfHlHideBar(); }, { passive: true });
+    window.addEventListener("resize", function () { if (!BF_HL.sheetOpen) bfHlHideBar(); });
+  }
 }
 
 bfInit();
