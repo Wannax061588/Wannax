@@ -921,7 +921,16 @@ function testPool() { return bfPoolNY(QUESTIONS.filter(function (q) { return q.t
 var FIXED_SIZE = 50;
 function fixedPool(subject) {
   var pool = testPool().filter(function (q) { return subject === "Mixed" || q.subject === subject; });
-  return pool.slice().sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+  pool = pool.slice().sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+  if (subject !== "Mixed") return pool;
+  // Mixed bank encompasses all nine subjects separately: round-robin by subject
+  // so every fixed Mixed test contains every subject, each question labeled.
+  var bySubject = {}, order = [];
+  pool.forEach(function (q) { if (!bySubject[q.subject]) { bySubject[q.subject] = []; order.push(q.subject); } bySubject[q.subject].push(q); });
+  order.sort();
+  var out = [], added = true;
+  while (added) { added = false; order.forEach(function (s) { if (bySubject[s].length) { out.push(bySubject[s].shift()); added = true; } }); }
+  return out;
 }
 function fixedTestsFor(subject) {
   var pool = fixedPool(subject), out = [];
@@ -957,7 +966,7 @@ function startFixedTest(subject, n, resume) {
 function renderFixedTests(subject) {
   var tests = fixedTestsFor(subject);
   var done = tests.filter(function (_, i) { return P.fixed[fixedKey(subject, i + 1)]; }).length;
-  var html = '<h2>' + (subject === "Mixed" ? "Mixed full practice tests — all subjects mixed, exam conditions" : "Fixed subject tests — " + esc(subject)) + '</h2><p class="small dim mb">' + tests.length + ' numbered tests of 50 questions in fixed order · ' + done + ' of ' + tests.length + ' completed. Same questions every time, so scores are comparable.</p><div class="stack">';
+  var html = '<h2>' + (subject === "Mixed" ? "Mixed full practice tests — all nine subjects encompassed, each question labeled by subject, exam conditions" : "Fixed subject tests — " + esc(subject)) + '</h2><p class="small dim mb">' + tests.length + ' numbered tests of 50 questions in fixed order · ' + done + ' of ' + tests.length + ' completed. Same questions every time, so scores are comparable.</p><div class="stack">';
   tests.forEach(function (tqs, i) {
     var n = i + 1, key = fixedKey(subject, n), rec = P.fixed[key], res = P.fixedResume[key];
     var status = rec ? ("Completed · " + rec.correct + "/" + rec.total + " · " + Math.round(rec.correct / Math.max(1, rec.total) * 100) + "%" + (rec.best != null && rec.best !== rec.correct ? " · best " + rec.best + "/" + rec.total : "") + " · " + rec.date) : (res ? "In progress — resume where you left off" : "Not started");
