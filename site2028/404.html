@@ -1,0 +1,2320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+  <base href="/" />
+  <title>BarForge — Build Knowledge. Pass the Bar.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/features12.css">
+  <link rel="stylesheet" href="assets/css/features13.css">
+  <link rel="stylesheet" href="assets/css/features14.css">
+  <link rel="stylesheet" href="assets/css/features15.css">
+  <link rel="stylesheet" href="assets/css/features16.css">
+  <link rel="stylesheet" href="assets/css/features17.css">
+  <link rel="stylesheet" href="assets/css/features18.css">
+  <link rel="stylesheet" href="assets/css/features19.css">
+  <link rel="stylesheet" href="assets/css/features20.css">
+  <link rel="stylesheet" href="assets/css/features21.css">
+  <link rel="stylesheet" href="assets/css/features22.css">
+  <link rel="stylesheet" href="assets/css/features23.css">
+  <link rel="stylesheet" href="assets/css/features24.css">
+  <link rel="stylesheet" href="assets/css/features25.css">
+  <link rel="stylesheet" href="assets/css/features26.css">
+  <link rel="stylesheet" href="assets/css/features27.css">
+  <link rel="stylesheet" href="assets/css/features28.css">
+  <link rel="stylesheet" href="assets/css/features29.css">
+  <link rel="stylesheet" href="assets/css/features31.css">
+  <link rel="stylesheet" href="assets/css/lerno-theme.css">
+  <script src="assets/js/standalone.js"></script>
+  <script src="assets/js/score-scale.js"></script>
+  <script>
+    // Apply the saved theme before first paint so there is no flash of the wrong theme.
+    try {
+      var savedTheme = localStorage.getItem("barforge-theme");
+      if (savedTheme === "dark" || savedTheme === "light") {
+        document.documentElement.setAttribute("data-theme", savedTheme);
+      }
+    } catch (e) {}
+  </script>
+</head>
+<body>
+
+  <!-- ==================== TOP HEADER (brand + exam countdown, always visible) ==================== -->
+  <header class="top-header">
+    <button class="top-brand" onclick="bfIaHome()" aria-label="BarForge — go to Home">
+      <span class="brand-title">BARFORGE</span>
+      <span class="brand-subtitle">BUILD KNOWLEDGE. PASS THE BAR.</span>
+    </button>
+    <div class="top-header-right">
+      <span class="top-countdown" id="top-countdown">NextGen UBE · New York — July 25–26, 2028</span>
+      <button class="btn btn-sm" onclick="bfGo7('examday7')">Exam Day HQ</button>
+    </div>
+  </header>
+  <nav id="bf-ia-crumb" class="bf-ia-crumb" aria-label="Breadcrumb"></nav>
+
+  <!-- ==================== MORE PANEL (all sections; opened from the bottom bar) ==================== -->
+  <aside class="sidebar-left more-panel" id="more-panel" aria-label="All sections">
+    <div class="more-panel-head">
+      <span class="serif-h3">All sections</span>
+      <button class="btn btn-sm" onclick="bfToggleMore(false)">Close</button>
+    </div>
+    <div class="brand-box" onclick="switchDeskView('dashboard')">
+      <div class="brand-title">BARFORGE</div>
+      <div class="brand-subtitle">BUILD KNOWLEDGE. PASS THE BAR.</div>
+    </div>
+
+    <!-- DARK MODE TOGGLE (choice is remembered in this browser) -->
+    <button class="btn theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" aria-pressed="false">
+      <span id="theme-toggle-label">Dark Mode</span>
+    </button>
+
+    <!-- FIND A FEATURE (the 5-improvements regroup: one search box for every feature in this panel) -->
+    <div class="bf25-navsearch">
+      <input id="bf25-nav-search" type="text" autocomplete="off" spellcheck="false"
+        placeholder="Find any feature — try “flashcards”, “MPRE”, “planner”…"
+        oninput="bf25NavFilter(this.value)" />
+      <button class="btn btn-sm" onclick="bfGo25('index25')">Find Anything — the A–Z index of every feature</button>
+    </div>
+
+    <button class="nav-btn" id="desk13-essays-home" onclick="bfOpenPublishedEssay()">
+      <span>Essay library — 117 NY essays, July 2016–February 2026</span>
+      <span class="pill-badge burgundy">Question + two sample answers</span>
+    </button>
+
+    <!-- ══════════ TASK: STUDY ══════════ -->
+    <div class="bf25-task" data-task="Study">
+      <div class="bf25-task-head"><span class="t">Study</span><span class="d">Lectures · Resources · Briefs · Memory hooks · Notes · Highlights</span></div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>TRANSCRIPT &amp; EXPORT STUDIO</span>
+                <span class="pill-badge burgundy">250 New</span>
+              </div>
+        <button class="nav-btn" id="desk10-lec10" onclick="bfGo10('lec10')">
+                <span>Lecture Transcript Studio — Downloads, Search, Quiz</span>
+                <span class="pill-badge">1–25</span>
+              </button>
+        <button class="nav-btn" id="desk10-brief10" onclick="bfGo10('brief10')">
+                <span>Brief Export Studio — Playlists, Timelines, Summaries</span>
+                <span class="pill-badge">51–75</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>MPRE · NYLE · SKILLS</span>
+                <span class="pill-badge burgundy">200 New</span>
+              </div>
+        <button class="nav-btn" id="desk12-lecture12" onclick="bfGo12('lecture12')">
+                <span>Lecture Lab — Waveform, Markers, Watch Together</span>
+                <span class="pill-badge">176–190</span>
+              </button>
+        <button class="nav-btn" id="desk12-briefs12" onclick="bfGo12('briefs12')">
+                <span>Briefs &amp; Cases — Trainers, Timelines, NY Statutes</span>
+                <span class="pill-badge gold">191–200</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>ARCHIVE · SCIENCE · PRACTICE</span>
+                <span class="pill-badge burgundy">160 New</span>
+              </div>
+        <button class="nav-btn" id="desk13-sci13" onclick="bfGo13('sci13')">
+                <span>Study Science Lab — Recall, Interleaving, Test Formats</span>
+                <span class="pill-badge">61–80</span>
+              </button>
+        <button class="nav-btn" id="desk13-prac13" onclick="bfGo13('prac13')">
+                <span>Practical Lawyering — Trust Money, Discovery, Drafting</span>
+                <span class="pill-badge">81–110</span>
+              </button>
+        <button class="nav-btn" id="desk13-daily13" onclick="bfGo13('daily13')">
+                <span>Search, Notes &amp; Daily Content</span>
+                <span class="pill-badge">146–170</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>VOICE &amp; SMART STUDY</span>
+                <span class="pill-badge burgundy">50 New</span>
+              </div>
+        <button class="nav-btn" id="desk11-voice11" onclick="bfGo11('voice11')">
+                <span>Voice Notes — Record, Transcribe, Share</span>
+                <span class="pill-badge">1–4</span>
+              </button>
+        <button class="nav-btn" id="desk11-plain11" onclick="bfGo11('plain11')">
+                <span>Plain-English Summaries</span>
+                <span class="pill-badge">17–21</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>ULTIMATE HUB</span>
+                <span class="pill-badge burgundy">300 New</span>
+              </div>
+        <button class="nav-btn" id="desk9-player9" onclick="bfGo9('player9')">
+                <span>Lecture Player+ — Mini, PiP, Playlists, Offline</span>
+                <span class="pill-badge">1–20</span>
+              </button>
+        <button class="nav-btn" id="desk9-briefs9" onclick="bfGo9('briefs9')">
+                <span>Brief Audio &amp; Reading</span>
+                <span class="pill-badge">41–60</span>
+              </button>
+        <button class="nav-btn" id="desk9-subjects9" onclick="bfGo9('subjects9')">
+                <span>Subject Pages — 20 Pages per Subject</span>
+                <span class="pill-badge gold">221–240</span>
+              </button>
+        <button class="nav-btn" id="desk9-audio9" onclick="bfGo9('audio9')">
+                <span>Audio Studio — Equalizer &amp; Fades</span>
+                <span class="pill-badge">241–260</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>DEPTH LAB</span>
+                <span class="pill-badge burgundy">200 New</span>
+              </div>
+        <button class="nav-btn" id="desk8-subjects8" onclick="bfGo8('subjects8')">
+                <span>Subjects — All 9 at a Glance</span>
+                <span class="pill-badge gold">Grid</span>
+              </button>
+        <button class="nav-btn" id="desk8-lectures8" onclick="bfGo8('lectures8')">
+                <span>Lecture Depth — Captions, Transcript, Memory</span>
+                <span class="pill-badge">1–5</span>
+              </button>
+        <button class="nav-btn" id="desk8-notes8" onclick="bfGo8('notes8')">
+                <span>Lecture Notes Studio</span>
+                <span class="pill-badge">6–20</span>
+              </button>
+        <button class="nav-btn" id="desk8-briefs8" onclick="bfGo8('briefs8')">
+                <span>Brief Analyzer — Extract, Status, Audio</span>
+                <span class="pill-badge">41–60</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>QBANK · GRADER · PLANNER</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk14-print14" onclick="bfGo14('print14')">
+                <span>Download Studio — Notes &amp; Flashcards</span>
+                <span class="pill-badge">Files</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>NOTES · MEMORY · OUTLINES</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk15-stickies15" onclick="bfGo15('stickies15')">
+                <span>Sticky Notes — On Any Page, Draggable</span>
+                <span class="pill-badge" id="bf15-sticky-count">0</span>
+              </button>
+        <button class="nav-btn" id="desk15-snotebook15" onclick="bfGo15('snotebook15')">
+                <span>My Notebook — From My Sticky Notes (Handwriting)</span>
+                <span class="pill-badge gold">Doodles Too</span>
+              </button>
+        <button class="nav-btn" id="desk15-hlbooks15" onclick="bfGo15('hlbooks15')">
+                <span>Highlights — Subject Notebooks (PDF, Black &amp; White)</span>
+                <span class="pill-badge">2 Types</span>
+              </button>
+        <button class="nav-btn" id="desk15-memory15" onclick="bfGo15('memory15')">
+                <span>The Memory Book — Systems &amp; Tactic Cards</span>
+                <span class="pill-badge gold">Lorayne &amp; Lucas</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>COMPETITOR INTEGRATION</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk16-preview16" onclick="bfGo16('preview16')">
+                <span>Free Preview — Sample Module per Subject + MPRE</span>
+                <span class="pill-badge">No Sign-In</span>
+              </button>
+        <button class="nav-btn" id="desk16-micro16" onclick="bfGo16('micro16')">
+                <span>Micro-Lessons — Whiteboard Style + Quiz</span>
+                <span class="pill-badge">5–7 Min</span>
+              </button>
+        <button class="nav-btn" id="desk16-tricks16" onclick="bfGo16('tricks16')">
+                <span>Tricks &amp; Mnemonics — Exam Tactics</span>
+                <span class="pill-badge gold">Tactics</span>
+              </button>
+        <button class="nav-btn" id="desk16-handouts16" onclick="bfGo16('handouts16')">
+                <span>Handouts &amp; Study Guides — Downloads</span>
+                <span class="pill-badge">Downloads</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>EFFICIENCY 120 — LEARN FAST</span>
+                <span class="pill-badge burgundy">120 New</span>
+              </div>
+        <button class="nav-btn" id="desk20-teach20" onclick="bfGo20('teach20')">
+                <span>Teach It Back — Feynman Element Finder, Library &amp; Peer Swap</span>
+                <span class="pill-badge gold">Items 51–60</span>
+              </button>
+        <button class="nav-btn" id="desk20-mem20" onclick="bfGo20('mem20')">
+                <span>Memory Book Deeper — Peg, Link, Substitutes &amp; Phonetic Hooks</span>
+                <span class="pill-badge gold">Items 61–70</span>
+              </button>
+        <button class="nav-btn" id="desk20-deep20" onclick="bfGo20('deep20')">
+                <span>Deep Blocks &amp; Pacing — Per-Question Clock, Overtime &amp; Return-Later</span>
+                <span class="pill-badge gold">Items 71–80</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>MEMORY BOOK — FULL EXPANSION</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk21-hub21" onclick="bfGo21('hub21')">
+                <span>Expansion Hub — the Book's Systems &amp; Honest Counts</span>
+                <span class="pill-badge">Start</span>
+              </button>
+        <button class="nav-btn" id="desk21-hooks21" onclick="bfGo21('hooks21')">
+                <span>MCQ Answer Hooks — Hook Review, Recall-First Drill &amp; Open Queue</span>
+                <span class="pill-badge">36 hooks</span>
+              </button>
+        <button class="nav-btn" id="desk21-rules21" onclick="bfGo21('rules21')">
+                <span>One Picture per Rule — the Link Applied to Rules</span>
+                <span class="pill-badge">12</span>
+              </button>
+        <button class="nav-btn" id="desk21-cases21" onclick="bfGo21('cases21')">
+                <span>Case Names → Holdings — Names &amp; Faces + the Link</span>
+                <span class="pill-badge">14</span>
+              </button>
+        <button class="nav-btn" id="desk21-lists21" onclick="bfGo21('lists21')">
+                <span>Peg &amp; Link Chains — Lists, Essays &amp; Performance-Task Steps</span>
+                <span class="pill-badge">Peg</span>
+              </button>
+        <button class="nav-btn" id="desk21-numbers21" onclick="bfGo21('numbers21')">
+                <span>Numbers &amp; Dates — the Phonetic Alphabet at Work</span>
+                <span class="pill-badge">20</span>
+              </button>
+        <button class="nav-btn" id="desk21-terms21" onclick="bfGo21('terms21')">
+                <span>Latin &amp; Odd Terms — Substitute Words</span>
+                <span class="pill-badge">18</span>
+              </button>
+        <button class="nav-btn" id="desk21-read21" onclick="bfGo21('read21')">
+                <span>Reading Retention — Read Once, Remember as You Read</span>
+                <span class="pill-badge">Read</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FOURTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk22-maps22" onclick="bfGo22('maps22')">
+                <span>Visual Doctrine Maps — 43 Step Flowcharts, Step-Through &amp; Blank-Box Quiz</span>
+                <span class="pill-badge gold">Items 51–100</span>
+              </button>
+        <button class="nav-btn" id="desk22-audio22" onclick="bfGo22('audio22')">
+                <span>Audio-First Study — Rule Chains, 60-Second Rules, Listen-Only Drills</span>
+                <span class="pill-badge gold">Items 101–150</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FIFTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk23-spot23" onclick="bfGo23('spot23')">
+                <span>Subject Spotlights — Hardest Doctrines, Traps, NY Quirks &amp; Challenge Sets</span>
+                <span class="pill-badge gold">Items 101–150</span>
+              </button>
+        <button class="nav-btn" id="desk23-lect23" onclick="bfGo23('lect23')">
+                <span>Lecture Mastery — Checklists, Notes, Review Schedules &amp; Gap List</span>
+                <span class="pill-badge gold">Items 251–300</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>SIXTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk24-less24" onclick="bfGo24('less24')">
+                <span>Simplify Every Lesson — One Page, One Rule, One Trap</span>
+                <span class="pill-badge gold">Items 51–100</span>
+              </button>
+        <button class="nav-btn" id="desk24-speed24" onclick="bfGo24('speed24')">
+                <span>Learn Faster — Speed Paths — Fast Routes, Timed Drills, Real-Day Plans</span>
+                <span class="pill-badge gold">Items 101–150</span>
+              </button>
+        <button class="nav-btn" id="desk24-mem24" onclick="bfGo24('mem24')">
+                <span>Remember More — Memory Deep — Hooks, Pictures, Chains &amp; Review</span>
+                <span class="pill-badge gold">Items 151–200</span>
+              </button>
+        <button class="nav-btn" id="desk24-tap24" onclick="bfGo24('tap24')">
+                <span>One-Tap Study — The App Picks, You Tap Once</span>
+                <span class="pill-badge gold">Items 251–300</span>
+              </button>
+        <button class="nav-btn" id="desk24-short24" onclick="bfGo24('short24')">
+                <span>Short Sessions — Real Study in 3 to 30 Minutes</span>
+                <span class="pill-badge gold">Items 301–350</span>
+              </button>
+        <button class="nav-btn" id="desk24-plain24" onclick="bfGo24('plain24')">
+                <span>Plain-English Everything — Every Rule, Term &amp; Brief in Plain Words</span>
+                <span class="pill-badge gold">Items 351–400</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>SEVENTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk26-dd26" onclick="bfGo26('dd26')">
+                <span>Doctrine Depth — Deep-Dives: Exceptions, History, Policy, Flowcharts &amp; Quizzes</span>
+                <span class="pill-badge gold">Items 101–150</span>
+              </button>
+        <button class="nav-btn" id="desk26-cd26" onclick="bfGo26('cd26')">
+                <span>Case Depth — Briefs Deeper: Dissents, Later Treatment &amp; Exam Use</span>
+                <span class="pill-badge gold">Items 151–200</span>
+              </button>
+        <button class="nav-btn" id="desk26-ld26" onclick="bfGo26('ld26')">
+                <span>Lecture Depth — The Per-Lecture Console: Worked Examples &amp; Socratic Sets</span>
+                <span class="pill-badge gold">Items 351–400</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>NINTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk27-doc27" onclick="bfGo27('doc27')">
+                <span>The Vital Doctrines — the 9 Subjects: the Rule, the Trap, an Example</span>
+                <span class="pill-badge gold">Items 51–100</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>THIRD 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk19-worked19" onclick="bfGo19('worked19')">
+                <span>Worked Answers — One Per Doctrine, Point Sheets &amp; Recall</span>
+                <span class="pill-badge gold">Items 151–200</span>
+              </button>
+        <button class="nav-btn" id="desk19-leccov19" onclick="bfGo19('leccov19')">
+                <span>Lecture Coverage Completion — Map, Sprints &amp; Gates</span>
+                <span class="pill-badge gold">Items 201–250</span>
+              </button>
+        <button class="nav-btn" id="desk19-fast19" onclick="bfGo19('fast19')">
+                <span>Learn Fast — The Efficiency Playbook &amp; 90-Minute Sessions</span>
+                <span class="pill-badge gold">Bonus</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>SECOND 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk17-xsub17" onclick="bfGo17('xsub17')">
+                <span>Cross-Subject Integration — Bridges, Pairs &amp; Mixed Sets</span>
+                <span class="pill-badge gold">Items 1–50</span>
+              </button>
+        <button class="nav-btn" id="desk17-doctrine17" onclick="bfGo17('doctrine17')">
+                <span>Doctrine Depth — History, Policy, Splits &amp; Traps</span>
+                <span class="pill-badge gold">Items 51–100</span>
+              </button>
+        <button class="nav-btn" id="desk17-briefs17" onclick="bfGo17('briefs17')">
+                <span>Case Briefs Advanced — Archive, Status &amp; Recall</span>
+                <span class="pill-badge gold">Items 151–200</span>
+              </button>
+        <button class="nav-btn" id="desk17-lectures17" onclick="bfGo17('lectures17')">
+                <span>Lectures &amp; Audio Advanced — Queues, Search &amp; Loop Player</span>
+                <span class="pill-badge gold">Items 201–250</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FIRST 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk18-memory18" onclick="bfGo18('memory18')">
+                <span>Memory Science &amp; Retrieval — Curves, Spacing &amp; Routines</span>
+                <span class="pill-badge gold">Items 351–400</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>STUDY DESK</span>
+                <span class="pill-badge">NY 2028</span>
+              </div>
+        <button class="nav-btn" id="desk-allcases" onclick="switchDeskView('allcases')">
+                <span>All assigned cases</span>
+                <span class="pill-badge" id="left-total-cases-badge">938</span>
+              </button>
+        <button class="nav-btn" id="desk-studio" onclick="switchDeskView('studio')">
+                <span>@OwlOrder Video &amp; Script Studio</span>
+                <span class="pill-badge gold">YouTube</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>DEEP STUDY</span>
+                <span class="pill-badge gold">20 New</span>
+              </div>
+        <button class="nav-btn" id="desk3-flowcharts" onclick="bfGo3('flowcharts')">
+                <span>Doctrine Flowcharts</span>
+                <span class="pill-badge burgundy">3 Trees</span>
+              </button>
+        <button class="nav-btn" id="desk3-hearsay" onclick="bfGo3('hearsay')">
+                <span>Hearsay Trainer</span>
+                <span class="pill-badge">12 Drills</span>
+              </button>
+        <button class="nav-btn" id="desk3-mnemonics" onclick="bfGo3('mnemonics')">
+                <span>Mnemonic Library</span>
+                <span class="pill-badge">18 Aids</span>
+              </button>
+        <button class="nav-btn" id="desk3-checklists" onclick="bfGo3('checklists')">
+                <span>Lecture Checklists</span>
+                <span class="pill-badge">All Chapters</span>
+              </button>
+        <button class="nav-btn" id="desk3-recaps" onclick="bfGo3('recaps')">
+                <span>Chapter Audio Recaps</span>
+                <span class="pill-badge">Evidence · 20</span>
+              </button>
+        <button class="nav-btn" id="desk3-diagrams" onclick="bfGo3('diagrams')">
+                <span>Visual Diagrams</span>
+                <span class="pill-badge">4 Charts</span>
+              </button>
+        <button class="nav-btn" id="desk3-transcripts" onclick="bfGo3('transcripts')">
+                <span>Lecture Transcripts</span>
+                <span class="pill-badge">Searchable</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>HIGHLIGHTS &amp; NOTEBOOKS</span>
+                <span class="pill-badge gold">5 Colors</span>
+              </div>
+        <button class="nav-btn" id="desk4-notebook" onclick="bfGo4('notebook')">
+                <span>Highlights Notebook</span>
+                <span class="pill-badge burgundy" id="bf4-hl-count-badge">0</span>
+              </button>
+        <button class="nav-btn" id="desk4-hlguide" onclick="bfGo4('hlguide')">
+                <span>How the Highlighter Works</span>
+                <span class="pill-badge">Guide</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>DEEP FOCUS</span>
+                <span class="pill-badge burgundy">20 New</span>
+              </div>
+        <button class="nav-btn" id="desk4-rulebuilder" onclick="bfGo4('rulebuilder')">
+                <span>Rule Statement Builder</span>
+                <span class="pill-badge">Recall</span>
+              </button>
+        <button class="nav-btn" id="desk4-speed" onclick="bfGo4('speed')">
+                <span>Audio Speed Control</span>
+                <span class="pill-badge">0.75x–2x</span>
+              </button>
+        <button class="nav-btn" id="desk4-reading" onclick="bfGo4('reading')">
+                <span>Distraction-Free Reading</span>
+                <span class="pill-badge">Clean View</span>
+              </button>
+        <button class="nav-btn" id="desk4-print" onclick="bfGo4('print')">
+                <span>Lecture Handouts</span>
+                <span class="pill-badge">Download</span>
+              </button>
+        <button class="nav-btn" id="desk4-timeline" onclick="bfGo4('timeline')">
+                <span>Case Timeline</span>
+                <span class="pill-badge">Chronology</span>
+              </button>
+        <button class="nav-btn" id="desk4-doctrinemap" onclick="bfGo4('doctrinemap')">
+                <span>Doctrine Map</span>
+                <span class="pill-badge">Connections</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>MASTERY LAB</span>
+                <span class="pill-badge burgundy">50 New</span>
+              </div>
+        <button class="nav-btn" id="desk5-lecturelab" onclick="bfGo5('lecturelab')">
+                <span>Lecture Lab — Voice, Drawing, Notes</span>
+                <span class="pill-badge">Per Lecture</span>
+              </button>
+        <button class="nav-btn" id="desk5-trainers" onclick="bfGo5('trainers')">
+                <span>Rule Trainers — Rule vs Fact</span>
+                <span class="pill-badge">Scenarios</span>
+              </button>
+        <button class="nav-btn" id="desk5-casematch" onclick="bfGo5('casematch')">
+                <span>Case Matcher &amp; Comparison</span>
+                <span class="pill-badge gold">Holdings</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>EVERYDAY EDGE</span>
+                <span class="pill-badge burgundy">100 New</span>
+              </div>
+        <button class="nav-btn" id="desk6-lectool6" onclick="bfGo6('lectool6')">
+                <span>Lecture Tools — Bookmarks, Notes, Badges</span>
+                <span class="pill-badge">Timestamps</span>
+              </button>
+        <button class="nav-btn" id="desk6-cases6" onclick="bfGo6('cases6')">
+                <span>Cases &amp; Rules — Holdings, Exceptions</span>
+                <span class="pill-badge gold">Memorize</span>
+              </button>
+        <button class="nav-btn" id="desk6-resources6" onclick="bfGo6('resources6')">
+                <span>Resource Studio — Annotate &amp; Export</span>
+                <span class="pill-badge burgundy">Your Layer</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>EVERYTHING STUDIO</span>
+                <span class="pill-badge burgundy">150 New</span>
+              </div>
+        <button class="nav-btn" id="desk7-player7" onclick="bfGo7('player7')">
+                <span>Lecture Player — Queue, Path, Q&amp;A</span>
+                <span class="pill-badge">1–15</span>
+              </button>
+        <button class="nav-btn" id="desk7-briefs7" onclick="bfGo7('briefs7')">
+                <span>Brief Studio — Search, Notes, Export</span>
+                <span class="pill-badge">31–45</span>
+              </button>
+        <button class="nav-btn" id="desk7-resources7" onclick="bfGo7('resources7')">
+                <span>Resource Studio — Read-Aloud &amp; Notes</span>
+                <span class="pill-badge">121–135</span>
+              </button>
+      </div>
+      <div class="nav-group">
+            <div class="nav-group-label">
+              <span>SUBJECTS</span>
+              <span>9 FOUNDATIONAL</span>
+            </div>
+            <div id="subject-nav-list"></div>
+          </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>THE FIVE IMPROVEMENTS</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk25-hooks25" onclick="bfGo25('hooks25')">
+                <span>Memory Hooks &amp; Step-Maps — Batch 2 (12 Hooks, 10 Maps)</span>
+                <span class="pill-badge gold">48 Hooks · 53 Maps</span>
+              </button>
+        <button class="nav-btn" id="desk25-hub25" onclick="bfGo25('hub25')">
+                <span>Subject Task Hubs — Study · Test · Review · Plan · Reference by Subject</span>
+                <span class="pill-badge">By Subject</span>
+              </button>
+      </div>
+    </div>
+
+    <!-- ══════════ TASK: TEST ══════════ -->
+    <div class="bf25-task" data-task="Test">
+      <div class="bf25-task-head"><span class="t">Test</span><span class="d">Questions · QBank · Mocks · Simulator · Essays · MPT &amp; PT</span></div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>TRANSCRIPT &amp; EXPORT STUDIO</span>
+                <span class="pill-badge burgundy">250 New</span>
+              </div>
+        <button class="nav-btn" id="desk10-timer10" onclick="bfGo10('timer10')">
+                <span>Test Timer Studio — 4 Displays, Tick, Auto-Submit</span>
+                <span class="pill-badge">42–50</span>
+              </button>
+        <button class="nav-btn" id="desk10-essay10" onclick="bfGo10('essay10')">
+                <span>Essay Share Studio — Link, Code, QR, Checks</span>
+                <span class="pill-badge">101–125</span>
+              </button>
+        <button class="nav-btn" id="desk10-sim10" onclick="bfGo10('sim10')">
+                <span>Exam Simulator — Full Configuration</span>
+                <span class="pill-badge">226–250</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>MPRE · NYLE · SKILLS</span>
+                <span class="pill-badge burgundy">200 New</span>
+              </div>
+        <button class="nav-btn" id="desk12-skills12" onclick="bfGo12('skills12')">
+                <span>Lawyering Skills Drills — Counsel, Draft, Negotiate</span>
+                <span class="pill-badge">71–110</span>
+              </button>
+        <button class="nav-btn" id="desk12-qlab12" onclick="bfGo12('qlab12')">
+                <span>Question Lab — IRAC Steps, ELI5, Anki, Worksheets</span>
+                <span class="pill-badge gold">141–160</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>ARCHIVE · SCIENCE · PRACTICE</span>
+                <span class="pill-badge burgundy">160 New</span>
+              </div>
+        <button class="nav-btn" id="desk13-arch13" onclick="bfGo13('arch13')">
+                <span>Exam Archive — All 117 Published Essays (2016–2026) + Perfect-Score Adds</span>
+                <span class="pill-badge">41–60</span>
+              </button>
+        <button class="nav-btn" id="desk13-modes13" onclick="bfGo13('modes13')">
+                <span>Question Modes — Quick 5 to Marathon, By Case/Statute/Year</span>
+                <span class="pill-badge">111–130</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>ULTIMATE HUB</span>
+                <span class="pill-badge burgundy">300 New</span>
+              </div>
+        <button class="nav-btn" id="desk9-essays9" onclick="bfGo9('essays9')">
+                <span>Essay Draft Studio — Versions &amp; Feedback</span>
+                <span class="pill-badge">81–100</span>
+              </button>
+        <button class="nav-btn" id="desk9-simlab9" onclick="bfGo9('simlab9')">
+                <span>Exam Simulator Lab — Your Configuration</span>
+                <span class="pill-badge burgundy">181–200</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>DEPTH LAB</span>
+                <span class="pill-badge burgundy">200 New</span>
+              </div>
+        <button class="nav-btn" id="desk8-questions8" onclick="bfGo8('questions8')">
+                <span>Question Workshop — Rate, Report, Discuss</span>
+                <span class="pill-badge">21–40</span>
+              </button>
+        <button class="nav-btn" id="desk8-essay8" onclick="bfGo8('essay8')">
+                <span>Essay Workshop — Counters &amp; Checkers</span>
+                <span class="pill-badge">81–100</span>
+              </button>
+        <button class="nav-btn" id="desk8-examsim8" onclick="bfGo8('examsim8')">
+                <span>Exam Simulator — Real-Exam Conditions</span>
+                <span class="pill-badge burgundy">181–190</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>QBANK · GRADER · PLANNER</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk14-qbank14" onclick="bfGo14('qbank14')">
+                <span>Custom QBank — Timed · Untimed · Tutor</span>
+                <span class="pill-badge gold">Multi-Select</span>
+              </button>
+        <button class="nav-btn" id="desk14-qsets14" onclick="bfGo14('qsets14')">
+                <span>NextGen QSets &amp; Skills Snapshots</span>
+                <span class="pill-badge">25 Sets</span>
+              </button>
+        <button class="nav-btn" id="desk14-grader14" onclick="bfGo14('grader14')">
+                <span>Rubric Essay Grader</span>
+                <span class="pill-badge burgundy">Rubric</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>COMPETITOR INTEGRATION</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk16-grading16" onclick="bfGo16('grading16')">
+                <span>Graded-Essay Set — 8 Slots, Rubric Grading</span>
+                <span class="pill-badge gold">Defined Offer</span>
+              </button>
+        <button class="nav-btn" id="desk16-nextgen16" onclick="bfGo16('nextgen16')">
+                <span>NextGen Depth — New Sets, Tasks &amp; Short Answers</span>
+                <span class="pill-badge burgundy">Hand-Written</span>
+              </button>
+        <button class="nav-btn" id="desk16-entry16" onclick="bfGo16('entry16')">
+                <span>Start Free — QBank, MPRE, NYLE Entry Points</span>
+                <span class="pill-badge">Free</span>
+              </button>
+        <button class="nav-btn" id="desk16-scenarios16" onclick="bfGo16('scenarios16')">
+                <span>Skills Scenarios — Lawyering Simulations</span>
+                <span class="pill-badge">6 Matters</span>
+              </button>
+        <button class="nav-btn" id="desk16-mock16" onclick="bfGo16('mock16')">
+                <span>Full-Length Mocks — 3 × 3-Hour Exam Days</span>
+                <span class="pill-badge burgundy">Exam Timing</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>EFFICIENCY 120 — LEARN FAST</span>
+                <span class="pill-badge burgundy">120 New</span>
+              </div>
+        <button class="nav-btn" id="desk20-diag20" onclick="bfGo20('diag20')">
+                <span>Diagnostic First — Mini-Diagnostic, Weakness Map &amp; Locked Baseline</span>
+                <span class="pill-badge gold">Items 1–10</span>
+              </button>
+        <button class="nav-btn" id="desk20-stam20" onclick="bfGo20('stam20')">
+                <span>Mocks &amp; Stamina — Session-3 Training, Pressure &amp; Confidence</span>
+                <span class="pill-badge gold">Items 101–110</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FOURTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk22-writing22" onclick="bfGo22('writing22')">
+                <span>Timed Writing Craft — Speed Drills, Banks, Templates &amp; Stamina</span>
+                <span class="pill-badge gold">Items 151–200</span>
+              </button>
+        <button class="nav-btn" id="desk22-qcraft22" onclick="bfGo22('qcraft22')">
+                <span>Question Craft &amp; Curation — Bank Stats, Mastery, Flags &amp; Retirement</span>
+                <span class="pill-badge gold">Items 401–450</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FIFTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk23-mock23" onclick="bfGo23('mock23')">
+                <span>Mock Exam Realism — Noise, Conditions, Dress Rehearsal &amp; the Score Log</span>
+                <span class="pill-badge gold">Items 51–100</span>
+              </button>
+        <button class="nav-btn" id="desk23-pace23" onclick="bfGo23('pace23')">
+                <span>Question Timing &amp; Pacing — 1.8-Minute Drills, Phase Drills &amp; Timers</span>
+                <span class="pill-badge gold">Items 151–200</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>THIRD 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk19-diag19" onclick="bfGo19('diag19')">
+                <span>Entry Diagnostic &amp; Placement — Baselines, Reports &amp; Plan</span>
+                <span class="pill-badge gold">Items 1–50</span>
+              </button>
+        <button class="nav-btn" id="desk19-mock19" onclick="bfGo19('mock19')">
+                <span>Full-Length Mock Exam Program — 3 Mocks, Reports &amp; Gates</span>
+                <span class="pill-badge gold">Items 101–150</span>
+              </button>
+        <button class="nav-btn" id="desk19-qbank19" onclick="bfGo19('qbank19')">
+                <span>Question Bank Completion — 100-Per-Lecture Board &amp; Drills</span>
+                <span class="pill-badge gold">Items 251–300</span>
+              </button>
+        <button class="nav-btn" id="desk19-simprog19" onclick="bfGo19('simprog19')">
+                <span>Simulator IQS &amp; PT Completion — Sprints, New Sets &amp; Gates</span>
+                <span class="pill-badge gold">Items 301–350</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>SECOND 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk17-mbe17" onclick="bfGo17('mbe17')">
+                <span>MBE Mastery Lab — Drills, Stamina &amp; Score Modeler</span>
+                <span class="pill-badge gold">Items 101–150</span>
+              </button>
+        <button class="nav-btn" id="desk17-writing17" onclick="bfGo17('writing17')">
+                <span>Legal Research &amp; Writing — Memos, Briefs &amp; Citations</span>
+                <span class="pill-badge gold">Items 251–300</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FIRST 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk18-mech18" onclick="bfGo18('mech18')">
+                <span>NextGen Exam Mechanics — Select-Two, IQS, Pacing &amp; Logistics</span>
+                <span class="pill-badge gold">Items 1–50</span>
+              </button>
+        <button class="nav-btn" id="desk18-civEv18" onclick="bfGo18('civEv18')">
+                <span>Civil Procedure &amp; Evidence Deep Drills</span>
+                <span class="pill-badge gold">Items 51–100</span>
+              </button>
+        <button class="nav-btn" id="desk18-ctp18" onclick="bfGo18('ctp18')">
+                <span>Contracts, Torts &amp; Property Deep Drills</span>
+                <span class="pill-badge gold">Items 101–150</span>
+              </button>
+        <button class="nav-btn" id="desk18-mixed18" onclick="bfGo18('mixed18')">
+                <span>Criminal, Con Law, Business &amp; Family Deep Drills</span>
+                <span class="pill-badge gold">Items 151–200</span>
+              </button>
+        <button class="nav-btn" id="desk18-writing18" onclick="bfGo18('writing18')">
+                <span>Writing &amp; Analysis Mastery — IRAC, MPT &amp; Sprints</span>
+                <span class="pill-badge gold">Items 301–350</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>STUDY DESK</span>
+                <span class="pill-badge">NY 2028</span>
+              </div>
+        <button class="nav-btn" id="desk-simulator" onclick="switchDeskView('simulator')">
+                <span>Bar Exam Simulator</span>
+                <span class="pill-badge burgundy">NextGen 2028</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FOCUS &amp; DRILLS</span>
+                <span class="pill-badge burgundy">11 Views</span>
+              </div>
+        <button class="nav-btn" id="desk2-essays" onclick="bfGo2('essays')">
+                <span>Timed Essay Practice</span>
+                <span class="pill-badge">MEE · 30 min</span>
+              </button>
+        <button class="nav-btn" id="desk2-spot" onclick="bfGo2('spot')">
+                <span>Issue-Spotting Drills</span>
+                <span class="pill-badge">8 Patterns</span>
+              </button>
+        <button class="nav-btn" id="desk2-quiz" onclick="bfGo2('quiz')">
+                <span>Custom Quiz Builder</span>
+                <span class="pill-badge gold">Adaptive</span>
+              </button>
+        <button class="nav-btn" id="desk2-rapid" onclick="bfGo2('rapid')">
+                <span>Rapid-Fire Drill</span>
+                <span class="pill-badge burgundy">10 Min</span>
+              </button>
+        <button class="nav-btn" id="desk2-hardest" onclick="bfGo2('hardest')">
+                <span>Hardest Questions</span>
+                <span class="pill-badge">Audio</span>
+              </button>
+        <button class="nav-btn" id="desk2-mpt" onclick="bfGo2('mpt')">
+                <span>MPT Task Library</span>
+                <span class="pill-badge">4 Tasks</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>DEEP STUDY</span>
+                <span class="pill-badge gold">20 New</span>
+              </div>
+        <button class="nav-btn" id="desk3-irac" onclick="bfGo3('irac')">
+                <span>IRAC Essay Self-Grading</span>
+                <span class="pill-badge">Score /4</span>
+              </button>
+        <button class="nav-btn" id="desk3-qlab" onclick="bfGo3('qlab')">
+                <span>Question Lab</span>
+                <span class="pill-badge burgundy">Confidence · Time · ★</span>
+              </button>
+        <button class="nav-btn" id="desk3-exceptions" onclick="bfGo3('exceptions')">
+                <span>Exception-Only Drills</span>
+                <span class="pill-badge burgundy">12 Sets</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>DEEP FOCUS</span>
+                <span class="pill-badge burgundy">20 New</span>
+              </div>
+        <button class="nav-btn" id="desk4-essays" onclick="bfGo4('essays')">
+                <span>Essay Bank — Graded Samples</span>
+                <span class="pill-badge">Top vs Weak</span>
+              </button>
+        <button class="nav-btn" id="desk4-factgen" onclick="bfGo4('factgen')">
+                <span>Fact-Pattern Generator</span>
+                <span class="pill-badge gold">On Demand</span>
+              </button>
+        <button class="nav-btn" id="desk4-elimination" onclick="bfGo4('elimination')">
+                <span>Elimination Trainer</span>
+                <span class="pill-badge">Exam Craft</span>
+              </button>
+        <button class="nav-btn" id="desk4-switching" onclick="bfGo4('switching')">
+                <span>Mixed-Subject Switching</span>
+                <span class="pill-badge">9 Subjects</span>
+              </button>
+        <button class="nav-btn" id="desk4-stricttimer" onclick="bfGo4('stricttimer')">
+                <span>Strict Timer — 1.8 Min/Q</span>
+                <span class="pill-badge burgundy">108 Sec</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>MASTERY LAB</span>
+                <span class="pill-badge burgundy">50 New</span>
+              </div>
+        <button class="nav-btn" id="desk5-bubble" onclick="bfGo5('bubble')">
+                <span>Bubble-Sheet Exam View</span>
+                <span class="pill-badge">20 Q Sheet</span>
+              </button>
+        <button class="nav-btn" id="desk5-writinglab" onclick="bfGo5('writinglab')">
+                <span>Writing Lab — Outlines &amp; Own Questions</span>
+                <span class="pill-badge burgundy">IRAC</span>
+              </button>
+        <button class="nav-btn" id="desk5-examdaylab" onclick="bfGo5('examdaylab')">
+                <span>Exam-Day Simulation &amp; Weighted Tests</span>
+                <span class="pill-badge gold">Full Day</span>
+              </button>
+        <button class="nav-btn" id="desk5-mastery" onclick="bfGo5('mastery')">
+                <span>Doctrine Mastery Test</span>
+                <span class="pill-badge">10 Q / Chapter</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>EVERYDAY EDGE</span>
+                <span class="pill-badge burgundy">100 New</span>
+              </div>
+        <button class="nav-btn" id="desk6-testlab6" onclick="bfGo6('testlab6')">
+                <span>Test Lab — Filters, Pause, Review</span>
+                <span class="pill-badge">Custom Tests</span>
+              </button>
+        <button class="nav-btn" id="desk6-writing6" onclick="bfGo6('writing6')">
+                <span>Writing &amp; MPT Lab</span>
+                <span class="pill-badge">Rubric · Timer</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>EVERYTHING STUDIO</span>
+                <span class="pill-badge burgundy">150 New</span>
+              </div>
+        <button class="nav-btn" id="desk7-questions7" onclick="bfGo7('questions7')">
+                <span>Question Lab — Skip, Mark, Confirm</span>
+                <span class="pill-badge">16–30</span>
+              </button>
+        <button class="nav-btn" id="desk7-essays7" onclick="bfGo7('essays7')">
+                <span>Essay Studio — Templates &amp; Samples</span>
+                <span class="pill-badge">61–75</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>THE FIVE IMPROVEMENTS</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk25-q25" onclick="bfGo25('q25')">
+                <span>New Hand-Written Questions — 60 More, Drill &amp; the Open Queue</span>
+                <span class="pill-badge gold">Bank 1,774 → 1,834</span>
+              </button>
+        <button class="nav-btn" id="desk33-fill100" onclick="bfGo33('fill100')">
+                <span>Fill to 100 — Every Lecture to 100 Questions: the Live Ledger &amp; Open Queue</span>
+                <span class="pill-badge gold">Batch 1: CivPro L1 = 100</span>
+              </button>
+        <button class="nav-btn" id="desk25-sim25" onclick="bfGo25('sim25')">
+                <span>New Simulator Sets — 3 Hand-Written Integrated Question Sets</span>
+                <span class="pill-badge gold">Sets 25 → 28</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>SEVENTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk26-qd26" onclick="bfGo26('qd26')">
+                <span>Question Depth — 36 Hand-Written Questions by Type: Traps, Exceptions, Splits</span>
+                <span class="pill-badge gold">Items 1–50</span>
+              </button>
+        <button class="nav-btn" id="desk26-wd26" onclick="bfGo26('wd26')">
+                <span>Writing Depth — Point Sheets, Issue Drills, Timers &amp; the Fluff Editor</span>
+                <span class="pill-badge gold">Items 251–300</span>
+              </button>
+        <button class="nav-btn" id="desk26-ed26" onclick="bfGo26('ed26')">
+                <span>Exam Depth — Mock Control: Log, Debrief, Guessing Drill &amp; Condition Rehearsals</span>
+                <span class="pill-badge gold">Items 301–350</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>NINTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk27-exam27" onclick="bfGo27('exam27')">
+                <span>Know the Test — the Exam Itself: Sessions, Scoring, Timing, the Room</span>
+                <span class="pill-badge gold">Items 1–50</span>
+              </button>
+        <button class="nav-btn" id="desk27-spot27" onclick="bfGo27('spot27')">
+                <span>Issue Spotting — Checklists, Trigger Lists &amp; Hand-Written Drills</span>
+                <span class="pill-badge gold">Items 151–200</span>
+              </button>
+        <button class="nav-btn" id="desk27-write27" onclick="bfGo27('write27')">
+                <span>Writing That Passes — IRAC, PT Discipline, Rubric Grader &amp; Sentence Banks</span>
+                <span class="pill-badge gold">Items 201–250</span>
+              </button>
+      </div>
+    </div>
+
+    <!-- ══════════ TASK: REVIEW ══════════ -->
+    <div class="bf25-task" data-task="Review">
+      <div class="bf25-task-head"><span class="t">Review</span><span class="d">Mistakes · Flashcards · Spaced repetition · Explanations</span></div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>TRANSCRIPT &amp; EXPORT STUDIO</span>
+                <span class="pill-badge burgundy">250 New</span>
+              </div>
+        <button class="nav-btn" id="desk10-exp10" onclick="bfGo10('exp10')">
+                <span>Question Explanation Studio</span>
+                <span class="pill-badge">26–41</span>
+              </button>
+        <button class="nav-btn" id="desk10-flash10" onclick="bfGo10('flash10')">
+                <span>Flashcard Export Studio — Decks, Drawing, Cloze</span>
+                <span class="pill-badge">76–100</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>MPRE · NYLE · SKILLS</span>
+                <span class="pill-badge burgundy">200 New</span>
+              </div>
+        <button class="nav-btn" id="desk12-cards12" onclick="bfGo12('cards12')">
+                <span>Flashcards — Advanced Modes (Full Screen)</span>
+                <span class="pill-badge burgundy">161–175</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>ARCHIVE · SCIENCE · PRACTICE</span>
+                <span class="pill-badge burgundy">160 New</span>
+              </div>
+        <button class="nav-btn" id="desk13-leit13" onclick="bfGo13('leit13')">
+                <span>Flashcards — Leitner Boxes &amp; Card Management</span>
+                <span class="pill-badge">131–145</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>VOICE &amp; SMART STUDY</span>
+                <span class="pill-badge burgundy">50 New</span>
+              </div>
+        <button class="nav-btn" id="desk11-smart11" onclick="bfGo11('smart11')">
+                <span>Smart Tools — Flashcards, Quizzes, Plans, Breaks</span>
+                <span class="pill-badge">5–9</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>ULTIMATE HUB</span>
+                <span class="pill-badge burgundy">300 New</span>
+              </div>
+        <button class="nav-btn" id="desk9-bookmarks9" onclick="bfGo9('bookmarks9')">
+                <span>Question Bookmarks &amp; Test Charts</span>
+                <span class="pill-badge">21–40</span>
+              </button>
+        <button class="nav-btn" id="desk9-decks9" onclick="bfGo9('decks9')">
+                <span>Flashcard Deck Analytics</span>
+                <span class="pill-badge gold">61–80</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>DEPTH LAB</span>
+                <span class="pill-badge burgundy">200 New</span>
+              </div>
+        <button class="nav-btn" id="desk8-cards8" onclick="bfGo8('cards8')">
+                <span>Flashcard Forge — Modes, Media, Decks</span>
+                <span class="pill-badge gold">61–80</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>QBANK · GRADER · PLANNER</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk14-notebook14" onclick="bfGo14('notebook14')">
+                <span>Missed-Question Notebook — QBank Flashcards</span>
+                <span class="pill-badge">Drag &amp; Drop</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>NOTES · MEMORY · OUTLINES</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk15-mistakes15" onclick="bfGo15('mistakes15')">
+                <span>Mistakes Outline — Very Simple English, Many Examples</span>
+                <span class="pill-badge burgundy">From Your Tests</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>COMPETITOR INTEGRATION</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk16-confidence16" onclick="bfGo16('confidence16')">
+                <span>Confidence Cards &amp; MyDeck — Your Own Deck</span>
+                <span class="pill-badge gold">Adaptive</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>EFFICIENCY 120 — LEARN FAST</span>
+                <span class="pill-badge burgundy">120 New</span>
+              </div>
+        <button class="nav-btn" id="desk20-retr20" onclick="bfGo20('retr20')">
+                <span>Retrieval Practice — Blank Page, First Attempts &amp; Write-Don't-Pick</span>
+                <span class="pill-badge gold">Items 11–20</span>
+              </button>
+        <button class="nav-btn" id="desk20-space20" onclick="bfGo20('space20')">
+                <span>Spaced Repetition — Per-Doctrine Intervals, Overdue First &amp; Leeches</span>
+                <span class="pill-badge gold">Items 21–30</span>
+              </button>
+        <button class="nav-btn" id="desk20-mix20" onclick="bfGo20('mix20')">
+                <span>Interleaving — Daily Mix, Confused Pairs &amp; Switch Cost</span>
+                <span class="pill-badge gold">Items 31–40</span>
+              </button>
+        <button class="nav-btn" id="desk20-miss20" onclick="bfGo20('miss20')">
+                <span>Study Your Misses — Rule You Used, Alerts &amp; Fix-It Drills</span>
+                <span class="pill-badge gold">Items 41–50</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>MEMORY BOOK — FULL EXPANSION</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk21-cards21" onclick="bfGo21('cards21')">
+                <span>Flashcard Hooks — a Hook on the Back of Every Card</span>
+                <span class="pill-badge">12</span>
+              </button>
+        <button class="nav-btn" id="desk21-fix21" onclick="bfGo21('fix21')">
+                <span>Mistake Hooks — Make the Fix Stick</span>
+                <span class="pill-badge">Fix</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FOURTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk22-forensics22" onclick="bfGo22('forensics22')">
+                <span>Answer Review &amp; Error Forensics — Queue by Cause, Cold Re-Tests &amp; Reports</span>
+                <span class="pill-badge gold">Items 1–50</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FIFTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk23-expl23" onclick="bfGo23('expl23')">
+                <span>Explanation Mastery — Three Lengths, Deep-Dives, Your Rewrites &amp; Queues</span>
+                <span class="pill-badge gold">Items 1–50</span>
+              </button>
+        <button class="nav-btn" id="desk23-srs23" onclick="bfGo23('srs23')">
+                <span>Spaced Repetition Science — Leitner Deck, Forgetting Curve &amp; Forecasts</span>
+                <span class="pill-badge gold">Items 201–250</span>
+              </button>
+        <button class="nav-btn" id="desk23-cards23" onclick="bfGo23('cards23')">
+                <span>Flashcards Mastery — Create From Anything, Modes, Merge &amp; Archive</span>
+                <span class="pill-badge gold">Items 301–350</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>SMART STUDY</span>
+                <span class="pill-badge gold">Adaptive</span>
+              </div>
+        <button class="nav-btn" id="desk-weak" onclick="bfGo('weak')">
+                <span>Weak Areas</span>
+                <span class="pill-badge burgundy" id="weak-count-badge">—</span>
+              </button>
+        <button class="nav-btn" id="desk-missed" onclick="bfGo('missed')">
+                <span>Missed-Question Review</span>
+                <span class="pill-badge burgundy" id="missed-count-badge">0</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FOCUS &amp; DRILLS</span>
+                <span class="pill-badge burgundy">11 Views</span>
+              </div>
+        <button class="nav-btn" id="desk2-traps" onclick="bfGo2('traps')">
+                <span>Trap Analysis</span>
+                <span class="pill-badge burgundy">Patterns</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>DEEP STUDY</span>
+                <span class="pill-badge gold">20 New</span>
+              </div>
+        <button class="nav-btn" id="desk3-weekly" onclick="bfGo3('weekly')">
+                <span>Weekly Review Mode</span>
+                <span class="pill-badge gold">Auto</span>
+              </button>
+        <button class="nav-btn" id="desk3-mixed" onclick="bfGo3('mixed')">
+                <span>Daily Mixed Review</span>
+                <span class="pill-badge gold">Daily</span>
+              </button>
+        <button class="nav-btn" id="desk3-journal" onclick="bfGo3('journal')">
+                <span>Wrong-Answer Journal</span>
+                <span class="pill-badge burgundy">Your Words</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>DEEP FOCUS</span>
+                <span class="pill-badge burgundy">20 New</span>
+              </div>
+        <button class="nav-btn" id="desk4-deepdive" onclick="bfGo4('deepdive')">
+                <span>Weakest-Doctrine Deep Dive</span>
+                <span class="pill-badge burgundy">1 Tap</span>
+              </button>
+        <button class="nav-btn" id="desk4-flags" onclick="bfGo4('flags')">
+                <span>Flagged Questions</span>
+                <span class="pill-badge burgundy">⚑ Review</span>
+              </button>
+        <button class="nav-btn" id="desk4-scheduler" onclick="bfGo4('scheduler')">
+                <span>Auto Review Scheduler</span>
+                <span class="pill-badge gold">Forgetting Curve</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>MASTERY LAB</span>
+                <span class="pill-badge burgundy">50 New</span>
+              </div>
+        <button class="nav-btn" id="desk5-reviewqueue" onclick="bfGo5('reviewqueue')">
+                <span>Daily Spaced Review Queue</span>
+                <span class="pill-badge burgundy" id="bf5-due-badge">Queue</span>
+              </button>
+        <button class="nav-btn" id="desk5-keypoints" onclick="bfGo5('keypoints')">
+                <span>Key-Points &amp; Split-View Compare</span>
+                <span class="pill-badge">Fast Review</span>
+              </button>
+        <button class="nav-btn" id="desk5-audioflash" onclick="bfGo5('audioflash')">
+                <span>Audio &amp; Vocabulary Flashcards</span>
+                <span class="pill-badge">Listen</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>EVERYTHING STUDIO</span>
+                <span class="pill-badge burgundy">150 New</span>
+              </div>
+        <button class="nav-btn" id="desk7-cards7" onclick="bfGo7('cards7')">
+                <span>Flashcard Studio — Decks &amp; Mastery</span>
+                <span class="pill-badge gold">46–60</span>
+              </button>
+      </div>
+    </div>
+
+    <!-- ══════════ TASK: PLAN ══════════ -->
+    <div class="bf25-task" data-task="Plan">
+      <div class="bf25-task-head"><span class="t">Plan</span><span class="d">Today · Planner · Calendar · Goals · Analytics · Readiness</span></div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>TRANSCRIPT &amp; EXPORT STUDIO</span>
+                <span class="pill-badge burgundy">250 New</span>
+              </div>
+        <button class="nav-btn" id="desk10-prog10" onclick="bfGo10('prog10')">
+                <span>Progress Export Studio — Daily to Yearly, by Subject</span>
+                <span class="pill-badge">126–150</span>
+              </button>
+        <button class="nav-btn" id="desk10-group10" onclick="bfGo10('group10')">
+                <span>Group &amp; Partner Export Studio</span>
+                <span class="pill-badge">176–200</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>MPRE · NYLE · SKILLS</span>
+                <span class="pill-badge burgundy">200 New</span>
+              </div>
+        <button class="nav-btn" id="desk12-strategy12" onclick="bfGo12('strategy12')">
+                <span>Exam Strategy — Pacing, Anxiety, Memory, Exam Day</span>
+                <span class="pill-badge">111–140</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>ARCHIVE · SCIENCE · PRACTICE</span>
+                <span class="pill-badge burgundy">160 New</span>
+              </div>
+        <button class="nav-btn" id="desk13-plan13" onclick="bfGo13('plan13')">
+                <span>Themes, Podcast &amp; Planning</span>
+                <span class="pill-badge">171–190</span>
+              </button>
+        <button class="nav-btn" id="desk13-quest13" onclick="bfGo13('quest13')">
+                <span>Quests, Challenges &amp; Badges</span>
+                <span class="pill-badge gold">191–200</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>VOICE &amp; SMART STUDY</span>
+                <span class="pill-badge burgundy">50 New</span>
+              </div>
+        <button class="nav-btn" id="desk11-score11" onclick="bfGo11('score11')">
+                <span>Score Lab — Estimators &amp; Pass Predictor</span>
+                <span class="pill-badge">10–16</span>
+              </button>
+        <button class="nav-btn" id="desk11-shared11" onclick="bfGo11('shared11')">
+                <span>Shared Studio — Decks, Notes, Quizzes, Plans</span>
+                <span class="pill-badge">22–26</span>
+              </button>
+        <button class="nav-btn" id="desk11-focus11" onclick="bfGo11('focus11')">
+                <span>Focus &amp; Wellness — Sleep, Stress, Breathing</span>
+                <span class="pill-badge">27–41</span>
+              </button>
+        <button class="nav-btn" id="desk11-tasks11" onclick="bfGo11('tasks11')">
+                <span>Tasks &amp; Planner — Calendar, Kanban, Timeline</span>
+                <span class="pill-badge">42–50</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>ULTIMATE HUB</span>
+                <span class="pill-badge burgundy">300 New</span>
+              </div>
+        <button class="nav-btn" id="desk9-charts9" onclick="bfGo9('charts9')">
+                <span>Progress Charts — 20 Charts</span>
+                <span class="pill-badge burgundy">101–120</span>
+              </button>
+        <button class="nav-btn" id="desk9-groups9" onclick="bfGo9('groups9')">
+                <span>Study Group Members — Roles &amp; Calendar</span>
+                <span class="pill-badge gold">141–160</span>
+              </button>
+        <button class="nav-btn" id="desk9-pomo9" onclick="bfGo9('pomo9')">
+                <span>Pomodoro Studio — Your Intervals</span>
+                <span class="pill-badge">201–220</span>
+              </button>
+        <button class="nav-btn" id="desk9-achieve9" onclick="bfGo9('achieve9')">
+                <span>Achievements — Badges, Levels, Quests</span>
+                <span class="pill-badge gold">281–300</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>DEPTH LAB</span>
+                <span class="pill-badge burgundy">200 New</span>
+              </div>
+        <button class="nav-btn" id="desk8-progress8" onclick="bfGo8('progress8')">
+                <span>Progress Atlas — Compare, Rank, Streaks</span>
+                <span class="pill-badge burgundy">101–120</span>
+              </button>
+        <button class="nav-btn" id="desk8-groups8" onclick="bfGo8('groups8')">
+                <span>Groups &amp; Partner Hub</span>
+                <span class="pill-badge gold">141–160</span>
+              </button>
+        <button class="nav-btn" id="desk8-examwidgets8" onclick="bfGo8('examwidgets8')">
+                <span>Exam Day Widgets</span>
+                <span class="pill-badge">191–200</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>QBANK · GRADER · PLANNER</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk14-planner14" onclick="bfGo14('planner14')">
+                <span>Adaptive Planner &amp; Calendar</span>
+                <span class="pill-badge gold">Adapts</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>COMPETITOR INTEGRATION</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk16-today16" onclick="bfGo16('today16')">
+                <span>Today — Your Day Page (Planner + Readiness)</span>
+                <span class="pill-badge gold">P0</span>
+              </button>
+        <button class="nav-btn" id="desk16-calendar16" onclick="bfGo16('calendar16')">
+                <span>Study Calendar — Planner + Your Own Events</span>
+                <span class="pill-badge">Customizable</span>
+              </button>
+        <button class="nav-btn" id="desk16-analytics16" onclick="bfGo16('analytics16')">
+                <span>Readiness &amp; Analytics — Reference Bands</span>
+                <span class="pill-badge burgundy">Estimate</span>
+              </button>
+        <button class="nav-btn" id="desk16-game16" onclick="bfGo16('game16')">
+                <span>Game Center — XP, Badges, Wellbeing, Peak Week</span>
+                <span class="pill-badge">XP</span>
+              </button>
+        <button class="nav-btn" id="desk16-tracks16" onclick="bfGo16('tracks16')">
+                <span>Segment Tracks — Repeat-Taker &amp; LL.M.</span>
+                <span class="pill-badge">2 Tracks</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>EFFICIENCY 120 — LEARN FAST</span>
+                <span class="pill-badge burgundy">120 New</span>
+              </div>
+        <button class="nav-btn" id="desk20-sleep20" onclick="bfGo20('sleep20')">
+                <span>Sleep Consolidation — Last 20, Overnight Gain &amp; Recovery</span>
+                <span class="pill-badge gold">Items 81–90</span>
+              </button>
+        <button class="nav-btn" id="desk20-plan20" onclick="bfGo20('plan20')">
+                <span>Let the Planner Decide — One Tap, Times, Rollover &amp; Stop Time</span>
+                <span class="pill-badge gold">Items 111–120</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>MEMORY BOOK — FULL EXPANSION</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk21-examday21" onclick="bfGo21('examday21')">
+                <span>Exam-Day Focus — Absentmindedness &amp; Original Awareness</span>
+                <span class="pill-badge">8</span>
+              </button>
+        <button class="nav-btn" id="desk21-week21" onclick="bfGo21('week21')">
+                <span>Study Week &amp; Deadlines — Weekly Appointments</span>
+                <span class="pill-badge">Peg</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FOURTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk22-env22" onclick="bfGo22('env22')">
+                <span>Study Environment &amp; Setup — Places, Sessions, Distractions &amp; Scores</span>
+                <span class="pill-badge gold">Items 201–250</span>
+              </button>
+        <button class="nav-btn" id="desk22-plan22" onclick="bfGo22('plan22')">
+                <span>Planning, Time &amp; Catch-Up — Debt Meter, Catch-Up Math &amp; Task Triage</span>
+                <span class="pill-badge gold">Items 251–300</span>
+              </button>
+        <button class="nav-btn" id="desk22-mindset22" onclick="bfGo22('mindset22')">
+                <span>Confidence, Anxiety &amp; Mindset — Calibration, Toolkit &amp; Your Cards</span>
+                <span class="pill-badge gold">Items 301–350</span>
+              </button>
+        <button class="nav-btn" id="desk22-life22" onclick="bfGo22('life22')">
+                <span>Life Around Study — Whole-Life Dashboard, Budget, Meals &amp; Plans</span>
+                <span class="pill-badge gold">Items 451–500</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FIFTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk23-anal23" onclick="bfGo23('anal23')">
+                <span>Progress &amp; Analytics Deep — Trends, Correlations, Reports &amp; Goals</span>
+                <span class="pill-badge gold">Items 351–400</span>
+              </button>
+        <button class="nav-btn" id="desk23-rout23" onclick="bfGo23('rout23')">
+                <span>Study Routines &amp; Habits — Templates, Habit Stacking, Body &amp; Life Log</span>
+                <span class="pill-badge gold">Items 451–500</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>SIXTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk24-calm24" onclick="bfGo24('calm24')">
+                <span>Less Stress — Calm Study — No Red, No Pressure, Breathing &amp; Sleep</span>
+                <span class="pill-badge gold">Items 201–250</span>
+              </button>
+        <button class="nav-btn" id="desk24-kind24" onclick="bfGo24('kind24')">
+                <span>Kind Progress — Wins, Records &amp; Your Own Past Only</span>
+                <span class="pill-badge gold">Items 451–500</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>SEVENTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk26-ad26" onclick="bfGo26('ad26')">
+                <span>Answer Depth — The Explanation Workspace: Reasoning, Traps, Your Rewrite</span>
+                <span class="pill-badge gold">Items 51–100</span>
+              </button>
+        <button class="nav-btn" id="desk26-rd26" onclick="bfGo26('rd26')">
+                <span>Review Depth — The Review Lab: Retrieval Drills, Spacing &amp; Deck Tools</span>
+                <span class="pill-badge gold">Items 401–450</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>NINTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk27-final27" onclick="bfGo27('final27')">
+                <span>The Final 30 Days — Day by Day to July 25, 2028, with Check-Offs</span>
+                <span class="pill-badge gold">Items 251–300</span>
+              </button>
+        <button class="nav-btn" id="desk27-week27" onclick="bfGo27('week27')">
+                <span>Exam Week &amp; Exam Day — Minute by Minute, with the Pack List</span>
+                <span class="pill-badge gold">Items 301–350</span>
+              </button>
+        <button class="nav-btn" id="desk27-retake27" onclick="bfGo27('retake27')">
+                <span>The Retaker &amp; the International Student — Diagnosis, Legal English, the Path</span>
+                <span class="pill-badge gold">Items 401–450</span>
+              </button>
+        <button class="nav-btn" id="desk27-habits27" onclick="bfGo27('habits27')">
+                <span>The Vital Habits — Retrieval, Spacing, Your One Thing Today &amp; the Vital Meter</span>
+                <span class="pill-badge gold">Items 451–500</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>YOUTUBE AUDIT</span>
+                <span class="pill-badge burgundy">Nov 22, 2026</span>
+              </div>
+        <button class="nav-btn" id="desk28-ytaudit28" onclick="bfGo28('ytaudit28')">
+                <span>YouTube Channel Audit &amp; Repair — 839 Videos Checked, 50 of 51 Fixed</span>
+                <span class="pill-badge gold">839 Checked</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>100 CASES PER SUBJECT</span>
+                <span class="pill-badge burgundy">Phase 1</span>
+              </div>
+        <button class="nav-btn" id="desk29-cases100" onclick="bfGo29('cases100')">
+                <span>100 Cases per Subject — Phase 1: The Count &amp; the Draft Top-Up List</span>
+                <span class="pill-badge gold">47 Draft Cases</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>PER-LECTURE CASES</span>
+                <span class="pill-badge burgundy">Nov 22, 2026</span>
+              </div>
+        <button class="nav-btn" id="desk31-leccases31" onclick="bfGo31('leccases31')">
+                <span>Cases for Every Lecture — Coverage, Flagged Lectures &amp; Cases With No YouTube Video</span>
+                <span class="pill-badge gold">Every Lecture</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>THIRD 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk19-final19" onclick="bfGo19('final19')">
+                <span>Final 30 Days — Day-by-Day Countdown &amp; Exam-Day Cards</span>
+                <span class="pill-badge gold">Items 401–450</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>SECOND 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk17-analytics17" onclick="bfGo17('analytics17')">
+                <span>Study Analytics Deep — Curves, Gaps &amp; What-If</span>
+                <span class="pill-badge gold">Items 301–350</span>
+              </button>
+        <button class="nav-btn" id="desk17-community17" onclick="bfGo17('community17')">
+                <span>Study Together — Groups, Battles &amp; File Exchange</span>
+                <span class="pill-badge gold">Items 351–400</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FIRST 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk18-week18" onclick="bfGo18('week18')">
+                <span>Exam Week &amp; Performance — Logistics, Body &amp; Score</span>
+                <span class="pill-badge gold">Items 401–450</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>STUDY DESK</span>
+                <span class="pill-badge">NY 2028</span>
+              </div>
+        <button class="nav-btn active" id="desk-dashboard" onclick="switchDeskView('dashboard')">
+                <span>&lt; Dashboard</span>
+                <span class="pill-badge">Home</span>
+              </button>
+        <button class="nav-btn" id="desk-studyplan" onclick="switchDeskView('studyplan')">
+                <span>Study Plan &amp; NY 2028 Audit</span>
+                <span class="pill-badge burgundy">12 Fixes</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>SMART STUDY</span>
+                <span class="pill-badge gold">Adaptive</span>
+              </div>
+        <button class="nav-btn" id="desk-plan" onclick="bfGo('plan')">
+                <span>Daily Study Plan</span>
+                <span class="pill-badge" id="plan-days-badge">Jul 2028</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>DEEP STUDY</span>
+                <span class="pill-badge gold">20 New</span>
+              </div>
+        <button class="nav-btn" id="desk3-predictor" onclick="bfGo3('predictor')">
+                <span>Score Predictor</span>
+                <span class="pill-badge gold">Estimate</span>
+              </button>
+        <button class="nav-btn" id="desk3-examday" onclick="bfGo3('examday')">
+                <span>Exam-Day Checklist</span>
+                <span class="pill-badge">Jul 2028</span>
+              </button>
+        <button class="nav-btn" id="desk3-calendar" onclick="bfGo3('calendar')">
+                <span>Study Calendar</span>
+                <span class="pill-badge gold">Visual</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>DEEP FOCUS</span>
+                <span class="pill-badge burgundy">20 New</span>
+              </div>
+        <button class="nav-btn" id="desk4-rings" onclick="bfGo4('rings')">
+                <span>Subject Mastery Rings</span>
+                <span class="pill-badge">Complete · Correct</span>
+              </button>
+        <button class="nav-btn" id="desk4-sessions" onclick="bfGo4('sessions')">
+                <span>Study Session History</span>
+                <span class="pill-badge">Log</span>
+              </button>
+        <button class="nav-btn" id="desk4-goals" onclick="bfGo4('goals')">
+                <span>Daily Goal Setter</span>
+                <span class="pill-badge gold">Targets</span>
+              </button>
+        <button class="nav-btn" id="desk4-certificates" onclick="bfGo4('certificates')">
+                <span>Completion Certificates</span>
+                <span class="pill-badge">Download</span>
+              </button>
+        <button class="nav-btn" id="desk4-buddy" onclick="bfGo4('buddy')">
+                <span>Study Buddy Mode</span>
+                <span class="pill-badge">Share File</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>MASTERY LAB</span>
+                <span class="pill-badge burgundy">50 New</span>
+              </div>
+        <button class="nav-btn" id="desk5-progresslab" onclick="bfGo5('progresslab')">
+                <span>Progress Lab — Target, Charts, Sessions</span>
+                <span class="pill-badge gold">Scores</span>
+              </button>
+        <button class="nav-btn" id="desk5-planner" onclick="bfGo5('planner')">
+                <span>Planner — Difficulty, Freeze, Reminders</span>
+                <span class="pill-badge gold">Export .ics</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>EVERYDAY EDGE</span>
+                <span class="pill-badge burgundy">100 New</span>
+              </div>
+        <button class="nav-btn" id="desk6-today6" onclick="bfGo6('today6')">
+                <span>Today — Challenge, Of-the-Day, Continue</span>
+                <span class="pill-badge gold">Daily</span>
+              </button>
+        <button class="nav-btn" id="desk6-reports6" onclick="bfGo6('reports6')">
+                <span>Reports — Hours, Streaks, Analytics</span>
+                <span class="pill-badge burgundy">Export</span>
+              </button>
+        <button class="nav-btn" id="desk6-community6" onclick="bfGo6('community6')">
+                <span>Study Together — Groups, Partners, Forum</span>
+                <span class="pill-badge">Share Files</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>EVERYTHING STUDIO</span>
+                <span class="pill-badge burgundy">150 New</span>
+              </div>
+        <button class="nav-btn" id="desk7-progress7" onclick="bfGo7('progress7')">
+                <span>Progress Studio — Goals &amp; Backup</span>
+                <span class="pill-badge burgundy">76–90</span>
+              </button>
+        <button class="nav-btn" id="desk7-together7" onclick="bfGo7('together7')">
+                <span>Together Studio — Groups &amp; Partner</span>
+                <span class="pill-badge gold">106–120</span>
+              </button>
+        <button class="nav-btn" id="desk7-examday7" onclick="bfGo7('examday7')">
+                <span>Exam Day HQ — Schedule &amp; Travel</span>
+                <span class="pill-badge burgundy">136–150</span>
+              </button>
+      </div>
+    </div>
+
+    <!-- ══════════ TASK: REFERENCE ══════════ -->
+    <div class="bf25-task" data-task="Reference">
+      <div class="bf25-task-head"><span class="t">Reference</span><span class="d">Rules · Glossary · Quick cards · Updates · NY · MPRE · NYLE</span></div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>TRANSCRIPT &amp; EXPORT STUDIO</span>
+                <span class="pill-badge burgundy">250 New</span>
+              </div>
+        <button class="nav-btn" id="desk10-theme10" onclick="bfGo10('theme10')">
+                <span>Theme Slider Studio — 25 Live Sliders</span>
+                <span class="pill-badge">151–175</span>
+              </button>
+        <button class="nav-btn" id="desk10-search10" onclick="bfGo10('search10')">
+                <span>Resource Search Lab — 5 Export Formats</span>
+                <span class="pill-badge">201–225</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>MPRE · NYLE · SKILLS</span>
+                <span class="pill-badge burgundy">200 New</span>
+              </div>
+        <button class="nav-btn" id="desk12-mpre12" onclick="bfGo12('mpre12')">
+                <span>MPRE Hub — Practice, Daily 5, Progress, Quick Ref</span>
+                <span class="pill-badge">1 · 22–36</span>
+              </button>
+        <button class="nav-btn" id="desk12-mpreexam12" onclick="bfGo12('mpreexam12')">
+                <span>MPRE Timed Exam — 60 Questions, 2 Hours + Score Estimate</span>
+                <span class="pill-badge burgundy">2–3</span>
+              </button>
+        <button class="nav-btn" id="desk12-ethics12" onclick="bfGo12('ethics12')">
+                <span>Ethics Lab — Drills, Hypos, Cases, Trainers</span>
+                <span class="pill-badge">6–21 · 37–40</span>
+              </button>
+        <button class="nav-btn" id="desk12-rules12" onclick="bfGo12('rules12')">
+                <span>Model Rules Library — Official Full Text &amp; Plain-English Summaries</span>
+                <span class="pill-badge">4–5 · 24</span>
+              </button>
+        <button class="nav-btn" id="desk12-nyle12" onclick="bfGo12('nyle12')">
+                <span>NYLE Hub — NYLC, Practice, CPLR, Plans &amp; Dates</span>
+                <span class="pill-badge">41–61</span>
+              </button>
+        <button class="nav-btn" id="desk12-nyleexam12" onclick="bfGo12('nyleexam12')">
+                <span>NYLE Timed Exam — 50 Questions</span>
+                <span class="pill-badge burgundy">43</span>
+              </button>
+        <button class="nav-btn" id="desk12-nydiff12" onclick="bfGo12('nydiff12')">
+                <span>NY Differences — CPLR Outline &amp; Comparisons</span>
+                <span class="pill-badge">44 · 47–70</span>
+              </button>
+        <button class="nav-btn" id="desk12-nyadmit12" onclick="bfGo12('nyadmit12')">
+                <span>NY Admission — Checklists, Pro Bono, C&amp;F</span>
+                <span class="pill-badge gold">62–65</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>ULTIMATE HUB</span>
+                <span class="pill-badge burgundy">300 New</span>
+              </div>
+        <button class="nav-btn" id="desk9-theme9" onclick="bfGo9('theme9')">
+                <span>Theme Color Studio — 17 Colors</span>
+                <span class="pill-badge">121–140</span>
+              </button>
+        <button class="nav-btn" id="desk9-search9" onclick="bfGo9('search9')">
+                <span>Resource Search Lab</span>
+                <span class="pill-badge">161–180</span>
+              </button>
+        <button class="nav-btn" id="desk9-data9" onclick="bfGo9('data9')">
+                <span>Data Center — Export, Import, Backups</span>
+                <span class="pill-badge burgundy">261–280</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>DEPTH LAB</span>
+                <span class="pill-badge burgundy">200 New</span>
+              </div>
+        <button class="nav-btn" id="desk8-theme8" onclick="bfGo8('theme8')">
+                <span>Theme Studio — Colors, Type, Motion</span>
+                <span class="pill-badge">121–140</span>
+              </button>
+        <button class="nav-btn" id="desk8-resources8" onclick="bfGo8('resources8')">
+                <span>Resource Compendium — Index &amp; Notes</span>
+                <span class="pill-badge">161–180</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>COMPETITOR INTEGRATION</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk16-onesheet16" onclick="bfGo16('onesheet16')">
+                <span>One-Sheets, Flowcharts &amp; QuickCharts</span>
+                <span class="pill-badge gold">Attack Outlines</span>
+              </button>
+        <button class="nav-btn" id="desk16-frequency16" onclick="bfGo16('frequency16')">
+                <span>Test Frequency — What Was Tested, When</span>
+                <span class="pill-badge">117 Essays</span>
+              </button>
+        <button class="nav-btn" id="desk16-support16" onclick="bfGo16('support16')">
+                <span>Support — What Exists Here, Honestly</span>
+                <span class="pill-badge">Honest</span>
+              </button>
+        <button class="nav-btn" id="desk16-community16" onclick="bfGo16('community16')">
+                <span>Community — The Real Options, Honestly</span>
+                <span class="pill-badge">External</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>EFFICIENCY 120 — LEARN FAST</span>
+                <span class="pill-badge burgundy">120 New</span>
+              </div>
+        <button class="nav-btn" id="desk20-top20" onclick="bfGo20('top20')">
+                <span>Most-Tested First — Top 20 Doctrines, Rules &amp; Exam-Day Crib</span>
+                <span class="pill-badge gold">Items 91–100</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FOURTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk22-ref22" onclick="bfGo22('ref22')">
+                <span>Instant Reference &amp; Lookup — Quick-Cards, NY vs Federal &amp; What-Ifs</span>
+                <span class="pill-badge gold">Items 351–400</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FIFTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk23-fresh23" onclick="bfGo23('fresh23')">
+                <span>Content Freshness &amp; Updates — Dated Log, Verification Queue &amp; Trust Page</span>
+                <span class="pill-badge gold">Items 401–450</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>SIXTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk24-simp24" onclick="bfGo24('simp24')">
+                <span>Simplify the App — One Button, Plain Words, Nothing Hidden</span>
+                <span class="pill-badge gold">Items 1–50</span>
+              </button>
+        <button class="nav-btn" id="desk24-auto24" onclick="bfGo24('auto24')">
+                <span>Automatic Everything — The Engine Room: Logs, Forecasts &amp; Intervals</span>
+                <span class="pill-badge gold">Items 401–450</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>SEVENTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk26-ac26" onclick="bfGo26('ac26')">
+                <span>Accuracy &amp; Verification — Live Checks, Fix Log, Audit Score</span>
+                <span class="pill-badge gold">Items 201–250</span>
+              </button>
+        <button class="nav-btn" id="desk26-tq26" onclick="bfGo26('tq26')">
+                <span>Quality &amp; Trust — Honest Labels, Open Queues &amp; the Promises</span>
+                <span class="pill-badge gold">Items 451–500</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>NINTH 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk27-rules27" onclick="bfGo27('rules27')">
+                <span>The 80/20 — the 48 Most-Tested Rules, with Traps &amp; a Mastery Meter</span>
+                <span class="pill-badge gold">Items 101–150</span>
+              </button>
+        <button class="nav-btn" id="desk27-ny27" onclick="bfGo27('ny27')">
+                <span>NY Requirements — the Whole Checklist: NYLC, NYLE, MPRE 85, Pro Bono &amp; NY Differences</span>
+                <span class="pill-badge gold">Items 351–400</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>THIRD 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk19-nyethics19" onclick="bfGo19('nyethics19')">
+                <span>NY Rules vs Model Rules — Every Difference, Drills &amp; Traps</span>
+                <span class="pill-badge gold">Items 51–100</span>
+              </button>
+        <button class="nav-btn" id="desk19-audit19" onclick="bfGo19('audit19')">
+                <span>Accuracy Audit Program — Register, Method &amp; Correction Log</span>
+                <span class="pill-badge gold">Items 351–400</span>
+              </button>
+        <button class="nav-btn" id="desk19-trust19" onclick="bfGo19('trust19')">
+                <span>Trust &amp; Maintenance — Reports, Honesty Labels &amp; Your Data</span>
+                <span class="pill-badge gold">Items 451–500</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>SECOND 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk17-access17" onclick="bfGo17('access17')">
+                <span>Accessibility, Offline &amp; Devices — Display, Packs &amp; Handoff</span>
+                <span class="pill-badge gold">Items 401–450</span>
+              </button>
+        <button class="nav-btn" id="desk17-audit17" onclick="bfGo17('audit17')">
+                <span>Content &amp; Quality — Trackers, Verification &amp; Backup</span>
+                <span class="pill-badge gold">Items 451–500</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FIRST 500</span>
+                <span class="pill-badge burgundy">500 New</span>
+              </div>
+        <button class="nav-btn" id="desk18-ny18" onclick="bfGo18('ny18')">
+                <span>NY Law Deep Dive — CPLR, Calculators &amp; Differences</span>
+                <span class="pill-badge gold">Items 201–250</span>
+              </button>
+        <button class="nav-btn" id="desk18-mpre18" onclick="bfGo18('mpre18')">
+                <span>MPRE &amp; Ethics Deep Dive — Rule by Rule</span>
+                <span class="pill-badge gold">Items 251–300</span>
+              </button>
+        <button class="nav-btn" id="desk18-intel18" onclick="bfGo18('intel18')">
+                <span>App Intelligence — Coach, Modes, Reports &amp; Records</span>
+                <span class="pill-badge gold">Items 451–500</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>SMART STUDY</span>
+                <span class="pill-badge gold">Adaptive</span>
+              </div>
+        <button class="nav-btn" id="desk-nylaw" onclick="bfGo('nylaw')">
+                <span>New York Law Module</span>
+                <span class="pill-badge">NYLC / NYLE</span>
+              </button>
+        <button class="nav-btn" id="desk-offline" onclick="bfGo('offline')">
+                <span>Offline Mode</span>
+                <span class="pill-badge" id="offline-nav-badge">Check</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>FOCUS &amp; DRILLS</span>
+                <span class="pill-badge burgundy">11 Views</span>
+              </div>
+        <button class="nav-btn" id="desk2-rulecards" onclick="bfGo2('rulecards')">
+                <span>Black-Letter Rule Cards</span>
+                <span class="pill-badge">57 Rules</span>
+              </button>
+        <button class="nav-btn" id="desk2-nypractice" onclick="bfGo2('nypractice')">
+                <span>NY-Only Practice Sets</span>
+                <span class="pill-badge">NYLE</span>
+              </button>
+        <button class="nav-btn" id="desk2-glossary" onclick="bfGo2('glossary')">
+                <span>Plain-English Glossary</span>
+                <span class="pill-badge">171 Terms</span>
+              </button>
+        <button class="nav-btn" id="desk2-sync" onclick="bfGo2('sync')">
+                <span>Progress Sync</span>
+                <span class="pill-badge">Export / Import</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>DEEP STUDY</span>
+                <span class="pill-badge gold">20 New</span>
+              </div>
+        <button class="nav-btn" id="desk3-compare" onclick="bfGo3('compare')">
+                <span>Rule Comparison Tables</span>
+                <span class="pill-badge">CL · MPC · NY</span>
+              </button>
+        <button class="nav-btn" id="desk3-bluebook" onclick="bfGo3('bluebook')">
+                <span>Bluebook Citation Drills</span>
+                <span class="pill-badge">10 Drills</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>DEEP FOCUS</span>
+                <span class="pill-badge burgundy">20 New</span>
+              </div>
+        <button class="nav-btn" id="desk4-shortcuts" onclick="bfGo4('shortcuts')">
+                <span>Keyboard Shortcuts</span>
+                <span class="pill-badge">Keys</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>MASTERY LAB</span>
+                <span class="pill-badge burgundy">50 New</span>
+              </div>
+        <button class="nav-btn" id="desk5-statutes" onclick="bfGo5('statutes')">
+                <span>Statute Quick Reference</span>
+                <span class="pill-badge">UCC · FRCP · FRE · MPC</span>
+              </button>
+        <button class="nav-btn" id="desk5-updates" onclick="bfGo5('updates')">
+                <span>Exam &amp; Court Updates + NY Tips</span>
+                <span class="pill-badge burgundy">NCBE · BOLE</span>
+              </button>
+        <button class="nav-btn" id="desk5-pocket" onclick="bfGo5('pocket')">
+                <span>Printable Pocket Cards</span>
+                <span class="pill-badge">Download</span>
+              </button>
+        <button class="nav-btn" id="desk5-settings5" onclick="bfGo5('settings5')">
+                <span>Settings, Backup &amp; Offline Bank</span>
+                <span class="pill-badge burgundy">Your Data</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>EVERYDAY EDGE</span>
+                <span class="pill-badge burgundy">100 New</span>
+              </div>
+        <button class="nav-btn" id="desk6-reference6" onclick="bfGo6('reference6')">
+                <span>Reference — Latin, Glossary, Bluebook</span>
+                <span class="pill-badge">Checker</span>
+              </button>
+        <button class="nav-btn" id="desk6-access6" onclick="bfGo6('access6')">
+                <span>Access &amp; Layout — Themes, Voice, Keys</span>
+                <span class="pill-badge gold">5 Themes</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>EVERYTHING STUDIO</span>
+                <span class="pill-badge burgundy">150 New</span>
+              </div>
+        <button class="nav-btn" id="desk7-prefs7" onclick="bfGo7('prefs7')">
+                <span>Preferences — Reading, Voice, Language</span>
+                <span class="pill-badge">91–105</span>
+              </button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">
+                <span>THE FIVE IMPROVEMENTS</span>
+                <span class="pill-badge burgundy">New</span>
+              </div>
+        <button class="nav-btn" id="desk25-index25" onclick="bfGo25('index25')">
+                <span>Find Anything — A–Z Index of Every Feature</span>
+                <span class="pill-badge">Index</span>
+              </button>
+        <button class="nav-btn" id="desk25-verify25" onclick="bfGo25('verify25')">
+                <span>Video Verification — the Transcript Check, Reported Honestly</span>
+                <span class="pill-badge">Status</span>
+              </button>
+        <button class="nav-btn" id="desk25-speed25" onclick="bfGo25('speed25')">
+                <span>Speed — Load Time &amp; Bundle, Before / After</span>
+                <span class="pill-badge">Measured</span>
+              </button>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div><strong>Case collection · October 16, 2026</strong></div>
+      <div>Family Law is included as a full foundational subject for July 2028 NextGen UBE + NY Law Component (NYLE/NYLC).</div>
+      <div style="display:flex; flex-direction:column; gap:4px; margin-top:4px;">
+        <a href="https://www.ncbex.org/exams/nextgen" target="_blank" rel="noopener">Official NextGen scope ↗</a>
+        <a href="https://www.nybarexam.org" target="_blank" rel="noopener">New York BOLE ↗</a>
+        <a href="https://www.youtube.com/@OwlOrder/videos" target="_blank" rel="noopener">@OwlOrder Lectures ↗</a>
+        <a href="https://www.youtube.com/@OwlOrderCaseFiles/videos" target="_blank" rel="noopener">@OwlOrderCaseFiles Audio ↗</a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== COLUMN 2: CENTER MAIN WORKSPACE ==================== -->
+  <main class="main-center">
+    <!-- GLOBAL SEARCH (subjects, chapters, case briefs, rules) -->
+    <div class="global-search">
+      <input id="global-search-input" class="search-input" type="text" autocomplete="off" spellcheck="false"
+        placeholder="Search subjects, lessons, cases, rules, and published essays"
+        oninput="handleSearchInput()" onfocus="handleSearchInput()" onkeydown="handleSearchKeydown(event)" />
+      <div id="global-search-results" class="search-results" style="display:none;"></div>
+    </div>
+    <div id="main-center-container">
+      <!-- Dynamically populated by JS: Dashboard, Subject Workspace (with 5 tabs), Study Plan, All Assigned Cases, or Studio -->
+    </div>
+  </main>
+
+  <!-- ==================== COLUMN 3: RIGHT SIDEBAR ==================== -->
+  <aside class="sidebar-right">
+    <!-- STUDY PROGRESS -->
+    <div class="card" style="padding:15px; margin-bottom:0;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="eyebrow">STUDY PROGRESS</span>
+        <span class="pill-badge" id="right-progress-pct">0%</span>
+      </div>
+      <div style="font-family:var(--font-serif); font-size:17px; font-weight:600; margin-top:4px;" id="right-progress-count">
+        0 of 938 assigned cases complete
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="right-progress-bar" style="width: 0%;"></div>
+      </div>
+      <div class="streak-row" id="right-study-streak">
+        <span>Study streak</span>
+        <strong id="right-study-streak-count">0 days</strong>
+      </div>
+      <div id="right-subject-bars" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- COURSE OUTLINE (ALL 29 CHAPTERS GROUPED FOR CIVIL PROCEDURE, OR SUBJECT CHAPTERS) -->
+    <div class="card" style="padding:15px; margin-bottom:0;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="eyebrow">COURSE OUTLINE</span>
+        <span class="pill-badge" id="outline-subject-badge">29 Chapters</span>
+      </div>
+      <div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;" id="outline-subject-subtitle">
+        Civil Procedure · Full sequence
+      </div>
+      <div id="right-course-outline-list" style="margin-top:8px; max-height:420px; overflow-y:auto; padding-right:3px;"></div>
+    </div>
+
+    <!-- SUGGESTED NEXT STEPS -->
+    <div class="card" style="padding:15px; margin-bottom:0;">
+      <div class="eyebrow">SUGGESTED NEXT STEPS</div>
+      <ul style="margin-top:8px; padding-left:16px; font-size:12px; color:var(--text-secondary); display:flex; flex-direction:column; gap:6px;">
+        <li>Watch the assigned <strong>@OwlOrder</strong> lecture or review the ready-to-record script for any unfilmed chapter.</li>
+        <li>Read the <strong>4-part Resources</strong> breakdown (Plain English, Rules + Exceptions, Landmark Cases, Worked Applications) + <strong>NY CPLR Distinction</strong>.</li>
+        <li>Listen to the <strong>@OwlOrderCaseFiles</strong> audio case brief and check off the 8-part case brief.</li>
+        <li>Complete the <strong>Whole-lecture test</strong> (including NextGen Select 2-of-6 MCQs &amp; Integrated Question Sets) and flip all <strong>40 Flashcards</strong>.</li>
+      </ul>
+    </div>
+
+    <!-- POMODORO TIMER (wired by features2.js; lives in the flow of this column) -->
+    <div class="card" style="padding:15px; margin-bottom:0;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="eyebrow">POMODORO TIMER</span>
+        <span class="pill-badge burgundy" id="bf2-pomo-mode">FOCUS</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap;">
+        <span id="bf2-pomo-time" style="font-family:var(--font-serif); font-size:27px; font-weight:700; line-height:1;">25:00</span>
+        <button class="btn btn-sm btn-primary" id="bf2-pomo-start" onclick="bf2PomoToggle()">Start</button>
+        <button class="btn btn-sm" onclick="bf2PomoSkip()">Skip</button>
+        <button class="btn btn-sm" onclick="bf2PomoReset()">Reset</button>
+      </div>
+      <div id="bf2-pomo-cycles" style="font-size:12px; color:var(--text-muted); margin-top:7px;">0 cycles done · 25-minute focus, 5-minute break</div>
+    </div>
+  </aside>
+
+
+  <!-- FOCUS MODE EXIT (visible only while focus mode is on) -->
+  <button class="btn btn-primary focus-exit-btn" id="focus-exit-btn" onclick="toggleFocusMode(false)">Exit Focus Mode</button>
+
+  <!-- BOTTOM NAVIGATION (all widths, always visible, thumb-reach) -->
+  <div class="more-backdrop" id="more-backdrop" style="display:none;" onclick="bfToggleMore(false)"></div>
+  <nav class="bottom-nav" id="bottom-nav" aria-label="Main navigation">
+    <div class="bottom-nav-inner">
+      <button class="bnav-btn" id="bnav-dashboard" data-ia="home" onclick="bfIaHome()"><span>Home</span></button>
+      <button class="bnav-btn" data-ia="learn" onclick="bfIaGroup('learn')"><span>Learn</span></button>
+      <button class="bnav-btn" data-ia="practice" onclick="bfIaGroup('practice')"><span>Practice</span></button>
+      <button class="bnav-btn" data-ia="review" onclick="bfIaGroup('review')"><span>Review</span></button>
+      <button class="bnav-btn" data-ia="plan" onclick="bfIaGroup('plan')"><span>Plan</span></button>
+      <button class="bnav-btn" data-ia="ny" onclick="bfIaGroup('ny')"><span>NY</span></button>
+      <button class="bnav-btn" id="bnav-more" data-ia="tools" onclick="bfIaGroup('tools')" aria-controls="more-panel"><span>Tools</span></button>
+    </div>
+  </nav>
+
+  <script defer src="assets/js/question-bank.js"></script>
+  <script defer src="assets/js/app.js"></script>
+  <script defer src="assets/js/expanded-lectures.js"></script>
+  <script defer src="assets/js/video-links.js"></script>
+  <script defer src="assets/js/deep-resources.js"></script>
+  <script defer src="assets/js/civpro-tests.js"></script>
+  <script defer src="assets/js/whole-lectures.js"></script>
+  <script defer src="assets/js/case-briefs.js"></script>
+  <script defer src="assets/js/contracts-rematch.js"></script>
+  <script defer src="assets/js/contracts-deep-resources.js"></script>
+  <script defer src="assets/js/contracts-tests.js"></script>
+  <script defer src="assets/js/contracts-briefs.js"></script>
+  <script defer src="assets/js/contracts-whole-lectures.js"></script>
+  <script defer src="assets/js/torts-rematch.js"></script>
+  <script defer src="assets/js/torts-deep-resources.js"></script>
+  <script defer src="assets/js/torts-deep-resources-2.js"></script>
+  <script defer src="assets/js/torts-deep-resources-3.js"></script>
+  <script defer src="assets/js/torts-tests.js"></script>
+  <script defer src="assets/js/torts-briefs.js"></script>
+  <script defer src="assets/js/torts-whole-lectures.js"></script>
+  <script defer src="assets/js/civpro-tests-2.js"></script>
+  <script defer src="assets/js/fill100-civpro1.js"></script>
+  <script defer src="assets/js/contracts-tests-2.js"></script>
+  <script defer src="assets/js/torts-tests-2.js"></script>
+  <script defer src="assets/js/video-links-2.js"></script>
+  <script defer src="assets/js/sim-data.js"></script>
+  <script defer src="assets/js/simulator.js"></script>
+  <script defer src="assets/js/busassoc-rematch.js"></script>
+  <script defer src="assets/js/busassoc-deep-resources.js"></script>
+  <script defer src="assets/js/busassoc-deep-resources-2.js"></script>
+  <script defer src="assets/js/busassoc-briefs.js"></script>
+  <script defer src="assets/js/busassoc-tests.js"></script>
+  <script defer src="assets/js/busassoc-whole-lectures.js"></script>
+  <script defer src="assets/js/crim-rematch.js"></script>
+  <script defer src="assets/js/crim-deep-resources.js"></script>
+  <script defer src="assets/js/crim-deep-resources-2.js"></script>
+  <script defer src="assets/js/crim-tests.js"></script>
+  <script defer src="assets/js/crim-briefs.js"></script>
+  <script defer src="assets/js/crim-whole-lectures.js"></script>
+  <script defer src="assets/js/evid-rematch.js"></script>
+  <script defer src="assets/js/evid-deep-resources.js"></script>
+  <script defer src="assets/js/evid-deep-resources-2.js"></script>
+  <script defer src="assets/js/evid-briefs.js"></script>
+  <script defer src="assets/js/evid-tests.js"></script>
+  <script defer src="assets/js/evid-whole-lectures.js"></script>
+  <script defer src="assets/js/features.js"></script>
+  <script defer src="assets/js/features2.js"></script>
+  <script defer src="assets/js/features3.js"></script>
+  <script defer src="assets/js/conlaw-rematch.js"></script>
+  <script defer src="assets/js/conlaw-deep-resources.js"></script>
+  <script defer src="assets/js/conlaw-deep-resources-2.js"></script>
+  <script defer src="assets/js/conlaw-briefs.js"></script>
+  <script defer src="assets/js/conlaw-tests.js"></script>
+  <script defer src="assets/js/conlaw-whole-lectures.js"></script>
+  <script defer src="assets/js/property-rematch.js"></script>
+  <script defer src="assets/js/property-deep-resources.js"></script>
+  <script defer src="assets/js/property-deep-resources-2.js"></script>
+  <script defer src="assets/js/property-briefs.js"></script>
+  <script defer src="assets/js/property-briefs-2.js"></script>
+  <script defer src="assets/js/property-briefs-3.js"></script>
+  <script defer src="assets/js/property-tests.js"></script>
+  <script defer src="assets/js/property-whole-lectures.js"></script>
+  <script defer src="assets/js/family-rematch.js"></script>
+  <script defer src="assets/js/family-deep-resources.js"></script>
+  <script defer src="assets/js/family-deep-resources-2.js"></script>
+  <script defer src="assets/js/family-briefs.js"></script>
+  <script defer src="assets/js/family-briefs-2.js"></script>
+  <script defer src="assets/js/family-tests.js"></script>
+  <script defer src="assets/js/family-whole-lectures.js"></script>
+  <script defer src="assets/js/features4.js"></script>
+  <script defer src="assets/js/features5.js"></script>
+  <script defer src="assets/js/features6.js"></script>
+  <script defer src="assets/js/features7.js"></script>
+  <script defer src="assets/js/features8.js"></script>
+  <script defer src="assets/js/features9.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script defer src="assets/js/features10.js"></script>
+  <script defer src="assets/js/features11.js"></script>
+  <script defer src="assets/js/features12.js"></script>
+  <script defer src="assets/js/essay-archive-full.js"></script>
+  <script defer src="assets/js/channel-refresh.js"></script>
+  <script defer src="assets/js/features13.js"></script>
+  <script defer src="assets/js/features14.js"></script>
+  <script defer src="assets/js/features15.js"></script>
+  <script defer src="assets/js/features16.js"></script>
+  <script defer src="assets/js/features17.js"></script>
+  <script defer src="assets/js/features18.js"></script>
+  <script defer src="assets/js/features19.js"></script>
+  <script defer src="assets/js/features20.js"></script>
+  <script defer src="assets/js/features21.js"></script>
+  <script defer src="assets/js/features22.js"></script>
+  <script defer src="assets/js/features23.js"></script>
+  <script defer src="assets/js/features24.js"></script>
+  <script defer src="assets/js/features25.js"></script>
+  <script defer src="assets/js/features26.js"></script>
+  <script defer src="assets/js/features27.js"></script>
+  <script defer src="assets/js/channel-refresh-2.js"></script>
+  <script defer src="assets/js/features29.js"></script>
+  <script defer src="assets/js/features30.js"></script>
+  <script defer src="assets/js/features31.js"></script>
+  <script defer src="assets/js/features32.js"></script>
+  <script defer src="assets/js/fill100-civpro2.js"></script>
+  <script defer src="assets/js/fill100-civpro3.js"></script>
+  <script defer src="assets/js/fill100-civpro4.js"></script>
+  <script defer src="assets/js/fill100-civpro5.js"></script>
+  <script defer src="assets/js/fill100-civpro6.js"></script>
+  <script defer src="assets/js/fill100-civpro7.js"></script>
+  <script defer src="assets/js/fill100-civpro8.js"></script>
+  <script defer src="assets/js/fill100-civpro9.js"></script>
+  <script defer src="assets/js/fill100-civpro10.js"></script>
+  <script defer src="assets/js/rekey-balance.js"></script>
+  <script defer src="assets/js/features33.js"></script>
+  <script defer src="assets/js/banks/civpro-01.js"></script>
+  <script defer src="assets/js/banks/civpro-02.js"></script>
+  <script defer src="assets/js/nextgen-bank.js"></script>
+  <script defer src="assets/js/ia-groups.js"></script>
+  <script defer src="assets/js/ia-nav.js"></script>
+  <script defer src="assets/js/youtube-wire.js"></script>
+  <script defer src="assets/js/lecture-library-data.js"></script>
+  <script defer src="assets/js/lecture-library.js"></script>
+<script defer src="assets/js/lecture-partners.js"></script>
+<script defer src="assets/js/resource-gaps-2028.js"></script>
+<script defer src="assets/js/site-tests-2028.js"></script>
+<script defer src="assets/js/site2028-ui.js"></script>
+</body>
+</html><script>(() => {
+  addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.composedPath().find((node) =>
+      node instanceof HTMLAnchorElement || node instanceof HTMLAreaElement);
+    if (!link || link.hasAttribute("download")) return;
+    let url;
+    try { url = new URL(link.href); } catch { return; }
+    if ((url.protocol !== "https:" && url.protocol !== "http:") || url.origin === location.origin) return;
+    if (["", "_self", "_top", "_parent"].includes(link.target.toLowerCase())) link.target = "_blank";
+  });
+})();</script>
