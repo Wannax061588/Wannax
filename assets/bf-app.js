@@ -265,14 +265,33 @@ function renderHome() {
       '</span><span class="s">' + esc(h[2]) + "</span></button>";
   });
   html += "</div>";
-  html += '<h2 style="font-size:1rem;margin:1.25rem 0 .5rem" class="gold">Subjects</h2><div class="stack">';
+  var BF_SUBJ_ICONS = { "Civil Procedure": "\u2696\ufe0f", "Constitutional Law": "\ud83c\udfdb\ufe0f", "Contracts": "\ud83d\udcdc", "Criminal Law & Procedure": "\ud83d\udea8", "Evidence": "\ud83d\udd0d", "Real Property": "\ud83c\udfe0", "Torts": "\u26a0\ufe0f", "Business Associations": "\ud83c\udfe2", "Family Law": "\ud83d\udc6a" };
+  function bfPodCount(group) {
+    return PODCASTS.filter(function (x) {
+      if (/^Official /.test(x.series)) return group === "Official";
+      if (/Mistake-Driven/.test(x.series)) return group === "Mistake-Driven";
+      return x.subject === group;
+    }).length;
+  }
+  function bfSubjCard(group, title, icon, line1, cls) {
+    return '<button type="button" class="bf-subjcard ' + (cls || "") + '" data-act="subjectPodcasts" data-subject="' + esc(group) +
+      '" aria-label="' + esc(title) + ' podcasts"><span class="bf-subjicon" aria-hidden="true">' + icon + '</span>' +
+      '<span class="bf-subjtitle">' + esc(title) + '</span>' +
+      '<span class="bf-subjmeta">' + esc(line1) + '</span>' +
+      '<span class="bf-subjpill">\ud83c\udfa7 ' + bfPodCount(group) + ' podcasts</span>' +
+      '<span class="bf-subjgo" aria-hidden="true">Listen \u203a</span></button>';
+  }
+  html += '<div class="bf-subjhead"><h2>Subjects</h2><p>Tap a subject to listen to its podcasts</p></div><div class="bf-subjgrid">';
   SUBJECTS.forEach(function (sub) {
     var q = QUESTIONS.filter(function (x) { return x.subject === sub; }).length;
     var cd = CARDS.filter(function (x) { return x.subject === sub; }).length;
-    var pod = PODCASTS.filter(function (x) { return x.subject === sub; }).length;
-    html += '<button type="button" class="rowbtn" data-act="subject" data-subject="' + esc(sub) + '"><span class="grow"><span class="t">' + esc(sub) +
-      '</span><span class="s">' + q.toLocaleString("en-US") + " questions · " + cd + " cards · " + pod + ' podcasts</span></span><span class="chev" aria-hidden="true">›</span></button>';
+    html += bfSubjCard(sub, sub, BF_SUBJ_ICONS[sub] || "\u2696\ufe0f",
+      q.toLocaleString("en-US") + " questions \u00b7 " + cd + " cards", "");
   });
+  html += bfSubjCard("Official", "Official Essays & Questions", "\ud83c\udfdb\ufe0f",
+    c.essays + " official essays \u00b7 " + c.writing + " writing tasks", "bf-subj-official");
+  html += bfSubjCard("Mistake-Driven", "Mistake-Driven", "\ud83c\udfaf",
+    "Trap patterns, one episode per subject", "bf-subj-mistake bf-subj-wide");
   html += "</div>";
   return html;
 }
@@ -808,7 +827,11 @@ function renderPodcasts() {
   }
   var groupOrder = ["Civil Procedure", "Constitutional Law", "Contracts", "Criminal Law & Procedure", "Evidence", "Real Property", "Torts", "Business Associations", "Family Law", "Official", "Mistake-Driven"];
   PODCASTS.forEach(function (e) { var g = podGroup(e); if (groupOrder.indexOf(g) < 0) groupOrder.push(g); });
+  if (S.podGroup) {
+    html += '<p class="mb"><button type="button" class="ghostbtn" data-act="podcastsAll">\u2190 All ' + PODCASTS.length + ' podcasts, every subject</button></p>';
+  }
   groupOrder.forEach(function (name) {
+    if (S.podGroup && name !== S.podGroup) return;
     var eps = PODCASTS.filter(function (e) { return podGroup(e) === name; });
     if (!eps.length) return;
     var note = name === "Official" ? "Official essays and official questions — approach, how to start writing, topics covered, in-depth BarForge explanations." : name === "Mistake-Driven" ? "Trap-pattern episodes, one per subject, built from common wrong-answer patterns." : "Essentials (must-know rule + biggest trap) plus Deep Dive (elements, exceptions, New York distinctions, examples, traps, essay moves).";
@@ -1493,6 +1516,8 @@ app.addEventListener("click", function (ev) {
     case "speakSetup": go({ screen: "speakSetup", setsOpen: false }); break;
     case "testsSetup": go({ screen: "testsSetup", subject: "Mixed", length: 25 }); break;
     case "podcasts": go({ screen: "podcasts" }); break;
+    case "subjectPodcasts": go({ screen: "podcasts", podGroup: el.getAttribute("data-subject") }); break;
+    case "podcastsAll": go({ screen: "podcasts" }); break;
     case "essays": go({ screen: "essays", filter: "All" }); break;
     case "browse": go({ screen: "browse", subject: "All", term: "" }); break;
     case "alarm": go({ screen: "alarm", alarmInput: P.alarm || "07:00", saved: false }); break;

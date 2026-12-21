@@ -218,3 +218,51 @@
   html.bf-sepia .bf-hl-chip.on { background: #c9a227; color: #0a1e3f; }
   html.bf-sepia .bf-hl-sheetsource { color: #6d5c3d; }
   @media print { .bf-hl-ui { display: none !important; } }
+
+  /* Subjects card grid (redo Dec 20, 2026 — Gio disliked list rows) */
+  .bf-subjhead { margin: 1.75rem 0 .85rem; }
+  .bf-subjhead h2 { font-size: 1.35rem; font-weight: 800; letter-spacing: .01em; color: #e8cd6a; margin: 0; }
+  .bf-subjhead p { margin: .25rem 0 0; font-size: .9rem; color: #b8c7e0; }
+  .bf-subjgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+  @media (min-width: 640px) { .bf-subjgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 340px) { .bf-subjgrid { grid-template-columns: minmax(0, 1fr); } }
+  .bf-subjcard { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .45rem;
+    width: 100%; min-width: 0; min-height: 168px; text-align: left; overflow: hidden;
+    border-radius: 1.25rem; border: 1px solid rgba(201,162,39,.5); color: #fff; cursor: pointer;
+    background: linear-gradient(155deg, rgba(201,162,39,.20), rgba(255,255,255,.06) 48%, rgba(10,30,63,.55));
+    padding: 1rem .95rem .9rem; box-shadow: 0 6px 20px rgba(0,0,0,.38);
+    transition: transform .12s ease, border-color .12s ease, background .12s ease; }
+  .bf-subjcard::after { content: ""; position: absolute; right: -34px; top: -34px; width: 96px; height: 96px;
+    border-radius: 50%; background: radial-gradient(circle, rgba(232,205,106,.28), rgba(232,205,106,0) 70%); pointer-events: none; }
+  .bf-subjcard:hover { border-color: rgba(232,205,106,.9); transform: translateY(-2px); }
+  .bf-subjcard:active { transform: scale(.98); }
+  .bf-subjcard:focus-visible { outline: 3px solid #e8cd6a; outline-offset: 2px; }
+  .bf-subjicon { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; flex-shrink: 0;
+    border-radius: 16px; font-size: 1.65rem; line-height: 1;
+    background: linear-gradient(145deg, rgba(232,205,106,.32), rgba(201,162,39,.12));
+    border: 1px solid rgba(232,205,106,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+  .bf-subjtitle { display: block; max-width: 100%; font-weight: 800; font-size: 1.02rem; line-height: 1.28;
+    overflow-wrap: break-word; hyphens: auto; }
+  .bf-subjmeta { display: block; max-width: 100%; font-size: .8rem; line-height: 1.45; color: #b8c7e0; overflow-wrap: break-word; }
+  .bf-subjpill { display: inline-flex; align-items: center; gap: .3rem; margin-top: auto;
+    border-radius: 999px; padding: .3rem .7rem; font-size: .82rem; font-weight: 800; color: #0a1e3f;
+    background: linear-gradient(180deg, #e8cd6a, #c9a227); box-shadow: 0 3px 10px rgba(201,162,39,.35); white-space: nowrap; }
+  .bf-subjgo { font-size: .82rem; font-weight: 700; color: #e8cd6a; }
+  .bf-subj-official { border-color: rgba(157,140,255,.65);
+    background: linear-gradient(155deg, rgba(157,140,255,.26), rgba(255,255,255,.06) 50%, rgba(10,30,63,.55)); }
+  .bf-subj-official .bf-subjicon { background: linear-gradient(145deg, rgba(157,140,255,.4), rgba(157,140,255,.14)); border-color: rgba(157,140,255,.7); }
+  .bf-subj-official .bf-subjpill { background: linear-gradient(180deg, #cfc6ff, #9d8cff); }
+  .bf-subj-official .bf-subjgo { color: #cfc6ff; }
+  .bf-subj-mistake { border-color: rgba(248,113,113,.55);
+    background: linear-gradient(155deg, rgba(248,113,113,.2), rgba(201,162,39,.1) 55%, rgba(10,30,63,.55)); }
+  .bf-subj-mistake .bf-subjicon { background: linear-gradient(145deg, rgba(248,113,113,.35), rgba(248,113,113,.12)); border-color: rgba(248,113,113,.6); }
+  .bf-subj-wide { grid-column: 1 / -1; min-height: 0; }
+  @media (min-width: 640px) { .bf-subj-wide { grid-column: span 2; } }
+  html.bf-light .bf-subjhead h2 { color: #8a6d10; }
+  html.bf-light .bf-subjhead p, html.bf-light .bf-subjmeta { color: #44597a; }
+  html.bf-light .bf-subjcard { color: #12233f; background: linear-gradient(155deg, rgba(201,162,39,.22), rgba(255,255,255,.92) 55%); }
+  html.bf-light .bf-subjgo { color: #8a6d10; }
+  html.bf-sepia .bf-subjhead h2 { color: #8a6d10; }
+  html.bf-sepia .bf-subjhead p, html.bf-sepia .bf-subjmeta { color: #6d5c3d; }
+  html.bf-sepia .bf-subjcard { color: #3a2f1c; background: linear-gradient(155deg, rgba(201,162,39,.24), rgba(255,252,244,.94) 55%); }
+  html.bf-sepia .bf-subjgo { color: #8a6d10; }
