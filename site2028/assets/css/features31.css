@@ -1,0 +1,8 @@
+/* BarForge — Per-Lecture Cases coverage view (bf31) */
+.bf31-card {
+  border: 1px solid var(--border-color, #d6d0c2);
+  background: var(--bg-card, #fcfbf8);
+  border-radius: 12px; padding: 14px; margin: 10px 0;
+  font-size: 15px; line-height: 1.55;
+}
+.bf31-line { margin: 5px 0; font-size: 14px; line-height: 1.6; }

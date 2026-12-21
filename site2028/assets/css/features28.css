@@ -1,0 +1,11 @@
+/* BarForge — YouTube audit view (bf28) */
+.bf28-card {
+  border: 1px solid var(--border-color, #d6d0c2);
+  background: var(--bg-card, #fcfbf8);
+  border-radius: 12px; padding: 14px; margin: 10px 0;
+  font-size: 15px; line-height: 1.55;
+}
+.bf28-chip {
+  display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--border-strong, #c2bba8); margin: 2px;
+}
