@@ -1,0 +1,1241 @@
+/* Civil Procedure lecture 11 — Discovery scope, work product, and sanctions.
+   One hundred NextGen items. Federal law. */
+(function () {
+  var L = "ABCDEF";
+  function one(n, slot, stem, correct, wrongs, whyC, whyW) {
+    slot = (n - 1) % 4;
+    var options = wrongs.slice();
+    options.splice(slot, 0, correct);
+    var exp = "Correct: " + L[slot] + ". " + whyC + " ";
+    var w = 0;
+    for (var i = 0; i < 4; i++) {
+      if (i === slot) continue;
+      exp += L[i] + " fails because " + whyW[w++] + " ";
+    }
+    return {
+      id: "civpro-11-" + String(n).padStart(3, "0"),
+      subjectId: "civpro",
+      type: "single",
+      badge: "NextGen · Select one of four · Federal law",
+      stem: n + ". " + stem,
+      options: options,
+      correctIndices: [slot],
+      explanation: exp.trim()
+    };
+  }
+  function two(n, slots, stem, six, whyC, whyW) {
+    var trues = six.slice(0, 2);
+    var falses = six.slice(2);
+    var sorted = slots.slice().sort(function (a, b) { return a - b; });
+    var options = [];
+    var c = 0, w = 0;
+    for (var i = 0; i < 6; i++) {
+      if (sorted.indexOf(i) !== -1) options.push(trues[c++]);
+      else options.push(falses[w++]);
+    }
+    var names = sorted.map(function (i) { return L[i]; });
+    var exp = "Correct: " + names[0] + " and " + names[1] + ". ";
+    sorted.forEach(function (i, k) { exp += L[i] + " is right because " + whyC[k] + " "; });
+    var ww = 0;
+    for (var j = 0; j < 6; j++) {
+      if (sorted.indexOf(j) !== -1) continue;
+      exp += L[j] + " fails because " + whyW[ww++] + " ";
+    }
+    return {
+      id: "civpro-11-" + String(n).padStart(3, "0"),
+      subjectId: "civpro",
+      type: "multi2of6",
+      badge: "NextGen · Select two of six · Federal law",
+      stem: n + ". " + stem + " Select the two accurate statements.",
+      options: options,
+      correctIndices: sorted.slice(),
+      explanation: exp.trim()
+    };
+  }
+  var bank = [];
+
+  bank.push(one(1, 0,
+    "A Duluth ropewalk sues a cordage house over one spoiled hawser lot. The cordage house demands twelve years of family letters, saying good cause still opens inquiry into the whole subject matter of a civil action.",
+    "Scope is nonprivileged matter relevant to a claim or defense and proportional, and the subject-matter expansion is gone.",
+    ["Good cause still opens the whole subject matter of an action, even when no claim or defense is touched during this suit.",
+     "Family letters are obtainable because any paper a litigant holds falls inside federal discovery scope.",
+     "This shipment dispute has no discovery phase, so letter demands wait for the trial judge to take proof."],
+    "Rule 26(b)(1) now limits discovery to nonprivileged matter relevant to any party's claim or defense and proportional to the needs of the case. The 2015 amendment removed the former permission to seek matter relevant only to the subject matter of the action on a showing of good cause. Family correspondence unrelated to the hawser lot is outside that scope.",
+    ["The subject-matter expansion is not part of the current scope rule.",
+     "Possession of a paper does not make it relevant to a pleaded claim or defense.",
+     "A federal civil action has a discovery phase. The defect here is scope, not the absence of discovery."]));
+
+  bank.push(one(2, 1,
+    "In a Mobile suit about one week of spoiled oysters, counsel serves a demand for customer lists from unrelated ports and labels the demand reasonably calculated to lead to admissible evidence, as if that clause were the scope test.",
+    "That clause was deleted and does not define scope, which is relevance to a claim or defense plus proportionality.",
+    ["The clause remains the scope test, so a demand is proper whenever it might lead toward admissible proof in court.",
+     "Scope is whatever counsel hopes to learn, and proportionality is a courtesy the court may not enforce.",
+     "Quoting the deleted clause makes a demand proper, without regard to the claim pleaded or the burden."],
+    "The 2015 amendment deleted the phrase 'reasonably calculated to lead to the discovery of admissible evidence' because courts had misread it as the definition of scope. Discoverable matter is nonprivileged, relevant to a claim or defense, and proportional. An unrelated customer list fails that test.",
+    ["The deleted phrase is not the current definition of scope.",
+     "Proportionality is part of the scope rule, and the court enforces it.",
+     "A quotation from the old clause does not satisfy relevance or proportionality."]));
+
+  bank.push(one(3, 2,
+    "A Bangor violin shop seeks a varnish maker's short note of what a dockhand said about the leaking drum that allegedly ruined one shipment. The maker objects that the remark would be hearsay if offered at trial.",
+    "The note can be discovered if it is relevant and proportional, because discoverability does not require admissibility.",
+    ["Hearsay sits outside discovery, because discoverability and admissibility are the same gate in this suit in this suit.",
+     "The remark is barred unless the shop first shows the dockhand will testify live at the upcoming trial.",
+     "Relevance dropped out of scope, so any short note is discoverable even with no tie to a pleaded claim."],
+    "Rule 26(b)(1) states that information within the scope of discovery need not be admissible in evidence to be discoverable. A nonprivileged note relevant to the ruined shipment, and modest in burden, can be discovered even if the dockhand's remark would be hearsay at trial.",
+    ["Admissibility is not the test for discoverability.",
+     "The shop need not promise live testimony before a relevant, proportional note is discoverable.",
+     "Relevance to a claim or defense remains part of scope. A short page is not enough by itself."]));
+
+  bank.push(one(4, 3,
+    "In a federal maritime suit, a Key West charter firm withholds a confidential email in which its manager asked company counsel for legal advice about a collision. The plaintiff says the email is relevant and cheap to produce.",
+    "Privileged communications stay outside scope even when they are relevant and cheap to copy for the opponent.",
+    ["Relevance plus low cost defeats privilege, so the advice email is produced along with the ordinary file.",
+     "Privilege protects the collision facts themselves and leaves the advice email freely obtainable here.",
+     "Proportionality replaced privilege, so a short relevant email is produced on request in this maritime suit now."],
+    "Rule 26(b)(1) reaches nonprivileged matter. A confidential communication seeking legal advice can be withheld as privileged even though it bears on a claim and would be easy to copy. The underlying facts of the collision remain obtainable by other discovery. A withholding party describes the claim under Rule 26(b)(5) without handing over the email.",
+    ["Low burden does not overcome privilege.",
+     "The privilege covers the communication, not the underlying facts, and it does not make the email freely obtainable.",
+     "Proportionality did not repeal privilege. Both limits appear in the scope rule."]));
+
+  bank.push(one(5, 0,
+    "A Butte assay office sues for $2,200 over one mistested ore sample. The defendant demands forensic imaging of ten years of servers, at a cost far above the claim, though the sample file itself is readily available.",
+    "The imaging is not proportional, because its expense dwarfs the claim and a narrow file is already available.",
+    ["Any chance of a relevant message ends the inquiry, and cost plays no part in the scope decision here.",
+     "The requester funds every search as the starting rule, so the imaging proceeds without a scope ruling.",
+     "Claims under a few thousand dollars have no discovery at all, so even the sample file stays out of reach now."],
+    "Rule 26(b)(1) requires proportionality, including the amount in controversy, the importance of the discovery in resolving the issues, and whether the burden or expense outweighs the likely benefit. Imaging a decade of servers for a $2,200 sample dispute, when the sample file is available, fails that balance. Rule 26(b)(2)(C) directs the court to limit discovery that is outside Rule 26(b)(1).",
+    ["Possible relevance does not excuse a disproportionate burden.",
+     "The responding party ordinarily bears the cost of ordinary production. That presumption is not a reason to allow a disproportionate search, and cost-shifting is not the starting point.",
+     "A modest amount in controversy narrows discovery. It does not abolish discovery of the central file."]));
+
+  bank.push(one(6, 1,
+    "A Galveston longshore worker sues under a federal civil-rights statute for retaliation, seeking modest lost wages and an order stopping an ongoing practice. The employer calls comparator files disproportional because the wages are small.",
+    "Issue importance is its own proportionality factor, so modest wages do not by themselves defeat focused files.",
+    ["The dollar figure is the single proportionality factor, so modest wages end discovery of comparator files.",
+     "An injunction request is exempt from proportionality and entitles the worker to the employer's whole archive now.",
+     "Civil-rights claims skip discovery and are tried on the pleadings, with no exchange of files at all."],
+    "The proportionality factors in Rule 26(b)(1) include the importance of the issues at stake, not just the amount in controversy. A retaliation claim about an ongoing practice can justify focused discovery of the comparator and decision files that bear on that claim. A demand that swamps the case can still be narrowed.",
+    ["Amount in controversy is one factor among several, not the single factor.",
+     "An injunction does not exempt a case from proportionality or open the whole archive.",
+     "Federal civil-rights claims are tried with discovery. The pleadings do not replace it."]));
+
+  bank.push(one(7, 2,
+    "An Ithaca technician sues under the federal Equal Pay Act. Comparator pay records for two years sit in the institute's payroll system, which the technician cannot reach. The institute objects that compiling them is inconvenient.",
+    "Relative access favors production of those pay records, and inconvenience in compiling them does not outweigh it.",
+    ["The party with less access rebuilds the opponent's payroll from memory rather than from the holder's files today.",
+     "Relative access was dropped from the proportionality factors and cannot affect this federal pay dispute.",
+     "Payroll records are undiscoverable in a pay case because they contain numbers rather than narratives."],
+    "Rule 26(b)(1) lists the parties' relative access to relevant information as a proportionality factor. The institute alone holds the comparator data that matters to an equal-pay claim. The burden of compiling a defined two-year set does not outweigh that access gap or the benefit of the records.",
+    ["The party who lacks the records is not told to invent them from memory.",
+     "Relative access was added to the scope factors. It is part of the current balance.",
+     "Numbers in a payroll file are often the central evidence in a pay case. Their form does not exclude them."]));
+
+  bank.push(one(8, 3,
+    "A Flagstaff balloon firm, asked for the contract and two change orders actually in dispute, answers with one line: 'Objection, not proportional.' It states no burden, produces nothing, and seeks no protective order.",
+    "A bare proportionality slogan is not a specific objection, and it does not suspend the duty to respond.",
+    ["Uttering the word proportional suspends any duty to explain, to object with reasons, or to produce files.",
+     "The objecting party is the final judge of proportionality, and the court has no role in the dispute.",
+     "The requester proves every proportionality factor inside the request itself before a response comes due."],
+    "The 2015 Committee Note explains that moving proportionality into Rule 26(b)(1) does not let a party refuse discovery with a boilerplate objection, and it does not assign every proportionality consideration to the requester. The party who knows the burden should explain it. Objections are stated with specific grounds. On these facts the one-line objection fails.",
+    ["A label, without reasons, does not suspend the response.",
+     "The court decides a proportionality dispute. The objector does not have the last word.",
+     "The requester does not carry every factor before a response is due. The objector shares the responsibility to explain burden."]));
+
+  bank.push(one(9, 0,
+    "After a client fell, a Bozeman guide service's lawyer interviewed three other guides who saw the fall and wrote their accounts. The client calls those accounts attorney-client communications. The guides were not consulting that lawyer for advice.",
+    "The accounts are not attorney-client communications. Any shield is work product, a different doctrine.",
+    ["Witness accounts taken by a lawyer are attorney-client communications because the lawyer held the pen.",
+     "Hickman removed protection for papers a lawyer prepares, so the accounts are handed over on request.",
+     "Work product and attorney-client privilege are one shield and yield on the same showing in every case."],
+    "Hickman v. Taylor protected the lawyer's trial preparation as work product and said the Court was not applying the attorney-client privilege. Statements of third-party witnesses are not a client's confidential request for legal advice. Rule 26(b)(3) is the work-product rule. It is distinct from privilege, and ordinary work product can be reached only on the rule's special showing, which this stem does not supply.",
+    ["A lawyer's pen does not turn a third party's account into an attorney-client communication.",
+     "Hickman created protection for a lawyer's trial preparation. It did not abolish it.",
+     "The two shields have different elements. Privilege is not the work-product showing, and work product is not privilege."]));
+
+  bank.push(one(10, 1,
+    "A Cedar Rapids seed buyer wants a signed interview of a warehouse worker, taken for anticipated litigation. The worker is alive, local, and willing to be deposed. The buyer says the interview would be cheaper than taking the deposition.",
+    "Cheaper access is not substantial need plus inability to get a substantial equivalent without undue hardship.",
+    ["Ordinary work product is produced whenever it is relevant, with no further showing required of the seeker now.",
+     "A lower price for the interview is itself the undue-hardship showing the work-product rule describes.",
+     "A signed factual interview is opinion work product and is produced because a deposition would cost more."],
+    "Rule 26(b)(3)(A) allows discovery of ordinary work product only when the materials are otherwise discoverable and the party shows substantial need and that it cannot, without undue hardship, obtain the substantial equivalent by other means. A living witness who can be deposed is the substantial equivalent. Saving money is not that showing.",
+    ["Relevance does not by itself overcome ordinary work product.",
+     "Undue hardship is the inability to get the substantial equivalent, not a preference for a cheaper copy.",
+     "A signed factual interview is ordinary work product, and a cost preference is not the showing that reaches even that tier."]));
+
+  bank.push(one(11, 2,
+    "The lookout on a Marquette ferry gave the carrier's lawyer a signed factual account the morning after a buoy strike, then died. No other person saw the buoy. The opponent seeks that signed account.",
+    "Ordinary work product yields here, because the death leaves no substantial equivalent without undue hardship.",
+    ["The lookout's death ends all inquiry into the buoy, so the signed account stays unread in this action.",
+     "A signed factual account is opinion work product whenever a lawyer collected it from a witness in this action.",
+     "Work-product protection lapses at death, so the account is produced with no need showing at all in this action."],
+    "Rule 26(b)(3)(A) permits discovery of documents prepared in anticipation of litigation when the seeker shows substantial need and cannot obtain the substantial equivalent without undue hardship. A signed factual account is ordinary work product. The witness's death, with no other observer, is the classic substantial-need case from Hickman.",
+    ["Death does not close the topic. It is a reason the account may be reached.",
+     "A witness's signed factual account is ordinary work product, not the lawyer's mental impressions.",
+     "Protection does not lapse by itself at death. The rule still requires the special showing, which these facts supply."]));
+
+  bank.push(one(12, 3,
+    "A Hoboken terminal's lawyer wrote a memo for the pending suit ranking witnesses, marking harmful documents, and setting out the defense theory. The opponent says the memo would help and that counsel will not volunteer it.",
+    "Opinion work product stays protected, because a helpfulness showing does not open mental impressions and legal theories.",
+    ["Helpfulness to trial preparation is enough to obtain a lawyer's strategy memo in the pending suit in this action.",
+     "Opinion work product is produced on the same substantial-need showing that reaches a signed witness account.",
+     "A strategy memo written for the suit is an ordinary business record and is produced with the files in this action today."],
+    "Rule 26(b)(3)(B) directs the court to protect against disclosure of the mental impressions, conclusions, opinions, or legal theories of a party's attorney or other representative. Hickman and Upjohn treat that opinion work product as requiring a far stronger showing than substantial need and undue hardship. Helpfulness is not that showing.",
+    ["Helpfulness is not a ground for opening opinion work product.",
+     "The substantial-need showing overcomes ordinary work product. It does not, by itself, open opinion work product.",
+     "A memo of legal theory prepared for the suit is the core of opinion work product, not a routine business record."]));
+
+  bank.push(one(13, 0,
+    "A Beaumont plant writes a temperature log at the end of every shift, in the same form, whether or not a dispute is on the horizon. A later suit concerns one night's reading. A lawyer eventually read the log.",
+    "The log is not work product, because it was created in the ordinary course and a later reading does not convert it.",
+    ["Any document a lawyer later reads becomes work product, including a log kept on a fixed nightly schedule for trial.",
+     "A temperature log is opinion work product because it records a number a lawyer might later emphasize.",
+     "Ordinary-course logs are attorney-client communications once they are placed in a litigation folder."],
+    "Rule 26(b)(3) covers documents prepared in anticipation of litigation or for trial. A log the plant would have written in the same form with no lawsuit in view is an ordinary-course record. A lawyer's later reading does not supply the anticipation that was missing when the log was made.",
+    ["Later reading by a lawyer does not rewrite the reason the log was created.",
+     "A routine number in a shift log is not a mental impression or legal theory.",
+     "Putting a business record in a folder does not make it a confidential communication seeking legal advice."]));
+
+  bank.push(one(14, 1,
+    "After a Nome cannery received a detailed claim letter and retained counsel, counsel wrote a memo of legal risks. No complaint had been filed. The fisher seeks the memo as unprotected because the case had not been commenced.",
+    "Anticipation can precede a complaint, and this risk memo is opinion work product prepared because suit was expected.",
+    ["Work product begins when a complaint is filed, so every pre-filing memo is produced on request in this action today.",
+     "A claim letter waives work product and privilege for memos written in response to that letter in this action.",
+     "Pre-filing memos are discoverable as of right because an injured fisher's need is presumed by the rules."],
+    "Materials can be prepared in anticipation of litigation before a complaint is filed, when litigation is a real prospect rather than a remote possibility. A memo of legal risks written by counsel after a detailed claim letter and a retention is opinion work product under Rule 26(b)(3)(B).",
+    ["Filing is not the starting gun for anticipation.",
+     "Receiving a claim letter does not waive protection for a lawyer's risk analysis.",
+     "The rules do not presume that opinion work product is discoverable as of right."]));
+
+  bank.push(one(15, 2,
+    "After a guest fell and a lawyer's letter threatened suit, a Biloxi hotel's insurer sent an investigator to write a witness's factual account for the expected case. The guest says work product covers lawyers' files and nothing else.",
+    "The investigator's account can be ordinary work product, because the rule covers an insurer or agent as well as counsel.",
+    ["Work product covers attorneys and leaves every insurer and investigator file unprotected in this setting.",
+     "An insurer's witness account is an attorney-client communication between the guest and the hotel in this action as well.",
+     "An investigator's factual account is opinion work product because the insurer anticipated a lawsuit."],
+    "Rule 26(b)(3) protects documents prepared in anticipation of litigation by or for another party or its representative, and it names the party's attorney, consultant, surety, indemnitor, insurer, or agent. An investigator's factual account for an anticipated suit can be ordinary work product. It is not unprotected merely because a lawyer did not write it, and a factual account is not opinion work product.",
+    ["The rule text includes insurers and agents, not attorneys alone.",
+     "The guest was not seeking legal advice from the insurer. The account is not that guest's privileged communication.",
+     "Anticipation supports work product. A factual witness account is the ordinary tier, not the opinion tier."]));
+
+  bank.push(one(16, 3,
+    "An Erie glass studio's lawyer interviewed the glazier and wrote a protected memo. The opponent's interrogatory asks the color of the signal the glazier saw. The studio objects that the answer sits inside the memo and is therefore shielded.",
+    "The studio states the fact, because work product shields the memo and does not shield the underlying event.",
+    ["A fact written into a lawyer's memo cannot be asked in an interrogatory or at a deposition in this action now.",
+     "Asking for the fact waives work-product protection for the studio's whole litigation file in this action.",
+     "Interrogatories may seek documents and may not seek facts known to the answering party in this action."],
+    "Hickman and Rule 26(b)(3) protect trial-preparation materials, not the underlying facts. The opponent may ask what the glazier saw. The studio answers from knowledge available to it. That answer does not require production of the memo and does not waive protection for the memo.",
+    ["Recording a fact in a memo does not make the fact itself undiscoverable.",
+     "A narrow factual interrogatory is not a waiver of work product for the file.",
+     "Rule 33 permits interrogatories about facts within the scope of discovery."]));
+
+  bank.push(one(17, 0,
+    "A Topeka rider signed an account of a fall for the ranch's adjuster. The ranch's lawyer now holds that signed account and demands a substantial-need showing before giving the rider a copy of the rider's own account.",
+    "The rider gets that signed account without the special showing, because it is the rider's own previous statement.",
+    ["The rider obtains the account by making the substantial-need showing, and no separate path exists in this action.",
+     "A person's own signed statement is opinion work product and is withheld from the person who signed it.",
+     "The own-statement path hands a lawyer's strategy notes to any witness who asks for the file in this action."],
+    "Rule 26(b)(3)(C) lets any party or other person obtain, on request and without the special showing, the person's own previous statement about the action or its subject matter. A previous statement includes a written statement the person signed or otherwise adopted or approved. The ranch cannot insist on substantial need for the rider's own signed account.",
+    ["The own-statement path is separate from the substantial-need showing.",
+     "The point of the provision is that the signer receives the signed statement.",
+     "The provision is limited to the person's own statement. It does not open strategy notes."]));
+
+  bank.push(one(18, 1,
+    "A witness in an Augusta mill case demands the opponent's lawyer's private interview notes. The witness never signed or adopted the notes, which mix selected phrases with the lawyer's impressions of credibility.",
+    "Those unadopted notes are not the witness's previous statement, so the own-statement path does not reach them.",
+    ["Any note that mentions a witness is that witness's previous statement under the own-statement provision today.",
+     "The own-statement provision requires delivery of opinion memoranda whenever the witness requests them.",
+     "A witness who has not signed anything loses the right to a verbatim recording the witness did adopt."],
+    "Rule 26(b)(3)(C) defines a previous statement as a writing the person signed or adopted, or a contemporaneous recording that recites substantially verbatim the person's oral statement. Private notes the witness never adopted, laced with counsel's impressions, fall outside that definition and remain opinion work product to the extent they reflect mental impressions.",
+    ["A mention of a name does not make notes the witness's statement.",
+     "The provision does not require delivery of opinion memoranda.",
+     "The third choice invents a forfeiture. Adoption of a verbatim recording supports access to that recording, and these notes are a different paper."]));
+
+  bank.push(one(19, 2,
+    "In a federal wage suit, Paducah warehouse counsel, at the company's direction, interviewed a night loader about pay practices within the loader's job. The loader was told the talk was confidential legal advice for the company. The loader is not an executive.",
+    "Federal privilege can cover that loader's confidential interview, because Upjohn rejected the control-group limit.",
+    ["Privilege stops at senior managers who control the company, so a night loader's interview is unprotected in court.",
+     "Employee interviews are work product and for that reason cannot also be attorney-client communications.",
+     "A federal wage claim borrows a state control-group rule and ignores Upjohn for corporate interviews."],
+    "Upjohn Co. v. United States rejected the control-group test under federal common law. In a federal-question case, privilege can cover communications by employees outside senior management when they are made to counsel, at the company's direction, in confidence, so the company can obtain legal advice about matters within the employee's duties. Work-product protection can exist alongside privilege. It does not cancel it.",
+    ["The control-group limit is what Upjohn rejected.",
+     "A communication can be privileged and the notes can also be work product. One shield does not erase the other.",
+     "Federal common law supplies privilege for a federal wage claim. Upjohn is the leading federal decision, and it rejected the control-group limit."]));
+
+  bank.push(one(20, 3,
+    "In a federal antitrust case, a sales clerk is asked at a deposition what prices the clerk personally posted on the tags. The company instructs the clerk not to answer because the clerk later described those same prices to corporate counsel.",
+    "The clerk answers about the posted prices, because privilege covers the communication to counsel and not the facts.",
+    ["A fact later described to counsel becomes undiscoverable in the mouth of the employee who lived it in this action now.",
+     "The instruction is proper because a relevance objection supports telling a deponent not to answer in this action.",
+     "Antitrust litigation has no attorney-client privilege, so the instruction fails for that broader reason."],
+    "Upjohn protects the communication with counsel, not the underlying facts. The opponent may ask what prices were posted. The clerk does not have to recite what was said to counsel. Rule 30(c)(2) allows an instruction not to answer to preserve a privilege, but privilege does not extend to the facts themselves, so the instruction on the prices is not justified.",
+    ["Repeating a fact to counsel does not immunize the fact.",
+     "Relevance is not a ground for an instruction not to answer, and the prices are not privileged in any event.",
+     "Federal antitrust litigation recognizes the federal attorney-client privilege. The instruction fails because facts are not privileged, not because the privilege is absent."]));
+
+  bank.push(one(21, 0,
+    "In a Title VII suit, company counsel warned an employee that counsel represents the company, not the employee, and that the company controls privilege. The employee later announces a personal waiver so the interview memo can be used against the company.",
+    "The company holds the privilege, so the employee's personal announcement does not waive the company's protection.",
+    ["Each interviewed employee owns the privilege and may waive it over the company's objection in this action.",
+     "An Upjohn warning transfers ownership of the privilege from the company to the interviewed employee.",
+     "Title VII abolishes the corporate privilege for interviews about workplace events in the pending federal action now."],
+    "The corporate privilege belongs to the corporation. An Upjohn warning documents that counsel represents the company and that the employee is not the privilege holder. An employee who is not authorized to waive cannot surrender the company's privilege by a personal announcement. The stem does not say the employee disclosed the substance of the communication to a third person.",
+    ["The employee is not the holder and cannot waive over the company's objection.",
+     "The warning prevents a personal privilege. It does not create one.",
+     "Title VII does not abolish the corporate attorney-client privilege."]));
+
+  bank.push(one(22, 1,
+    "Ketchikan seafood's general counsel emails the sales desk: cut the halibut price by two dollars to move inventory. No legal question is asked or answered. A federal antitrust plaintiff seeks the email, and the company says a lawyer's name is enough.",
+    "The price email is not privileged, because it gives business direction and does not seek or give legal advice.",
+    ["Every email a general counsel sends is privileged, whatever the subject and whatever advice it lacks.",
+     "Business direction is privileged, and legal advice is the category that falls outside the privilege.",
+     "Antitrust plaintiffs are barred from discovering ordinary business directions about price and inventory today."],
+    "Attorney-client privilege covers confidential communications made for the purpose of legal advice. A pricing instruction that neither seeks nor gives legal advice is business advice, and a lawyer's signature does not change its character. The email may still be relevant and discoverable if proportional.",
+    ["The lawyer's title does not privilege a message that is not legal advice.",
+     "The categories run the other way: legal advice can be privileged, and pure business direction is not.",
+     "Ordinary business directions are a normal subject of discovery in a price case. Privilege is the issue, and it is absent here."]));
+
+  bank.push(one(23, 2,
+    "In a federal securities case, counsel interviewed a former controller, after the controller had left, about events during employment. The company treats Upjohn as having settled that former-employee interviews are privileged on current-employee terms.",
+    "Upjohn rejected the control-group test and expressly declined to decide the status of former employees.",
+    ["Upjohn holds that former employees are covered on current-employee terms in every later controversy.",
+     "Upjohn holds that former employees stand outside the privilege in every later controversy in this action.",
+     "Upjohn is a work-product decision and says nothing about the corporate attorney-client privilege in this action."],
+    "Upjohn rejected the control-group test for communications with corporate employees. In a footnote, the Court noted that some interviewees had left the company and expressly declined to decide whether the privilege extends to former employees. Citing Upjohn does not settle that question either way. Upjohn is a privilege decision that also discusses opinion work product. It is not silent on privilege.",
+    ["Upjohn did not adopt a blanket rule covering former employees.",
+     "Upjohn did not adopt a blanket rule excluding former employees.",
+     "The decision's holding is about the corporate privilege. The work-product discussion is additional, not a substitute."]));
+
+  bank.push(one(24, 3,
+    "In a federal environmental case, a Yuma district withholds a legal memo as privileged, produces the rest of the folder, and never says a memo was held back or describes it in a way that lets the opponent assess the claim.",
+    "A withholding party expressly claims privilege and describes the memo's nature without revealing its protected contents.",
+    ["Privilege is preserved by silence, and no description of the withheld memo is required in this action.",
+     "The district satisfies the description duty by sending the memo itself to opposing counsel in this action.",
+     "A description is required when the claim is work product and not when the claim is privilege in this action in the case."],
+    "Rule 26(b)(5)(A) requires a party who withholds otherwise discoverable information as privileged or as trial-preparation material to make the claim expressly and to describe the nature of what was not produced, without revealing the protected information, so other parties can assess the claim. Silence does not preserve the claim in the discovery process. Sending the memo itself is production, not a description.",
+    ["Silence is the opposite of an express claim and a description.",
+     "Delivering the memo to the opponent discloses the protected contents. It is not the description the rule requires.",
+     "The rule covers both privilege and trial-preparation claims."]));
+
+  bank.push(one(25, 0,
+    "In a federal contract case, a party inadvertently produces a privileged letter despite a reasonable screen, then promptly notifies the recipient and invokes the sequestration procedure. The recipient quotes the letter in a brief anyway.",
+    "Reasonable prevention plus a prompt notice can avoid waiver, and the recipient holds the letter unused until a ruling.",
+    ["Any production waives privilege for that letter and for every other communication on the same subject.",
+     "The sequestration notice itself decides the privilege against the holder, so quotation in a brief is proper for trial.",
+     "The inadvertent-disclosure rule covers intentional releases made to gain a tactical edge in the suit."],
+    "FRE 502(b) provides that an inadvertent disclosure is not a waiver if the holder took reasonable steps to prevent it and promptly took reasonable steps to rectify the error, including following Rule 26(b)(5)(B) where it applies. After notice, the recipient promptly returns, sequesters, or destroys the material and does not use or disclose it until the claim is resolved. The recipient may present it to the court under seal. Quoting it in a brief violates that hold. Subject-matter waiver under FRE 502(a) is a different and narrower doctrine.",
+    ["A careful inadvertent production, promptly rectified, is not an automatic subject-matter waiver.",
+     "The notice preserves the claim for a court decision. It does not decide the claim against the holder, and it forbids use in the meantime.",
+     "FRE 502(b) addresses inadvertent disclosure, not a deliberate tactical release."]));
+
+  bank.push(one(26, 1,
+    "A Billings carrier in a federal safety suit will call two mechanics and use their repair invoices. It also holds its manager's memo admitting the brakes were never checked. It does not plan to offer that memo.",
+    "Initial disclosures cover the mechanics and invoices the carrier may use, not the harmful memo it will not use.",
+    ["Initial disclosures include every relevant document, whether the carrier will use it or hopes it stays buried.",
+     "Initial disclosures are triggered by the opponent's first request, not by the conference schedule in this action.",
+     "A harmful memo is privileged because its contents hurt the party who wrote it in the pending federal action."],
+    "Rule 26(a)(1)(A) requires, without awaiting a discovery request, identification of witnesses and documents the disclosing party may use to support its claims or defenses, unless the use would be solely for impeachment. It does not require a party to volunteer a harmful document it will not use. The opponent may seek that memo under Rule 34. Harm is not privilege.",
+    ["Supportive use, not universal relevance, is the initial-disclosure line for witnesses and documents.",
+     "Initial disclosures are owed without a request. Their timing is tied to the Rule 26(f) conference, not to an incoming demand.",
+     "A document is not privileged because it is unfavorable."]));
+
+  bank.push(one(27, 2,
+    "A party will call one witness solely to show that the opponent's driver told a different story earlier, and for no substantive point. The opponent moves to bar that witness for absence from the initial-disclosure list.",
+    "Leaving a pure impeachment witness off the initial list fits the rule, so that absence is not a disclosure violation.",
+    ["Pure impeachment witnesses are listed in initial disclosures on the same terms as substantive witnesses.",
+     "A witness omitted from the list may still give liability opinions as well as impeachment testimony in this action now.",
+     "Initial disclosures forbid impeachment at trial, whether or not the witness was identified in this action."],
+    "Rule 26(a)(1)(A)(i) excludes a witness whose use would be solely for impeachment. A witness called for no substantive point may be left off the initial list. If the party also uses the witness to support a claim or defense on the merits, the impeachment exclusion does not apply.",
+    ["The exclusion is written for sole impeachment use. This witness fits it.",
+     "Dual use as a substantive witness would require disclosure. The stem limits the witness to impeachment.",
+     "The rule permits impeachment. It does not forbid it."]));
+
+  bank.push(one(28, 3,
+    "A private defendant in a federal statutory damages suit has a liability policy that could fund a judgment. The defendant discloses reserves instead of the policy and says insurance cannot be used to prove fault.",
+    "The policy agreement is an initial disclosure, and inadmissibility on fault does not cancel that duty.",
+    ["Inadmissibility on fault cancels any duty to disclose an insurance agreement that might pay the judgment.",
+     "The required disclosure is the insurer's reserves and settlement authority, not the agreement itself.",
+     "Insurance is disclosed for the first time at trial, not among the initial disclosures in this action."],
+    "Rule 26(a)(1)(A)(iv) requires disclosure of any insurance agreement under which an insurer may be liable to satisfy a judgment. That duty is not limited to materials the party will use to prove a claim, and it is not erased because liability insurance is generally inadmissible to prove negligence. Reserves and settlement authority are not the agreement named in the rule.",
+    ["The disclosure duty stands even though the policy is not offered to prove fault.",
+     "The rule names the insurance agreement, not reserves or settlement authority.",
+     "The agreement is an initial disclosure, owed without waiting for trial."]));
+
+  bank.push(one(29, 0,
+    "A Dubuque millwright in a federal wage suit has payroll records from which the overtime loss can be computed. The initial disclosure says 'damages to be determined later' and offers no numbers and no backup documents.",
+    "A computable wage loss needs a real computation, plus access to the nonprivileged documents behind that computation.",
+    ["Damages figures wait for expert reports, so a computation is not part of the initial disclosures in this action now.",
+     "The rule demands the computation and forbids the plaintiff from showing the documents behind the numbers.",
+     "The defendant computes the plaintiff's wage loss inside the defendant's own initial disclosures in this action."],
+    "Rule 26(a)(1)(A)(iii) requires a computation of each category of damages claimed by the disclosing party, and it requires that party to make available for inspection and copying the documents on which the computation is based, unless privileged or protected. A placeholder for a loss the party can already compute from payroll records does not comply.",
+    ["Expert reports are a separate disclosure. They do not postpone a computation the party can already make.",
+     "The rule requires both the computation and access to the supporting documents, with a privilege exception.",
+     "Each party discloses the damages it claims. The defendant does not compute the plaintiff's categories."]));
+
+  bank.push(one(30, 1,
+    "The parties held their Rule 26(f) conference on June 1. No stipulation or order changed any deadline. One party serves its initial disclosures on July 20 and calls that date timely.",
+    "The default falls fourteen days after the conference, so a July 20 service of those disclosures is late.",
+    ["The fourteen-day clock runs from the complaint, so July 20 can still be timely for this party under these facts.",
+     "The clock runs thirty days from the answer, and July 20 fits that longer default period on the present record.",
+     "Initial disclosures are optional until a request arrives, so there is no date against which July 20 is late."],
+    "Rule 26(a)(1)(C) requires initial disclosures within 14 days after the Rule 26(f) conference unless a different time is set by stipulation or court order. June 1 plus 14 days is mid-June. July 20 misses that default. The duty does not wait for a discovery request.",
+    ["The complaint does not start this clock.",
+     "Thirty days from the answer is not the initial-disclosure default.",
+     "The disclosures are owed without a request, on the conference clock."]));
+
+  bank.push(one(31, 2,
+    "A party holds back initial disclosures because employee interviews are unfinished and because the opponent's own disclosures look thin. No order has extended the time.",
+    "Unfinished interviews and a thin disclosure from the opponent are not excuses for holding back initial disclosures.",
+    ["A party may wait to disclose until every interview in the investigation is finished in the pending federal action now.",
+     "A party may wait to disclose until the opponent serves a disclosure the party finds satisfactory in this action.",
+     "The two reasons together create an excuse even though each reason alone would fail in the pending federal action."],
+    "Rule 26(a)(1)(E) states that a party is not excused because it has not fully investigated the case, because it challenges the sufficiency of another party's disclosures, or because another party has not made its disclosures. The party discloses what a reasonable inquiry supports now and supplements later under Rule 26(e).",
+    ["An unfinished investigation is not an excuse.",
+     "Dissatisfaction with the opponent's disclosures is not an excuse.",
+     "Adding the two insufficient reasons together does not create an excuse the rule withholds."]));
+
+  bank.push(one(32, 3,
+    "A witness was left off the initial list, then named in an interrogatory answer. The opponent deposed that witness for a full day six months ago. The opponent now demands another formal supplement repeating the same identity.",
+    "No further supplement is required for that witness, because the identity and testimony were already made known in discovery.",
+    ["A formal supplement is required even after the opponent deposed the witness on the same information.",
+     "An interrogatory answer cancels the deposition and bars any use of the witness's testimony in the present case.",
+     "Rule 26(e) requires a party to supplement a deposition transcript in the same way it supplements an interrogatory for trial."],
+    "Rule 26(e)(1) requires a timely supplement of a disclosure or of an interrogatory, production, or admission response if it is materially incomplete or incorrect and the corrective information has not otherwise been made known during discovery or in writing. The deposition and the interrogatory answer made this witness known. Rule 26(e)(1) does not impose a separate duty to supplement the deposition transcript itself.",
+    ["A further formal paper is unnecessary when the information was already made known.",
+     "The interrogatory answer does not erase the deposition or bar the testimony.",
+     "The supplementation duty in Rule 26(e)(1) runs to disclosures and to interrogatory, production, and admission responses, not to a duty to rewrite a deposition."]));
+
+  bank.push(one(33, 0,
+    "A new defendant is served on September 1, after the Rule 26(f) conference has already occurred. No stipulation or order sets a different time for that defendant's initial disclosures.",
+    "That defendant makes initial disclosures within thirty days after being served, absent a different set time.",
+    ["The new defendant's disclosures were due fourteen days after the original conference, even if that date passed.",
+     "A defendant joined later rides on the plaintiff's disclosures and makes no disclosure of its own in this action.",
+     "A later defendant's disclosures wait until thirty days after the trial date is set in the pending federal action."],
+    "Rule 26(a)(1)(D) provides that a party first served or otherwise joined after the Rule 26(f) conference makes initial disclosures within 30 days after being served or joined, unless a different time is set by stipulation or court order.",
+    ["The original conference clock does not govern a party who was not yet in the case.",
+     "Each party makes its own disclosures. The plaintiff does not disclose for the new defendant.",
+     "The trial date is not the trigger in Rule 26(a)(1)(D)."]));
+
+  bank.push(one(34, 1,
+    "A party moves for a protective order against production of the one contract the suit is about, arguing that handing over any contract is annoying. No other burden, embarrassment, or confidentiality showing is offered.",
+    "Good cause is missing, because ordinary dislike of producing the central contract is not annoyance the rule remedies.",
+    ["Annoyance at relevant production is good cause as a matter of course, so the contract stays back in this action here.",
+     "Protective orders issue whenever a party prefers secrecy, with no showing of good cause on the present record.",
+     "The requester bears the burden to prove a protective order should be denied before the contract is due."],
+    "Rule 26(c)(1) authorizes a protective order for good cause to protect a party or person from annoyance, embarrassment, oppression, or undue burden or expense. The movant bears that burden. Irritation at producing the contract in dispute is not good cause.",
+    ["The listed harms are real burdens and unfair exposure, not ordinary dislike of a relevant contract.",
+     "Good cause is the standard. A preference for secrecy does not replace it.",
+     "The movant shows good cause. The requester does not have to prove a negative before the contract is due."]));
+
+  bank.push(one(35, 2,
+    "A protective-order motion is filed the same hour a request arrives. The movant made no attempt to speak with the requester, and the motion contains no certification about a conference.",
+    "The motion lacks the required certification that the movant tried in good faith to resolve the dispute without the court.",
+    ["The conference duty applies to motions to compel and does not apply to protective-order motions in this action.",
+     "Filing within the hour replaces the conference certification on a protective-order motion on the present record.",
+     "The certification is the nonmovant's duty, and the movant may omit it given the circumstances of this federal case today."],
+    "Rule 26(c)(1) requires the motion to include a certification that the movant has in good faith conferred or attempted to confer with other affected parties in an effort to resolve the dispute without court action. Speed does not replace that certification.",
+    ["The certification duty is in the protective-order rule itself, not just in the motion-to-compel rule.",
+     "A fast filing does not satisfy the conference certification.",
+     "The movant makes the certification. It is not assigned to the nonmovant."]));
+
+  bank.push(one(36, 3,
+    "A dye formula is relevant to a federal trade-secret claim and proportional to that claim. The holder asks the court to forbid any discovery of the formula. The requester asks that access be limited to designated readers under a confidentiality term.",
+    "The court may allow the formula to be revealed in a specified way, rather than placing trade secrets outside discovery.",
+    ["Trade secrets are categorically exempt from discovery, whatever their tie to the pleaded claim under these facts today.",
+     "A relevant formula is filed on the public docket, and no limit on readers is available on the present record.",
+     "Relevance of a formula waives trade-secret status for every purpose inside and outside the suit in this action."],
+    "Rule 26(c)(1)(G) allows an order that a trade secret or other confidential commercial information not be revealed, or be revealed in a specified way. When the formula is relevant and proportional, good cause can support a restricted circle of readers. The rule does not adopt a categorical exemption.",
+    ["There is no categorical exemption for relevant, proportional trade secrets.",
+     "A specified manner of revelation is one of the protective tools. Public filing is not the only path the rule leaves.",
+     "Relevance does not waive confidential status for every purpose. A protective order can limit use."]));
+
+  bank.push(one(37, 0,
+    "On a concrete showing that public release of donor names learned in discovery would expose those people to harassment, the court bars the parties from sharing those discovery materials outside the litigation. A newspaper invokes the First Amendment.",
+    "A good-cause limit on sharing pretrial discovery materials is compatible with the First Amendment under Seattle Times.",
+    ["The First Amendment entitles the press to every document produced in discovery, despite a harassment showing.",
+     "Seattle Times eliminated the good-cause requirement for orders that limit sharing of discovery under these facts here.",
+     "The same relaxed standard seals testimony and exhibits already introduced in open court on the present record."],
+    "Seattle Times Co. v. Rhinehart holds that a protective order restraining dissemination of information gained through pretrial discovery, entered for good cause, does not violate the First Amendment. Pretrial discovery is not a traditionally public trial. The case does not dispense with good cause, and it does not authorize sealing evidence that has been introduced in open court.",
+    ["A harassment showing can support a dissemination limit. The press does not have an automatic right to unfiled discovery.",
+     "Good cause remains the standard. Seattle Times did not remove it.",
+     "The holding concerns information obtained in discovery, not evidence already placed before the public at trial."]));
+
+  bank.push(one(38, 1,
+    "Served with interrogatories about a kiln failure, a party serves no answers, no objections, and no protective-order motion. At a sanction hearing it says the questions were too broad to deserve a response.",
+    "Breadth is not an excuse for total silence unless a protective-order motion is already pending under these facts.",
+    ["A private belief that questions are broad excuses a total failure to answer or object on the present record.",
+     "Objectionability excuses silence whether or not a protective-order motion is pending in the pending federal action.",
+     "Broad interrogatories are answered at trial, so no discovery response is expected in the pending federal action."],
+    "Rule 37(d)(2) provides that a failure to answer interrogatories is not excused on the ground that the discovery sought was objectionable, unless the party failing to act has a pending motion for a protective order under Rule 26(c). The proper responses are specific written objections, a substantive answer, or a timely protective-order motion.",
+    ["An unstated belief is not the pending motion the rule requires.",
+     "The excuse is tied to a pending protective-order motion. It does not float free of that motion.",
+     "Interrogatories are answered in discovery. Trial is not a substitute for a response."]));
+
+  bank.push(one(39, 2,
+    "In a dispute about one loom invoice, a lawyer signs a request, copied from a different lawsuit, for every document the mill has created since its founding. The lawyer did not read the request or consider this case.",
+    "The signature fails, because a reasonable inquiry would have shown the request is unduly burdensome for one invoice.",
+    ["A signature on a discovery request is a formality, and no inquiry into the request is expected under these facts.",
+     "Copying a request from another lawsuit satisfies the reasonable-inquiry certification on the present record.",
+     "The signature certification covers disclosures and does not cover discovery requests in the pending federal action now."],
+    "Rule 26(g)(1) requires the lawyer's signature to certify, after a reasonable inquiry, that a request is consistent with the rules, not interposed for an improper purpose, and neither unreasonable nor unduly burdensome or expensive considering the needs of the case, prior discovery, the amount in controversy, and the importance of the issues. A copied demand for a mill's entire history, unread, fails that certification in a one-invoice dispute.",
+    ["The certification is substantive. It is not a bare formality.",
+     "A request borrowed from another case is not a reasonable inquiry into this case.",
+     "Rule 26(g) covers discovery requests, responses, and objections, as well as specified disclosures."]));
+
+  bank.push(one(40, 3,
+    "Counsel signs initial disclosures after a reasonable inquiry into what the client knows that day. A month later a new witness surfaces. The opponent calls the original signature false because the list later grew.",
+    "The certification speaks as of the signature, and later-learned information is handled by supplementation.",
+    ["The certification guarantees that the investigation is closed and that no later witness will surface.",
+     "Supplementation replaces any duty to make a reasonable inquiry before the signature in the pending federal action.",
+     "A disclosure signature certifies the opponent's witnesses as well as the signer's own on the present record."],
+    "Rule 26(g)(1)(A) certifies that a disclosure is complete and correct as of the time it is made, based on knowledge, information, and belief formed after a reasonable inquiry. Rule 26(e) addresses information learned later. The original signature is not a guarantee that no new witness will appear.",
+    ["The certification is not a promise that the future will match the day of signing.",
+     "Supplementation is an additional duty. It does not erase the inquiry required before signing.",
+     "The signer certifies the signer's disclosure, not the opponent's case."]));
+
+  bank.push(one(41, 0,
+    "A marina defendant receives interrogatories with no attorney signature and no party signature. It asks whether it has to answer before a signature appears, and what the court does with the unsigned paper.",
+    "The marina need not answer yet, and the court strikes the paper unless a signature is promptly supplied after notice.",
+    ["An unsigned set is void for the rest of the case, and a later signature cannot revive it on the present record today.",
+     "The recipient answers an unsigned set on the ordinary deadline, and the missing signature is ignored.",
+     "The court may keep an unsigned paper in the record indefinitely, with no duty to strike it in the present case."],
+    "Rule 26(g)(2) states that other parties have no duty to act on an unsigned request, response, or objection until it is signed, and that the court strikes it unless a signature is promptly supplied after the omission is called to the attorney's or party's attention.",
+    ["A prompt signature after notice keeps the paper from being stricken. The defect is not permanent if cured.",
+     "The recipient has no duty to answer while the signature is missing.",
+     "The court strikes the unsigned paper unless a signature is promptly supplied. It does not leave the defect in place indefinitely."]));
+
+  bank.push(one(42, 1,
+    "Opposing counsel serves a discovery request that violates the signature certification, with no substantial justification. The violator demands the twenty-one-day waiting period used for a Rule 11 motion before any sanction can be considered.",
+    "Rule 26(g) has no twenty-one-day waiting period, and Rule 11 does not govern this discovery paper in this suit.",
+    ["The Rule 11 waiting period applies to discovery requests because every paper in the case is a Rule 11 paper.",
+     "A certification violation with no substantial justification leaves the court free to impose no sanction at all.",
+     "Rule 26(g) sanctions may be sought by motion, and the court may not raise a violation on its own in this action."],
+    "Rule 11(d) excludes disclosures and discovery requests, responses, objections, and motions under Rules 26 through 37 from Rule 11, so the Rule 11 safe-harbor waiting period does not apply. Rule 26(g)(3) provides that if a certification violates the rule without substantial justification, the court, on motion or on its own, imposes an appropriate sanction on the signer, the party, or both. The sanction may include reasonable expenses, including attorney's fees, caused by the violation.",
+    ["Rule 11(d) takes these discovery papers out of Rule 11, including its waiting period.",
+     "When the certification is violated without substantial justification, the court is directed to impose an appropriate sanction. Doing nothing is not the rule's outcome.",
+     "The court may act on its own as well as on motion."]));
+
+  bank.push(one(43, 2,
+    "Counsel answers a request about a cider press with the line 'overbroad, vague, and burdensome,' identifying no category, no burden, and no document withheld. The line was signed without thinking about the press or the request.",
+    "That boilerplate objection fails the signature certification, which requires specific grounds and a real inquiry.",
+    ["Boilerplate objections satisfy the certification so long as the paper is signed by an attorney under these facts.",
+     "The certification polices requests and does not police objections given the circumstances of this federal case.",
+     "A three-word objection preserves every ground the signer later wishes to add under the facts of this federal case."],
+    "Rule 26(g) applies to objections. The signer certifies, after a reasonable inquiry, that the objection is consistent with the rules, not interposed for an improper purpose, and not unreasonable. An unexplained slogan that identifies nothing about the cider-press request fails that certification. Rule 34 also requires objections to state specific grounds and to say whether materials are being withheld.",
+    ["A signature does not cure an objection that reflects no inquiry and no reasons.",
+     "Objections are within Rule 26(g), not outside it.",
+     "Unstated grounds are not preserved by a slogan. Rule 34 requires specificity, and waiver rules can cut off grounds never stated."]));
+
+  bank.push(one(44, 3,
+    "Three co-defendants have already taken ten depositions under Rules 30 and 31. They notice an eleventh deposition of a new witness. The plaintiffs have not stipulated, and no order authorizes another deposition.",
+    "The eleventh deposition needs leave, because defendants as a side share a default of ten depositions.",
+    ["Each co-defendant has a separate default of ten, so the eleventh notice for the side is still inside the cap.",
+     "A court is forbidden to allow any deposition beyond ten, even when the added examination fits the scope rules.",
+     "Notice alone supports the eleventh deposition, and leave is reserved for depositions of parties in this action."],
+    "Rule 30(a)(2)(A)(i) requires leave, absent a stipulation, if the deposition would result in more than ten depositions under Rule 30 or Rule 31 by the plaintiffs, or by the defendants, or by the third-party defendants. Co-defendants share that side limit. The court grants leave to the extent consistent with Rule 26(b)(1) and (b)(2). It is not forbidden to allow a proportional additional deposition, and notice alone does not replace leave.",
+    ["The cap is allocated to the defendants as a group, not to each defendant.",
+     "Leave is tied to scope and the discovery limits. A fitting additional deposition is not barred as a class.",
+     "Leave is required for the eleventh deposition. It is not reserved for party depositions."]));
+
+  bank.push(one(45, 0,
+    "A noticing party keeps a potter's deposition going for nine hours on one day. There is no stipulation, no order, and no impeding conduct. Seven hours would have been a fair examination.",
+    "The default is one day of seven hours, and the noticing party does not get a ninth hour on these facts.",
+    ["Each deposition may run two days of seven hours unless the witness objects in writing before it starts.",
+     "The seven-hour default is a suggestion, and the noticing party extends it whenever more questions remain.",
+     "Additional time is unavailable even when a witness spends the day refusing to answer fair questions."],
+    "Rule 30(d)(1) limits a deposition to one day of seven hours unless otherwise stipulated or ordered by the court. The court allows additional time consistent with Rule 26(b)(1) and (b)(2) if needed to fairly examine the deponent or if the deponent, another person, or another circumstance impedes or delays the examination. A unilateral ninth hour, with a fair exam already possible in seven hours and no impeding conduct, exceeds the default.",
+    ["The default is one day of seven hours, not two days.",
+     "The noticing party does not extend the default on its own because questions remain.",
+     "Additional time is available when impeding conduct prevents a fair examination. That fact is absent here, which is why the ninth hour is not justified."]));
+
+  bank.push(one(46, 1,
+    "At a tannery deposition, a question asks for a relevant, nonprivileged fact. Counsel tells the witness not to answer, giving relevance as the reason. No privilege, no court-ordered limit, and no motion to stop the examination is involved.",
+    "The instruction is improper. Counsel states a concise objection, and the witness answers subject to that objection.",
+    ["Relevance is one of the three grounds that support an instruction not to answer in the pending federal action.",
+     "Any objection, including relevance, suspends the deposition until the court rules on it on the present record.",
+     "A relevance instruction is proper whenever the question annoys the defending lawyer in the pending federal action now."],
+    "Rule 30(c)(2) requires objections to be noted on the record, stated concisely and in a nonargumentative, nonsuggestive manner, while the examination proceeds and the testimony is taken subject to the objection. An instruction not to answer is limited to preserving a privilege, enforcing a limitation ordered by the court, or presenting a motion under Rule 30(d)(3). Relevance is not one of those grounds.",
+    ["Relevance is a ground for an objection, not for an instruction not to answer.",
+     "A routine relevance objection does not suspend the deposition. Suspension is tied to a Rule 30(d)(3) demand while a motion to limit or terminate is pursued.",
+     "Annoyance of counsel is not a ground for an instruction not to answer."]));
+
+  bank.push(one(47, 2,
+    "A shipyard is noticed under Rule 30(b)(6) on ballast topics described with reasonable particularity. It sends a clerk who was not prepared and cannot testify about information the shipyard possesses on those topics.",
+    "The shipyard fails its duty when the designee is unprepared, and that failure is treated as a nonappearance.",
+    ["The clerk's personal ignorance excuses the shipyard, because a designee testifies from private memory.",
+     "A topic notice is unauthorized, and the noticing party has to name a human witness in advance under these facts.",
+     "The organization may designate anyone and has no duty to educate that person on the topics in the present case."],
+    "Rule 30(b)(6) requires the organization to designate a person who will testify about information known or reasonably available to the organization. The designee is prepared for that role. Courts treat a wholly unprepared designee as a failure to appear, sanctionable under Rule 37(d), because the organization did not provide the testimony the notice required.",
+    ["Personal ignorance is not the standard. The testimony is the organization's information.",
+     "A topic notice is what Rule 30(b)(6) authorizes. The organization chooses the person.",
+     "The duty to prepare is the heart of the designation. Naming an unprepared person does not comply."]));
+
+  bank.push(one(48, 3,
+    "A noticing party serves a deposition notice on a shipyard for a rank-and-file rigger who is not an officer, director, or managing agent, and it sets the deposition several states away from the rigger's home and job. No subpoena is served.",
+    "Notice does not compel that rigger, and a nonparty deposition subpoena stays within the place-of-compliance limit.",
+    ["A notice to the employer compels every employee to appear wherever the notice sets the deposition in this suit.",
+     "A nonparty travels any distance the noticing party selects, and mileage limits apply to trials alone.",
+     "Nonparties cannot be deposed, so neither a notice nor a subpoena is a proper tool in the pending federal action now."],
+    "A deposition notice compels a party and, through the party, an officer, director, or managing agent. A rank-and-file employee who is none of those is compelled by a Rule 45 subpoena. Rule 45(c)(1)(A) places a nonparty deposition within 100 miles of where the person resides, is employed, or regularly transacts business in person. A cross-country notice without a subpoena satisfies neither requirement.",
+    ["Employer notice does not compel an ordinary employee to travel at the noticing party's choice of place.",
+     "The mileage limit applies to the deposition of a nonparty, not to trials alone.",
+     "Nonparties are deposed by subpoena. They are not beyond the reach of a deposition."]));
+
+  bank.push(one(49, 0,
+    "With no stipulation and no order, a plaintiff serves forty interrogatories on one defendant. Several numbers are truly discrete subparts on unrelated topics. The plaintiff says numbered questions are all that count.",
+    "The default is twenty-five interrogatories to that party, and discrete subparts count toward the twenty-five.",
+    ["There is no federal numerical cap on interrogatories served on a single party under the facts of this federal case.",
+     "The interrogatory cap is ten, borrowed from the side limit on depositions under the facts of this federal case.",
+     "Forty numbered questions sit inside a default cap of fifty, so the set needs no leave on the present record."],
+    "Rule 33(a)(1) allows a party to serve on any other party no more than 25 written interrogatories, including all discrete subparts, unless otherwise stipulated or ordered. Unrelated discrete subparts are not free additions on top of 25 numbered questions. The cap runs from the serving party to the served party. It is not the deposition side-limit of ten, and it is not a cap of fifty.",
+    ["The federal rules set a numerical cap. It is not unlimited.",
+     "Ten is the deposition side limit, not the interrogatory cap.",
+     "The default is 25, not 50."]));
+
+  bank.push(one(50, 1,
+    "Quarry counsel emails an unverified narrative and calls it the company's interrogatory answers. The employee who 'answered' ignored production files the company has that contain the requested tonnage figures.",
+    "Answers are written under oath, and a company answer includes information available to the company in this suit.",
+    ["An attorney email is a sufficient answer, and an oath is reserved for depositions in the pending federal action.",
+     "A company agent answers from personal memory and may ignore files the company actually has in the present case.",
+     "Objections are sworn by the client, and the answers themselves are left unsigned in the pending federal action."],
+    "Rule 33(b)(3) requires each interrogatory, to the extent it is not objected to, to be answered separately and fully in writing under oath. Rule 33(b)(1)(B) requires a corporate party to answer by an officer or agent who furnishes the information available to the party. Rule 33(b)(5) has the person who answers sign the answers, and the attorney who objects sign the objections. An unverified email that ignores available files is not a compliant answer.",
+    ["An email from counsel is not a substitute for sworn answers.",
+     "The agent furnishes information available to the company, not personal memory alone.",
+     "The person who answers signs the answers under oath. The attorney signs the objections."]));
+
+  bank.push(one(51, 2,
+    "A ski-lift operator is asked to state the facts supporting its contention that the skier assumed the risk and to apply that defense to those facts. It objects that interrogatories cannot ask for a contention or for law applied to fact.",
+    "The question is proper, and the court may defer the answer. It is not objectionable merely as a contention.",
+    ["Contention questions are forbidden until a final pretrial order allows them under the facts of this federal case.",
+     "Interrogatories may ask for raw facts and may not ask how the law applies to those facts on the present record.",
+     "A contention interrogatory replaces the answer to the complaint and is judged as a pleading in the present case."],
+    "Rule 33(a)(2) provides that an interrogatory is not objectionable merely because it asks for an opinion or contention that relates to fact or the application of law to fact. The court may order that the interrogatory need not be answered until designated discovery is complete, or until a pretrial conference or some other time. The deferral power does not make the question improper.",
+    ["A pretrial order is not a prerequisite to serving the question.",
+     "Application of law to fact is expressly within Rule 33(a)(2).",
+     "A contention interrogatory is a discovery device. It does not replace a pleading."]));
+
+  bank.push(one(52, 3,
+    "Asked for the total of unpaid invoices, a party answers 'see the warehouse.' The figures sit in thousands of unsorted boxes. The party has an index and knows the seeker cannot find the total as readily as the party can.",
+    "The warehouse offer fails, because the burden is unequal and the files are not specified for ready location.",
+    ["Opening a building to the seeker satisfies the business-records option whatever the state of the files.",
+     "The business-records option applies when the seeker's burden would be heavier than the responding party's.",
+     "Business records cannot be used as an interrogatory answer under any circumstances in the pending federal action."],
+    "Rule 33(d) allows a party to answer by specifying business records when the answer may be derived from them and the burden of deriving it is substantially the same for either party. The specification must be detailed enough to let the interrogating party locate and identify the records as readily as the responding party could. A warehouse the seeker cannot navigate, while the responding party holds the index, fails both the equal-burden requirement and the specification requirement.",
+    ["A bare invitation to search does not meet Rule 33(d).",
+     "The option requires substantially the same burden, not a heavier burden on the seeker.",
+     "The option exists. These facts simply fail its conditions."]));
+
+  bank.push(one(53, 0,
+    "A party timely objects to an interrogatory as vague and states no other ground. Weeks later it asserts privilege for the first time and argues that the vagueness objection preserved every unstated ground.",
+    "The privilege ground was omitted from the timely objection and is waived unless good cause excuses the omission.",
+    ["New grounds may be added at trial with no leave and no good-cause showing under the facts of this federal case now.",
+     "A vagueness objection preserves privilege and every other ground the party later prefers on the present record.",
+     "Privilege grounds are exempt from waiver even when the party had the memo in hand and stayed silent."],
+    "Rule 33(b)(4) requires the grounds for objecting to be stated with specificity. Any ground not stated in a timely objection is waived unless the court, for good cause, excuses the failure. A vagueness objection does not bank a privilege ground the party did not state. Good cause is the safety valve. It is not automatic.",
+    ["Trial is not an open season for new objections without the good-cause showing.",
+     "Each ground has to be stated. Vagueness does not stand in for privilege.",
+     "The rule covers any unstated ground, including privilege, subject to a good-cause excuse. Silence is not an exemption."]));
+
+  bank.push(one(54, 1,
+    "In a suit about one crane collapse, the request says 'produce every document that relates to the company,' with no date, no custodian, and no subject narrower than the firm itself.",
+    "The request misses reasonable particularity, because it does not describe a category the company can identify.",
+    ["Any request that uses the word documents is particular enough to require a full-file production in this action.",
+     "Reasonable particularity was deleted from the document rule, so breadth is no longer a defect under these facts.",
+     "The company guesses what the sentence means and produces every file it has ever kept in the pending federal action."],
+    "Rule 34(b)(1) requires a request to describe with reasonable particularity each item or category. A demand for every document relating to the company, in a suit about one crane, does not describe an identifiable category. Proportionality points the same way. Inspection reports for that crane over a stated period would be a different request.",
+    ["The word documents does not supply reasonable particularity.",
+     "Reasonable particularity remains in Rule 34(b)(1).",
+     "The responding party is not required to guess its way to a whole-company production."]));
+
+  bank.push(one(55, 2,
+    "A response to a document request says 'overbroad and not proportional' and does not say whether any responsive materials are being withheld. Nothing else in the response addresses that point.",
+    "The objection fails, because it states no specific reasons and does not say whether responsive materials are withheld.",
+    ["A slogan objection is complete, and the responder need not say whether anything was held back under these facts.",
+     "Withholding is presumed from any objection, so an express statement would be surplus in the pending federal action now.",
+     "An objection to part of a request lets the responder hold back the unobjectionable part as well in this action."],
+    "Rule 34(b)(2)(B) requires an objection to state with specificity the grounds, including the reasons. Rule 34(b)(2)(C) requires the objection to state whether any responsive materials are being withheld on the basis of that objection, and an objection to part of a request must specify the part and permit inspection of the rest.",
+    ["A slogan is not a specific ground, and silence on withholding does not comply.",
+     "The rule requires the responder to say whether materials are withheld. The opponent does not presume it.",
+     "The unobjectionable part is produced. An objection to part of a request does not hold back the rest."]));
+
+  bank.push(one(56, 3,
+    "A party produces a crane file as a scrambled pile. The pile is not how the file was kept in the ordinary course, and nothing labels the pages to the categories in the request.",
+    "The production fails, because the documents are neither as kept in the ordinary course nor labeled to the requests.",
+    ["A scrambled pile is proper production so long as every page was somewhere in the building on the present record now.",
+     "The responder produces as kept in ordinary course and also re-labels every page to each request in this action.",
+     "Labeling to the requests is forbidden, and the ordinary-course method is the single lawful choice in this suit."],
+    "Rule 34(b)(2)(E)(i) requires a party to produce documents as they are kept in the usual course of business or to organize and label them to correspond to the categories in the request. Either method complies. A scrambled pile that follows neither method does not. The rule does not demand both methods at once.",
+    ["A pile that matches neither method is not a proper production.",
+     "The rule states alternatives. It does not require the responder to do both.",
+     "Labeling to the categories is an expressly permitted method, not a forbidden one."]));
+
+  bank.push(one(57, 0,
+    "A judge signs an order that a party 'submit to an examination sometime,' naming no examiner, place, scope, or conditions. The movant says the parties can fill those blanks later.",
+    "The order is incomplete, because the rule requires time, place, manner, conditions, scope, and the examiner.",
+    ["A one-line order is enough when the movant wants flexibility about who will examine and where under these facts.",
+     "The rule leaves time, place, scope, and the examiner to the parties after a one-line order in the present case.",
+     "A letter requesting the exam is enough, and a court order is an optional courtesy in the pending federal action."],
+    "Rule 35(a)(2) provides that an examination order may be made on motion for good cause and on notice, and that it specifies the time, place, manner, conditions, and scope of the examination and the person or persons who will perform it. A line that says 'sometime' omits those terms. Unlike a document request, a physical or mental exam does not proceed on a letter.",
+    ["Flexibility for the movant does not erase the required contents of the order.",
+     "The order itself specifies those terms. They are not left blank for later private choice.",
+     "Rule 35 requires a court order. A letter is not a substitute."]));
+
+  bank.push(one(58, 1,
+    "Plaintiffs sue a bus driver for negligent driving and, with no facts about health, demand neurology, psychiatry, eye, and internal-medicine examinations. The driver has not put any medical condition in issue.",
+    "The battery lacks an affirmative showing that each condition is in controversy and that good cause exists.",
+    ["A negligence allegation places a driver's mental and physical health in controversy for every exam in this suit.",
+     "Rule 35 reaches injured plaintiffs and does not authorize an examination of a defendant on the present record.",
+     "One conclusory paragraph supports an unlimited series of examinations of the driver's health under these facts."],
+    "Schlagenhauf v. Holder holds that Rule 35 applies to defendants as well as plaintiffs, and that 'in controversy' and 'good cause' are not met by conclusory allegations. A defendant who has not asserted a mental or physical condition does not place that condition in controversy merely because negligence is pleaded. Each examination needs an affirmative showing. A plaintiff who asserts a specific injury is a different case.",
+    ["Negligence pleading does not, by itself, put the driver's health in controversy.",
+     "Schlagenhauf holds that defendants may be examined when the rule's showing is made.",
+     "A conclusory paragraph does not justify a battery of examinations."]));
+
+  bank.push(one(59, 2,
+    "A plaintiff pleads a specific hip fracture and seeks damages for that injury. The defendant moves for an order that an orthopedist examine the fracture. The plaintiff says a court order is optional if the pleading is detailed.",
+    "The pleaded fracture supplies good cause for an exam of that injury, and the exam still requires a court order.",
+    ["A detailed pleading lets the defendant conduct the exam by letter, with no court order on the present record.",
+     "A pleaded fracture does not place that injury in controversy under the examination rule on the present record now.",
+     "Good cause for a fracture exam requires proof of malingering beyond the injury pleaded in the complaint."],
+    "Schlagenhauf explains that a plaintiff who asserts a physical injury places that injury in controversy and provides the defendant with good cause for an examination to determine the existence and extent of the asserted injury. Rule 35 still requires a court order on motion and notice, specifying the examination. A letter is not enough, and the pleading does not fail to put the fracture in controversy.",
+    ["The order is still required. Detail in a pleading does not replace it.",
+     "The pleaded fracture is the injury in controversy.",
+     "Schlagenhauf treats the asserted injury as supplying good cause. Malingering is not an extra element."]));
+
+  bank.push(one(60, 3,
+    "A defendant seeks a mental examination by a licensed psychologist. The plaintiff objects that the rule allows physicians and no other examiners, and that a letter scheduling the session is enough.",
+    "A suitably licensed psychologist may examine, and the examination still proceeds under a court order for good cause.",
+    ["Physicians are the examiners the rule names, so a psychologist is disqualified however qualified in this action now.",
+     "A letter from counsel sets a mental examination, and no court order is involved in the pending federal action.",
+     "A mental condition pleaded as a specific injury still cannot be the subject of an examination under these facts."],
+    "Rule 35(a) allows a physical or mental examination by a suitably licensed or certified examiner. The category is not limited to physicians. The order is still made on motion for good cause, with the condition in controversy, and it names the examiner. A letter does not take the place of the order.",
+    ["Licensure and certification are the rule's standard. A psychologist who meets it is not disqualified.",
+     "Rule 35 requires a court order even when the proposed examiner is properly licensed.",
+     "A mental condition that is genuinely in controversy can be examined. The objection that no mental exam is possible is not the rule."]));
+
+  bank.push(one(61, 0,
+    "Requests to admit that the traffic light was green are served on March 1. No answer or objection is served within thirty days. No order or stipulation extends the time. The admitting party later calls the point open.",
+    "The matter is admitted for this action, and the admission is conclusive unless the court permits withdrawal.",
+    ["Silence is a denial, and the requesting party proves the light color at trial in the ordinary way in this suit.",
+     "The admission binds the party in later lawsuits between the same parties about other events in the present case.",
+     "A late answer served on the eve of trial undoes the admission with no motion to the court on the present record."],
+    "Rule 36(a)(3) provides that a matter is admitted unless, within 30 days after service, the party serves a written answer or objection signed by the party or its attorney. Rule 36(b) makes the admission conclusively established unless the court permits withdrawal or amendment. An admission is for the pending action. It is not an admission for any other purpose and cannot be used against the party in any other proceeding. A late paper does not erase the admission without a court order allowing withdrawal or amendment.",
+    ["Silence within the time is an admission, not a denial.",
+     "The conclusive effect is for the pending action. It does not travel into a different proceeding.",
+     "Withdrawal or amendment requires the court's permission. A late answer served on the eve of trial does not undo the admission by itself."]));
+
+  bank.push(one(62, 1,
+    "A request asks a party to admit that the signal facing the truck was red. The party objects on the single ground that signal color presents a genuine issue for trial, and it serves no denial.",
+    "That objection is improper. A genuine issue for trial is answered by a denial, not by this objection.",
+    ["A genuine issue for trial is the strongest ground for objecting to a request to admit on the present record.",
+     "Requests to admit may seek opinions about facts and may not seek the application of law to fact in this action.",
+     "The objection admits the color and also preserves a right to contest the color at trial on the present record."],
+    "Rule 36(a)(5) provides that a party does not object solely on the ground that the request presents a genuine issue for trial. If the signal color is disputed, the response denies it, or admits the part that is true and denies the rest. Rule 36(a)(1) allows requests about facts, the application of law to fact, or opinions about either, and about the genuineness of described documents. An objection is not itself an admission.",
+    ["A genuine dispute is a reason to deny, not a reason to object on that ground.",
+     "Application of law to fact is within Rule 36. The stem's request is a fact in any event.",
+     "The objection does not admit the matter, and it does not preserve a trial contest in place of a proper answer."]));
+
+  bank.push(one(63, 2,
+    "By silence, a party admitted a shipment date. Two weeks later, before anyone skipped a deposition in reliance, it asks to withdraw. The date is fairly disputed. The opponent says prejudice is the burden of proving the date.",
+    "Withdrawal may be permitted, because a trial on the date serves the merits and ordinary proof is not prejudice.",
+    ["A deemed admission remains for the whole action, and the court lacks authority to permit withdrawal.",
+     "Withdrawal is granted even when the opponent lost the witness who could have proved the admitted date.",
+     "Prejudice is shown whenever the opponent would prefer to keep the admission in place in the pending federal action."],
+    "Rule 36(b), subject to Rule 16(e), permits withdrawal or amendment if it would promote the presentation of the merits and the court is not persuaded that withdrawal would prejudice the requesting party in maintaining or defending the action on the merits. The prejudice that matters is harm from reliance, such as a lost chance to obtain evidence. Having to prove a disputed fact in the ordinary way is not that prejudice. The court is permitted to allow withdrawal when both conditions are met. It is not compelled to do so, and a lost witness can be a reason to refuse.",
+    ["The court has authority to permit withdrawal on the rule's conditions.",
+     "Loss of the proof, such as a witness who will not be available, can be prejudice. Automatic withdrawal is not the rule.",
+     "Preference for keeping an admission is not the prejudice the rule describes."]));
+
+  bank.push(one(64, 3,
+    "A party admitted in a Rule 36 response that the light was red, and the admission stands. Separately, its interrogatory answer said the light was red. At trial it wants to testify that the light was green.",
+    "The Rule 36 admission blocks contrary proof, while the interrogatory answer can be explained or contradicted.",
+    ["Both the admission and the interrogatory answer are conclusive and bar any testimony that the light was green.",
+     "Neither paper limits trial proof, and each is usable at most as a lawyer's argument in the pending federal action.",
+     "The interrogatory answer is conclusive, and the Rule 36 admission is ordinary evidence that can be contradicted."],
+    "Rule 36(b) provides that a matter admitted is conclusively established unless the court permits withdrawal or amendment. The party cannot offer contrary proof while the admission stands. An interrogatory answer is not a Rule 36 admission. It may be used as evidence, including as a party statement, and the answering party may explain or contradict it at trial.",
+    ["The interrogatory answer is not conclusive in the way a Rule 36 admission is.",
+     "A Rule 36 admission is conclusive for the pending action, and an interrogatory answer is evidence rather than argument.",
+     "The two devices run in opposite directions from this choice. The admission is the conclusive one."]));
+
+  bank.push(one(65, 0,
+    "A party serves interrogatory answers on time. Several answers say 'see the complaint' and do not address the questions. The opponent asks for dismissal under the rule for a total failure to respond, without first seeking an order.",
+    "The path is a motion to compel, because an evasive answer is treated as a failure to answer and no order has been disobeyed.",
+    ["Evasive answers are a total failure to respond, so case-ending sanctions are available with no prior order.",
+     "Disobedience of an order is already present, because serving evasive words violates a standing production duty.",
+     "Evasive answers are complete answers, and the opponent has no motion directed at their sufficiency in this suit in the case."],
+    "Rule 37(a)(4) treats an evasive or incomplete disclosure, answer, or response as a failure to disclose, answer, or respond for purposes of a motion to compel. A paper that says 'see the complaint' is evasive, so the opponent moves under Rule 37(a). Rule 37(d) addresses a party who fails to serve answers, objections, or a written response at all. Rule 37(b) addresses disobedience of an order. Neither is the first step on these facts.",
+    ["Case-ending sanctions for a total nonresponse are a Rule 37(d) subject. An evasive served answer is a motion-to-compel subject.",
+     "No order has been entered and disobeyed. Rule 37(b) is not yet triggered.",
+     "Evasive answers are treated as failures to answer. The opponent is not stuck with them."]));
+
+  bank.push(one(66, 1,
+    "A party files a motion to compel the same day the response arrives, with no attempt to resolve the dispute. The court agrees the documents should be produced. The movant then seeks expenses for the motion.",
+    "The documents may be ordered, and expenses for the motion are unavailable because the movant skipped a good-faith effort.",
+    ["Expenses follow because the motion succeeded, and a missing conference does not affect the expense award.",
+     "Skipping the conference requires denial of production even when the documents are plainly discoverable.",
+     "Expenses are paid by the nonmovant whenever a motion is filed, before the court rules on it in the present case in court."],
+    "Rule 37(a)(1) requires a certification that the movant conferred or attempted to confer in good faith. Rule 37(a)(5)(A)(i) provides that the court does not order payment of expenses if the movant filed the motion before attempting in good faith to obtain the discovery without court action. The court can still order the discovery. The expense bar is specific.",
+    ["Success on the motion does not override the conference condition on expenses.",
+     "The conference defect blocks expenses. It does not require the court to leave plainly discoverable documents unproduced.",
+     "Expenses are decided after an opportunity to be heard, not automatically upon filing."]));
+
+  bank.push(one(67, 2,
+    "The parties conferred. The court grants a motion to compel. The loser's objection rested on a reasonable reading of an unsettled point and was substantially justified. The winner seeks expenses.",
+    "Production goes forward, and expenses are not awarded, because the objection was substantially justified.",
+    ["Expenses follow every granted motion, with no room for a substantially justified objection in the present case.",
+     "A justified objection defeats production itself, so the motion should have been denied on the present record.",
+     "Expenses are awarded against the party who won the motion to compel given the circumstances of this federal case."],
+    "Rule 37(a)(5)(A) directs the court, after an opportunity to be heard, to require payment of the movant's reasonable expenses, including attorney's fees, if the motion is granted. The court does not order that payment if the opposing party's response or objection was substantially justified, or if other listed circumstances apply. Substantial justification is a real exception. It does not make the underlying discovery improper, and it does not shift expenses onto the winner.",
+    ["A substantially justified objection is an express exception to the expense award.",
+     "The court ordered production. Justification goes to expenses, not to reversing that production ruling.",
+     "The expense award, when made, runs against the party whose conduct necessitated the motion, not against the winner."]));
+
+  bank.push(one(68, 3,
+    "After a conferral, a party produces the requested crane reports the day after a motion to compel is filed. It had no substantial justification for the delay. It says the expense request is moot because the reports are now in hand.",
+    "Expenses can still be awarded, because production after the motion is filed does not erase the expense question.",
+    ["Late production before a hearing makes any expense request moot as a matter of course on the present record.",
+     "Expenses are available for a motion that is denied, and not for documents produced after filing in this action now.",
+     "The court awards expenses without giving the producing party an opportunity to be heard on the present record."],
+    "Rule 37(a)(5)(A) covers both a granted motion and the situation in which the disclosure or requested discovery is provided after the motion was filed. If no exception applies, the court, after an opportunity to be heard, requires payment of the reasonable expenses incurred in making the motion. Producing the reports after filing does not moot that question.",
+    ["Mootness of the document dispute does not moot the expense question the rule preserves.",
+     "The after-filing production is expressly a basis for expenses. A denial is a different subsection.",
+     "The rule requires an opportunity to be heard before the expense order."]));
+
+  bank.push(one(69, 0,
+    "A party moves to compel production of confidential emails in which a manager asked counsel for legal advice. The privilege is plain, and the motion offers no basis to overcome it. The court denies the motion.",
+    "The movant can be required to pay the opponent's expenses, because the motion was not substantially justified.",
+    ["A denied motion ends the dispute, and expenses are unavailable to the party who opposed it in the present case.",
+     "Privilege yields when a motion to compel is filed, so the denial should be reversed in the pending federal action.",
+     "Expenses on a denied motion are paid by the party who successfully asserted the privilege on the present record."],
+    "Rule 37(a)(5)(B) provides that if the motion is denied, the court, after an opportunity to be heard, requires the movant, the attorney, or both to pay the opponent's reasonable expenses, including attorney's fees, unless the motion was substantially justified or other circumstances make an award unjust. A motion to pierce a plain legal-advice communication is not substantially justified.",
+    ["The opposing party can receive expenses when the motion was not substantially justified.",
+     "A plain privilege is a reason to deny the motion, not to reverse the denial.",
+     "The payor on an unjustified motion is the movant side, not the party who protected the privilege."]));
+
+  bank.push(one(70, 1,
+    "The court grants a motion to compel as to maintenance logs and denies it as to unrelated family emails. Both sides seek a full expense award for the entire motion.",
+    "The court may apportion reasonable expenses for a motion that is granted in part and denied in part.",
+    ["The movant receives every expense of the motion because one category was granted in the pending federal action.",
+     "The opponent receives every expense of the motion because one category was denied in the pending federal action.",
+     "A split ruling forbids any expense award to either side given the circumstances shown in this federal lawsuit."],
+    "Rule 37(a)(5)(C) provides that if the motion is granted in part and denied in part, the court may apportion the reasonable expenses for the motion. Apportionment is discretionary. Neither side is entitled to the full amount as a matter of course, and the split does not forbid an award.",
+    ["A partial grant does not hand the movant the full expense of a motion that also lost in part.",
+     "A partial denial does not hand the opponent the full expense either.",
+     "The rule authorizes an apportioned award. It does not forbid one."]));
+
+  bank.push(one(71, 2,
+    "On Monday the court orders a party to produce crane photos by Friday. Friday passes with no photos and no justification. Before Monday, the opponent had only a disputed request and no order.",
+    "Sanctions for disobeying an order are now available. They were not available before the order existed.",
+    ["Disobeying the Friday order is governed by the same rule as a first-time dispute with no order under these facts.",
+     "An order adds nothing, because every ignored request is already disobedience of an order on the present record.",
+     "The Friday order can be enforced by contempt and by no other consequence under the facts of this federal case."],
+    "Rule 37(b)(2) applies when a party fails to obey an order to provide or permit discovery, including an order under Rule 37(a). Before the order, the remedy for a disputed request is a motion to compel, or Rule 37(d) if there was a total failure to respond. After an unjustified disobedience of the order, the court may issue further just orders and expense sanctions. Contempt is one listed consequence for some orders, not the only one.",
+    ["A first dispute with no order is not yet Rule 37(b).",
+     "An ignored request is not, by itself, disobedience of an order.",
+     "Rule 37(b) lists several just orders besides contempt, plus expenses."]));
+
+  bank.push(one(72, 3,
+    "A party misses the Friday photo deadline once. The opponent asks for dismissal of the defense as the required next step. There is no finding of willfulness, bad faith, or a pattern of disobedience.",
+    "Dismissal is not the required next step. The court may choose a lesser just order keyed to the missing photos.",
+    ["Dismissal is the required sanction for any missed discovery date, including a first miss on the present record.",
+     "The court may criticize the party and may not limit proof, establish facts, or strike a pleading in this action.",
+     "A single miss, however blameless, requires a default judgment on the whole case in the pending federal action."],
+    "Rule 37(b)(2)(A) authorizes further just orders, including taking designated facts as established, precluding evidence, striking a pleading in whole or in part, staying the action, dismissing in whole or in part, or rendering a default judgment. Those are choices, not a required sequence. Case-ending sanctions are reserved for willfulness, bad faith, or fault. A first unjustified miss can support a lesser order and expenses without dismissal.",
+    ["Dismissal is not automatic, and it is not the required sanction for a first miss.",
+     "The menu includes evidentiary limits, established facts, and striking pleadings, not criticism alone.",
+     "A blameless or merely initial miss does not require a default judgment."]));
+
+  bank.push(one(73, 0,
+    "A plaintiff tried in good faith to obtain bank records and could not, because a foreign criminal statute forbids the production. The failure is inability, not willfulness, bad faith, or fault. The opponent seeks dismissal.",
+    "Dismissal is not authorized, because the failure comes from inability rather than willfulness, bad faith, or fault.",
+    ["Dismissal is required for any nonproduction, including nonproduction caused by inability on the present record.",
+     "Foreign law is disregarded, and dismissal is the first sanction for a good-faith failure on the present record.",
+     "Inability is treated as willfulness whenever the documents would have helped the opponent on the present record now."],
+    "Societe Internationale v. Rogers holds that Rule 37 does not authorize dismissal when the failure to comply is due to inability, and not to willfulness, bad faith, or any fault of the party. A good-faith effort blocked by foreign criminal law is that kind of inability. Lesser measures may still be considered. Dismissal is not the consequence.",
+    ["Inability is a recognized ground for refusing dismissal. Nonproduction is not judged by one sanction.",
+     "The foreign prohibition, combined with good faith, is the point of Societe Internationale. It is not disregarded.",
+     "Helpfulness of the missing documents does not convert inability into willfulness."]));
+
+  bank.push(one(74, 1,
+    "For months a party broke promises to answer, ignored orders, and offered no justification. The district court finds flagrant bad faith and dismisses. The violator says a sanction may do no more than repay the opponent.",
+    "Dismissal can stand, because flagrant bad faith supports a severe sanction and deterrence is a proper purpose.",
+    ["A sanction may repay fees and may not dismiss, whatever the bad faith and whatever orders were ignored.",
+     "Any late interrogatory answer requires dismissal, even when the delay was brief and explained under these facts.",
+     "A court of appeals substitutes its own preference and sets aside dismissal whenever the sanction feels harsh."],
+    "National Hockey League v. Metropolitan Hockey Club approves dismissal as within the district court's discretion when a party shows flagrant bad faith in flouting discovery obligations. The Court recognized deterrence of other litigants as a purpose of severe sanctions, not fee repayment alone. The case does not make dismissal the consequence of every delay. Appellate courts do not lightly replace the district court's judgment in that setting.",
+    ["Fee repayment is not the outer bound of sanctions in a bad-faith case.",
+     "NHL does not treat every late answer as a dismissal case. The finding here is flagrant bad faith.",
+     "The Supreme Court restored a dismissal the court of appeals had thought too harsh. Personal discomfort with severity is not the standard."]));
+
+  bank.push(one(75, 2,
+    "An order required production of photos showing a truck's paint. The party produced nothing. The opponent asks the court to treat negligence as established and to fix damages at one million dollars.",
+    "The court may establish facts the photos concerned, not negligence and damages outside that order in this suit.",
+    ["Any fact the opponent prefers is established as punishment, including facts the order did not address.",
+     "Disobedience permits fee awards and does not permit any fact to be taken as established on the present record.",
+     "The court establishes subject-matter jurisdiction as a sanction for a missed photo deadline in the present case."],
+    "Rule 37(b)(2)(A)(i) allows the court to direct that the matters embraced in the order, or other designated facts, be taken as established. Insurance Corp. of Ireland v. Compagnie des Bauxites requires the sanction to be just and specifically related to the claim at issue in the discovery order. Paint facts tied to the photos can fit. Negligence and a damage figure the order did not concern do not. A discovery sanction does not create subject-matter jurisdiction.",
+    ["The sanction is tied to the disobeyed discovery. It is not a free-floating punishment.",
+     "Taking designated matters as established is one of the listed orders, alongside expenses.",
+     "Subject-matter jurisdiction cannot be created by a discovery sanction. Personal jurisdiction, which can be waived, is a different problem when jurisdictional discovery itself was disobeyed."]));
+
+  bank.push(one(76, 3,
+    "A party refuses to submit to a court-ordered physical examination of a pleaded injury. The opponent asks the court to hold the party in contempt and, in the alternative, to bar proof of that injury.",
+    "Contempt is not the remedy for refusing the examination, and barring proof of the injury can be a remedy.",
+    ["Contempt is the primary remedy for refusing to submit to a court-ordered physical examination under these facts.",
+     "Refusal ends the lawsuit automatically, with no room for an evidence limit or an expense award under these facts.",
+     "The court is forbidden to limit evidence of the condition that the examination was ordered to test in this suit."],
+    "Rule 37(b)(2)(A)(vii) allows contempt for disobedience of an order except an order to submit to a physical or mental examination. Other just orders remain, including precluding the disobedient party from introducing evidence of the condition, or taking as established the facts the examination was meant to test. Expenses caused by the failure are addressed in Rule 37(b)(2)(C). Automatic dismissal is not required.",
+    ["Contempt is expressly unavailable for an order to submit to the examination.",
+     "Automatic dismissal is not the rule. The court chooses a just order, which can include an evidence limit.",
+     "Limiting evidence of the examined condition is a recognized consequence of refusing the examination."]));
+
+  bank.push(one(77, 0,
+    "A party disobeys an order to produce the crane photos. The failure was not substantially justified, and no circumstance makes an expense award unjust. The opponent seeks the fees caused by the failure.",
+    "The court orders the disobedient party, the advising lawyer, or both to pay the reasonable expenses caused by the failure.",
+    ["Expenses for disobeying an order are discretionary courtesy, even when the failure has no justification.",
+     "The expense award runs against the opponent who sought the photos, because that side filed the motion.",
+     "Fees are available under the motion-to-compel rule and not for disobedience of a later order under these facts at hearing."],
+    "Rule 37(b)(2)(C) provides that, instead of or in addition to the other orders, the court orders the disobedient party, the attorney advising that party, or both to pay the reasonable expenses, including attorney's fees, caused by the failure, unless the failure was substantially justified or other circumstances make an award of expenses unjust.",
+    ["The expense order is the rule's direction when no exception applies. It is not a courtesy.",
+     "The payor is the disobedient side, not the party who needed the photos.",
+     "Rule 37(b)(2)(C) is the expense provision for disobedience of an order. It is distinct from the motion-to-compel provision and it applies here."]));
+
+  bank.push(one(78, 1,
+    "Two weeks before trial, a plaintiff first names an engineer who inspected the product and will testify on the central defect. The engineer was absent from every disclosure and supplement. No justification is offered, and the defendant cannot depose the witness in time.",
+    "The plaintiff cannot use the engineer at trial, because the late naming is neither substantially justified nor harmless.",
+    ["There is no consequence for a missing disclosure unless a prior order compelled that disclosure in this action.",
+     "Late witnesses are received because a trial benefits from additional technical testimony on the present record.",
+     "The defendant is the party barred from calling witnesses, because the defendant filed the motion in this action as well."],
+    "Rule 37(c)(1) provides that a party who fails to identify a witness as required by Rule 26(a) or Rule 26(e) is not allowed to use that witness to supply evidence on a motion, at a hearing, or at a trial, unless the failure was substantially justified or is harmless. A central witness revealed when no deposition is possible, with no justification, is neither. No prior order is a prerequisite. The bar runs against the party who failed to disclose.",
+    ["Rule 37(c)(1) does not require a prior order. The disclosure duty itself carries the consequence.",
+     "Additional testimony does not excuse a harmful surprise on a central issue.",
+     "The nondisclosing party is the one restricted. Filing the motion does not shift the bar onto the defendant."]));
+
+  bank.push(one(79, 2,
+    "A witness was named in an interrogatory answer and was deposed for a full day months ago. The opponent moves to bar the witness at trial because the name was not repeated on a supplemental disclosure sheet.",
+    "Exclusion is not required, because the opponent already learned the identity and the testimony during discovery.",
+    ["Any missing supplemental sheet bars the witness, however completely the opponent already took the testimony.",
+     "Harmlessness becomes unavailable once the witness has been deposed given the circumstances of this federal case.",
+     "A deposition erases the disclosure rules, so the witness cannot be called by the party who named the witness."],
+    "Rule 37(c)(1) withholds the use of an undisclosed witness unless the failure was substantially justified or harmless. Information already made known during discovery generally need not be repeated under Rule 26(e). A full deposition months earlier makes any paperwork gap harmless. Exclusion is not required. The deposition does not erase the calling party's right to use a witness the opponent has already examined.",
+    ["A formal sheet is not a trap when the opponent has already taken the testimony.",
+     "The deposition is a reason the gap is harmless, not a reason harmlessness disappears.",
+     "The party who disclosed the witness through discovery may call that witness. The deposition does not create a bar."]));
+
+  bank.push(one(80, 3,
+    "A boatyard defendant, properly noticed for its deposition, does not appear. No protective-order motion is pending. It says the notice seemed annoying, so attendance was optional. No earlier order compelled the appearance.",
+    "Sanctions are available without a prior order, and annoyance does not excuse a no-show absent a pending protective motion.",
+    ["A prior order compelling attendance is required before any sanction for a no-show deposition under these facts at hearing.",
+     "A belief that the notice is annoying excuses the absence, with or without a pending motion in the present case.",
+     "The no-show is punished as contempt, which is a remedy on this failure-to-appear list on the present record."],
+    "Rule 37(d)(1)(A)(i) authorizes sanctions if a party, after proper notice, fails to appear for its deposition. No prior order is required. Rule 37(d)(2) provides that the failure is not excused because the discovery was objectionable unless a protective-order motion is pending. Rule 37(d)(3) allows the orders listed in Rule 37(b)(2)(A)(i) through (vi), not contempt, and it directs an expense award unless the failure was substantially justified or an award would be unjust.",
+    ["Rule 37(b) is the order-disobedience rule. Rule 37(d) covers a no-show without that prior order.",
+     "Annoyance is not an excuse unless a protective-order motion is pending.",
+     "Contempt is omitted from the Rule 37(d) list, which stops at item (vi)."]));
+
+  bank.push(two(81, [0, 1],
+    "A Lacrosse foundry and a buyer fight over one cracked mold. Counsel disputes which limits still sit inside the scope of discovery.",
+    ["Proportionality weighs the parties' relative access to the information sought under the facts of this federal case.",
+     "Proportionality weighs whether the burden or expense of the demand outweighs its likely benefit in this action.",
+     "The phrase about leading to admissible evidence still defines the scope of a demand in the pending federal action.",
+     "A demand is proper if it relates to the subject matter of the action and good cause is recited under these facts.",
+     "Privileged legal advice is discoverable when copying it would be cheap and fast in the pending federal action.",
+     "Admissibility at trial is required before a nonprivileged relevant note can be discovered on the present record."],
+    ["Rule 26(b)(1) lists the parties' relative access to relevant information among the proportionality factors.",
+     "The same subsection asks whether the burden or expense of the proposed discovery outweighs its likely benefit."],
+    ["That phrase was removed in 2015 and no longer defines scope.",
+     "The subject-matter expansion for good cause was removed. Scope is relevance to a claim or defense plus proportionality.",
+     "Privilege stays outside scope even when production would be easy.",
+     "Information within scope need not be admissible to be discoverable."]));
+
+  bank.push(two(82, [2, 3],
+    "A Peoria locksmith's lawyer holds a signed eyewitness account and a separate memo of legal theories, both prepared because a suit was expected. The witness is alive and can be deposed. The opponent treats the two papers as identical.",
+    ["The signed account is ordinary work product and can be reached on substantial need and undue hardship.",
+     "The theory memo is opinion work product and does not yield to the showing that can reach the signed account.",
+     "Both papers are attorney-client communications because a lawyer stored them under the facts of this federal case.",
+     "A routine log kept on a fixed schedule is work product once a lawyer reads it under the facts of this federal case.",
+     "Facts recorded in the theory memo cannot be asked of the locksmith who saw them in the pending federal action.",
+     "The eyewitness obtains her own signed account by making the substantial-need showing in the pending federal action."],
+    ["Rule 26(b)(3)(A) sets substantial need and undue hardship as the path through ordinary work product such as a signed factual account.",
+     "Rule 26(b)(3)(B) directs the court to protect mental impressions, conclusions, opinions, and legal theories even when other work product is ordered produced."],
+    ["Storage by a lawyer does not make a third party's account an attorney-client communication.",
+     "An ordinary-course log is not work product merely because a lawyer later reads it.",
+     "Work product does not shield the underlying facts from an interrogatory or a deposition.",
+     "Rule 26(b)(3)(C) gives a person her own previous statement without the special showing."]));
+
+  bank.push(two(83, [4, 5],
+    "One pending matter is a review on an administrative record. Another is an ordinary federal damages suit in which the plaintiff will use two witnesses and will not use a harmful internal memo.",
+    ["The administrative-record review is exempt from the initial-disclosure duty in Rule 26(a)(1) under these facts.",
+     "The damages plaintiff discloses the witnesses it may use, not the harmful memo it will not use under these facts.",
+     "Both matters owe the same initial disclosures on the same schedule given the circumstances of this federal case.",
+     "The damages plaintiff discloses every relevant paper, helpful or harmful under the facts of this federal case.",
+     "An insurance agreement is omitted because it would be inadmissible to prove fault in the pending federal action.",
+     "A witness used solely for impeachment is listed with the substantive witnesses in the pending federal action."],
+    ["Rule 26(a)(1)(B)(i) exempts an action for review on an administrative record from initial disclosures.",
+     "Rule 26(a)(1)(A) reaches witnesses and documents the party may use to support its claims or defenses, aside from use solely for impeachment. It does not require a harmful memo the party will not use."],
+    ["The exemption is specific. An ordinary damages suit is not inside it.",
+     "Helpful-use, not universal relevance, is the line for those witness and document disclosures.",
+     "Rule 26(a)(1)(A)(iv) requires the insurance agreement even though it is not offered to prove fault.",
+     "Use solely for impeachment is excluded from the initial list."]));
+
+  bank.push(two(84, [0, 2],
+    "After a real conference, a Yakima dryer loses a motion to compel production of maintenance logs. Its objection was a reasonable take on an unsettled point. The winner seeks every dollar of the motion, including a share against the dryer's lawyer.",
+    ["A substantially justified objection is a ground for refusing expenses even though production was ordered.",
+     "The expense order, when the exceptions do not apply, can run against the party, the advising lawyer, or both.",
+     "Success on the motion guarantees expenses, and substantial justification is irrelevant on the present record.",
+     "Skipping a conference has no effect on expenses if the court later orders production in the pending federal action.",
+     "A motion granted in part and denied in part forbids any split of expenses under the facts of this federal case.",
+     "The court may award expenses and may not give the loser a chance to be heard under the facts of this federal case."],
+    ["Rule 37(a)(5)(A)(ii) withholds the expense award when the objection was substantially justified.",
+     "Rule 37(a)(5)(A) allows the award against the party whose conduct necessitated the motion, the attorney advising that conduct, or both, after an opportunity to be heard."],
+    ["Substantial justification is an express exception.",
+     "Rule 37(a)(5)(A)(i) bars expenses if the movant filed before a good-faith attempt to resolve the dispute.",
+     "Rule 37(a)(5)(C) permits the court to apportion expenses on a split ruling.",
+     "The expense provisions require an opportunity to be heard."]));
+
+  bank.push(two(85, [1, 3],
+    "A Santa Fe potter names a glaze chemist for the first time four days before trial, on the central defect, with no justification and no chance for a deposition. A different witness was fully deposed months ago and was simply left off a later sheet.",
+    ["The chemist cannot be used at trial, because the late naming is neither substantially justified nor harmless.",
+     "The deposed witness is not barred, because the opponent already learned the testimony during discovery.",
+     "Both witnesses are barred because a supplemental sheet was not letter-perfect under the facts of this federal case.",
+     "Neither witness can be barred, because Rule 37(c) requires a prior order compelling the disclosure in this suit.",
+     "The opponent is the party restricted, because the opponent filed the motion under the facts of this federal case.",
+     "Harmlessness is unavailable for any witness who has given a deposition under the facts of this federal case."],
+    ["Rule 37(c)(1) bars use of a witness who should have been disclosed under Rule 26(a) or 26(e) unless the failure was substantially justified or harmless. This surprise is neither.",
+     "A witness whose identity and testimony were already made known, and who was deposed, presents a harmless gap if a later sheet omits the name. Rule 26(e) does not require a repeat of information already provided in discovery."],
+    ["The two failures are not the same. One is a harmful surprise and the other is not.",
+     "Rule 37(c)(1) does not require a prior order.",
+     "The restriction runs against the party who failed to disclose.",
+     "A completed deposition is a reason a paperwork gap can be harmless."]));
+
+  bank.push(two(86, [0, 4],
+    "A Gulfport net mender, properly noticed, skips its own deposition. No protective-order motion is pending. It says the topics felt broad. Separately, it served timely objections to a document request and produced the unobjectionable files.",
+    ["The skipped deposition can be sanctioned without a prior order compelling attendance in the pending federal action.",
+     "Serving timely objections is a response, so the document dispute is a motion to compel rather than a total nonresponse.",
+     "Breadth excuses the skipped deposition whether or not a protective-order motion is pending in the present case.",
+     "Contempt is a listed remedy for the skipped deposition under the failure-to-appear provision under these facts.",
+     "A served set of objections is treated as a total failure to respond to the document request in the present case.",
+     "Rule 36 silence is sanctioned under the same failure-to-respond provision as a skipped deposition in this suit."],
+    ["Rule 37(d)(1)(A)(i) reaches a noticed party's failure to appear, and it does not require a prior order. Rule 37(d)(2) withholds the objectionability excuse unless a protective-order motion is pending.",
+     "Rule 37(d)(1)(A)(ii) applies when a party fails to serve answers, objections, or a written response. Timely objections are a response. The opponent's next step on a disputed objection is a motion to compel under Rule 37(a)."],
+    ["Rule 37(d)(2) ties that excuse to a pending protective-order motion.",
+     "Rule 37(d)(3) incorporates items (i) through (vi) of the order-disobedience list and does not include contempt.",
+     "Objections are one of the papers that count as a response. They are not a total failure.",
+     "Silence on a request for admission is handled by Rule 36 as an admission, not by Rule 37(d)."]));
+
+  bank.push(two(87, [1, 5],
+    "A Cody farrier is asked to admit that a described shoeing chart is genuine, and a separate order is sought for a physical exam of the farrier's pleaded wrist injury. Counsel treats the two devices as interchangeable.",
+    ["Silence for thirty days admits the chart's genuineness for this action unless the court later permits withdrawal.",
+     "The wrist exam requires a court order for good cause, and the pleaded injury can supply that showing.",
+     "Both devices proceed by a letter, and neither involves a deadline or a court order in the pending federal action.",
+     "A genuine dispute about the chart is a proper ground for objecting instead of denying on the present record.",
+     "The admission, once made, can be used against the farrier in a later unrelated lawsuit on the present record.",
+     "The exam may be set by notice, because an order is reserved for document demands in the pending federal action."],
+    ["Rule 36(a)(3) and (b) make an unanswered request an admission that is conclusive in the pending action unless the court permits withdrawal or amendment.",
+     "Rule 35 requires a court order on motion for good cause. Schlagenhauf treats a plaintiff's asserted physical injury as placing that injury in controversy and supplying good cause for an exam of it."],
+    ["An admission has a response deadline, and an examination requires an order.",
+     "Rule 36(a)(5) rejects an objection that does nothing but call the matter a genuine issue for trial.",
+     "A Rule 36 admission cannot be used against the party in any other proceeding.",
+     "Document demands are served under Rule 34. The examination is the device that requires the order."]));
+
+  bank.push(two(88, [2, 4],
+    "An Ashland cooper's lawyer signs a demand for every barrel record since the 1950s in a suit about one leaking cask, without reading the demand. A different request arrives with no signature at all.",
+    ["The signed demand fails the certification because it is unduly burdensome for a one-cask dispute in this action.",
+     "An unsigned request creates no duty to answer, and the court strikes it unless a signature is promptly supplied.",
+     "A signature is a formality, so the unread historical demand is certified under the facts of this federal case.",
+     "The twenty-one-day waiting period from the pleading-sanction rule delays any response to the certification violation.",
+     "The recipient answers the unsigned request on the ordinary clock given the circumstances of this federal case.",
+     "The certification covers disclosures and skips requests and objections under the facts of this federal case."],
+    ["Rule 26(g)(1)(B) certifies, after a reasonable inquiry, that a request is not unduly burdensome given the needs of the case and the amount in controversy.",
+     "Rule 26(g)(2) gives other parties no duty to act on an unsigned request until it is signed, and the court strikes it unless a signature is promptly supplied after the omission is pointed out."],
+    ["The certification requires a reasonable inquiry. An unread overbroad demand fails it.",
+     "Rule 11(d) keeps discovery requests out of Rule 11, so that waiting period does not apply. Rule 26(g) has no matching waiting period.",
+     "There is no duty to answer while the signature is missing.",
+     "Requests and objections are within the signature certification, along with specified disclosures."]));
+
+  bank.push(two(89, [3, 5],
+    "A Bar Harbor chart maker holds a plotting formula that is relevant to a federal secrecy claim and proportional to it. Public release would let competitors copy the formula. The maker asks for a total ban. The opponent asks for a restricted circle of readers.",
+    ["Good cause can support a protective order against annoyance, embarrassment, oppression, or undue burden.",
+     "A trade secret may be revealed in a specified way, including a restricted circle of readers in the present case.",
+     "Trade secrets are exempt from discovery whenever the holder prefers secrecy under the facts of this federal case.",
+     "A dissemination limit on discovery materials violates the First Amendment even with a harassment or copying showing.",
+     "The requester bears good cause, and the maker may stay silent given the circumstances shown in this federal lawsuit.",
+     "A protective-order motion needs no conference certification given the circumstances shown in this federal lawsuit."],
+    ["Rule 26(c)(1) authorizes a protective order for good cause to protect against those harms. The movant bears the burden.",
+     "Rule 26(c)(1)(G) allows an order that confidential commercial information be revealed in a specified way. Seattle Times confirms that a good-cause limit on disseminating discovery materials is compatible with the First Amendment."],
+    ["There is no categorical exemption for a relevant, proportional trade secret.",
+     "Seattle Times upholds a good-cause limit. It does not condemn every dissemination limit.",
+     "The movant shows good cause.",
+     "Rule 26(c)(1) requires a certification of a good-faith conference."]));
+
+  bank.push(two(90, [0, 3],
+    "In a federal antitrust case, Wheeling Glass counsel interviewed a line worker, at the company's direction and in confidence, about pricing tasks within the worker's job, for legal advice to the company. The worker is not an officer. The opponent asks what prices the worker posted and what the worker told counsel.",
+    ["The confidential interview can be privileged even though the worker is outside senior management in this action.",
+     "The worker answers about the prices actually posted, because those facts are not the privileged communication.",
+     "Privilege stops at the control group, so a line worker's interview is unprotected in a federal antitrust case.",
+     "A fact the worker later described to counsel becomes undiscoverable from the worker in the pending federal action.",
+     "The worker may waive the company's privilege by a personal announcement after an Upjohn warning in this action.",
+     "Upjohn settled that former employees are covered on the same terms as current employees on the present record."],
+    ["Upjohn rejected the control-group test. A confidential communication by an employee, at counsel's direction, so the company can get legal advice about matters within the employee's duties, can be privileged in a federal-question case.",
+     "Upjohn protects the communication, not the underlying facts. The posted prices can be explored."],
+    ["The control-group limit is what Upjohn rejected.",
+     "Describing a fact to counsel does not immunize the fact.",
+     "The company holds the privilege. A warned employee does not waive it by personal announcement.",
+     "Upjohn expressly declined to decide the status of former employees."]));
+
+  bank.push(two(91, [1, 2],
+    "At a Medford milliner's deposition, defending counsel makes a long speech that tells the witness how to answer, then stays silent when a question is compound. At trial, counsel objects to the compound form for the first time and also objects that a different answer was irrelevant.",
+    ["Deposition objections are concise, nonargumentative, and nonsuggestive, so the coaching speech is improper.",
+     "A form objection is waived if it is not made at the deposition, and a relevance objection generally is not.",
+     "A coaching speech is a proper way to preserve an objection for trial given the circumstances of this federal case.",
+     "Form objections may be raised for the first time when the deposition is offered at trial on the present record.",
+     "A relevance objection is waived if it was not stated during the deposition under the facts of this federal case.",
+     "Counsel may instruct the witness not to answer a compound question as a form objection on the present record."],
+    ["Rule 30(c)(2) requires objections to be stated concisely in a nonargumentative and nonsuggestive manner.",
+     "Rule 32(d)(3)(B) waives an objection to the form of a question if it is not timely made at the deposition, because the form could have been cured then. Rule 32(d)(3)(A) generally preserves objections to relevance unless the ground could have been corrected at the time."],
+    ["A suggestive speech is the opposite of the required objection.",
+     "Form objections are the ones that can be cured on the spot, so silence waives them.",
+     "Relevance generally cannot be cured by rephrasing, so silence at the deposition does not waive it.",
+     "An instruction not to answer is limited to privilege, a court-ordered limitation, or a motion under Rule 30(d)(3). A compound form is handled by an objection, and the witness answers."]));
+
+  bank.push(two(92, [0, 5],
+    "A Salina elevator receives forty interrogatories, including discrete subparts on unrelated topics, and an unverified email that ignores tonnage records the company has. No stipulation or order enlarged the set.",
+    ["The set exceeds the default of twenty-five interrogatories, and discrete subparts count toward that number.",
+     "Company answers are written under oath and include information available to the company, not a private memory.",
+     "There is no numerical cap on interrogatories in the federal rules given the circumstances of this federal case.",
+     "The cap is ten, matching the side limit on depositions, and it is shared by every defendant together.",
+     "An attorney email without an oath is a sufficient interrogatory answer under the facts of this federal case.",
+     "A company agent may ignore records the company has if the agent does not personally remember the figures."],
+    ["Rule 33(a)(1) sets a default of 25 written interrogatories, including all discrete subparts, from one party to any other party.",
+     "Rule 33(b) requires sworn answers, and a corporate answer furnishes the information available to the party."],
+    ["The federal rules cap interrogatories. The default is not unlimited.",
+     "Ten is the deposition limit per side. The interrogatory cap is 25 to the party served, not a side-wide ten.",
+     "Answers are under oath. An unverified email does not comply.",
+     "The answering agent furnishes information available to the company."]));
+
+  bank.push(two(93, [1, 4],
+    "A Grand Forks suit about one silo collapse includes a demand for 'every document relating to the company' and a response that says 'burdensome' without saying whether any silo file was withheld.",
+    ["The demand lacks reasonable particularity for a suit about one silo given the circumstances of this federal case.",
+     "The objection is incomplete because it does not say whether responsive materials are being withheld.",
+     "Using the word documents makes a demand reasonably particular given the circumstances shown in this federal lawsuit.",
+     "A one-word objection is complete, and withholding can be left as a mystery under the facts of this federal case.",
+     "An objection to part of a demand allows the responder to hold back the unobjectionable silo file too.",
+     "A scrambled pile that is neither kept in ordinary course nor labeled to the requests still complies as a production."],
+    ["Rule 34(b)(1) requires a description with reasonable particularity of each item or category.",
+     "Rule 34(b)(2)(C) requires an objection to state whether any responsive materials are being withheld on the basis of that objection."],
+    ["The word documents does not identify a category with reasonable particularity.",
+     "Specific grounds and a statement about withholding are both required.",
+     "An objection to part of a request specifies the part and permits inspection of the rest.",
+     "Rule 34(b)(2)(E) requires production as the documents are kept in the usual course or labeled to the categories. A scrambled pile that does neither fails."]));
+
+  bank.push(two(94, [2, 5],
+    "A Cape May lifeguard signed a wave-height account for the town's insurer. The town's lawyer now holds it and also holds the town's nightly tide log, which the harbor writes in the same form whether or not anyone is hurt. The lifeguard wants the signed account. The opponent wants the tide log called work product because a lawyer read it.",
+    ["The lifeguard gets the signed account without a substantial-need showing under the facts of this federal case.",
+     "The nightly tide log is not work product, because it was created in the ordinary course on the present record.",
+     "The lifeguard obtains the account by proving substantial need and undue hardship in the pending federal action.",
+     "A lawyer's later reading converts the nightly log into work product given the circumstances of this federal case.",
+     "The own-statement path delivers the lawyer's unadopted impression notes on request in the pending federal action.",
+     "An insurer's interview prepared for an expected suit is unprotected when the writer was not a lawyer."],
+    ["Rule 26(b)(3)(C) lets a person obtain the person's own signed previous statement without the special showing.",
+     "A record created in the ordinary course, in the form it would have had with no litigation in view, is outside Rule 26(b)(3)."],
+    ["The own-statement path does not use the substantial-need showing.",
+     "Later reading does not change why the log was created.",
+     "Unadopted impression notes are not the person's previous statement.",
+     "Rule 26(b)(3) includes materials prepared by a party's insurer or agent, so the lack of a law license does not strip protection from an interview prepared for an expected suit."]));
+
+  bank.push(two(95, [3, 4],
+    "Thirty-five days before trial, a party serves witness and exhibit lists. Twenty days later the opponent objects to an exhibit as hearsay and as irrelevant. No court order changed the pretrial schedule. The exhibit is not offered solely for impeachment.",
+    ["Pretrial witness and exhibit disclosures are due at least thirty days before trial in the pending federal action.",
+     "Exhibit objections are due within fourteen days, and a late hearsay objection is waived while a relevance objection is not.",
+     "Pretrial lists are due fourteen days before trial, matching the objection period in the pending federal action.",
+     "A late hearsay objection is preserved on the same terms as a relevance objection in the pending federal action.",
+     "Every late objection is preserved, including hearsay, relevance, and prejudice in the pending federal action.",
+     "Witnesses used solely for impeachment are included on the pretrial witness list in the pending federal action."],
+    ["Rule 26(a)(3)(A) requires the pretrial disclosures at least 30 days before trial unless the court orders otherwise.",
+     "Rule 26(a)(3)(B) gives 14 days to object to deposition designations and to exhibit admissibility. An objection not made in that time is waived unless excused for good cause, except objections under Evidence Rules 402 and 403. Hearsay is not in that exception. Relevance is."],
+    ["The 30-day disclosure time and the 14-day objection time are different clocks.",
+     "Hearsay is not a Rule 402 or 403 objection, so lateness waives it. Relevance is a Rule 402 objection and is not waived on that ground.",
+     "The waiver has a stated exception. It does not preserve every late objection.",
+     "Rule 26(a)(3)(A) excludes evidence offered solely for impeachment from the pretrial lists."]));
+
+  bank.push(two(96, [0, 1],
+    "Twenty-five days after the summons and complaint are served, and before any Rule 26(f) conference, a party delivers a document request and also serves interrogatories. It demands answers to both before the conference.",
+    ["The document request may be delivered early and is treated as served at the first Rule 26(f) conference.",
+     "Serving interrogatories before the conference is improper, and the early document path does not cover them.",
+     "Both the document request and the interrogatories are answered before the conference in the pending federal action.",
+     "Early delivery makes the document request answered within thirty days of delivery, before the conference.",
+     "A party may hold its own answers until the opponent answers a set the party served in the pending federal action.",
+     "Discovery may be sought the day the complaint is filed, with no conference and no order, in an ordinary case."],
+    ["Rule 26(d)(2) allows a Rule 34 request to be delivered more than 21 days after service of the summons and complaint, and the request is considered served at the first Rule 26(f) conference.",
+     "Rule 26(d)(1) bars discovery before the conference unless the rules, a stipulation, or an order allows it. The early-delivery exception is written for Rule 34 requests, not for interrogatories."],
+    ["Interrogatories are not eligible for the early document path, and they are not answered before the conference.",
+     "The response time for an early Rule 34 request runs from the conference, not from the early delivery. Rule 34(b)(2)(A).",
+     "Rule 26(d)(3) rejects a priority rule. One party's discovery does not entitle it to delay its own responses.",
+     "An ordinary case waits for the conference, a stipulation, or an order, aside from the narrow authorizations in the rules."]));
+
+  bank.push(two(97, [4, 5],
+    "A Pocatello surveyor denies a request to admit a boundary call that its own field notes already settle, with no ground to expect success. The opponent later proves the call. In a second lawsuit the opponent offers the admission.",
+    ["The opponent can seek the expenses of proving the call, because the denial lacked a reasonable ground.",
+     "The admission, had it been made, would be conclusive in this action and unusable in the second lawsuit.",
+     "Expenses of proof follow every loss at trial, including a denial that had a reasonable basis under these facts.",
+     "A genuine dispute is irrelevant, and any denial that loses at trial draws the expense award in the present case.",
+     "A Rule 36 admission travels into later lawsuits between the same parties under the facts of this federal case.",
+     "Silence on a request to admit is sanctioned as a failure to attend a deposition in the pending federal action."],
+    ["Rule 37(c)(2) directs an award of the reasonable expenses of proof, including attorney's fees, if a requested admission is later proved, unless an exception applies. A reasonable ground to believe the party might prevail is an exception. These notes left no such ground.",
+     "Rule 36(b) limits an admission to the pending action and forbids its use against the party in any other proceeding."],
+    ["A reasonable ground to believe you might prevail is an express exception. Losing a fair dispute is not enough.",
+     "The same exception protects a denial of a matter that was genuinely debatable.",
+     "The admission does not travel into another proceeding.",
+     "Rule 36, not Rule 37(d), addresses a failure to respond to a request for admission. The consequence of silence is an admission."]));
+
+  bank.push(two(98, [0, 2],
+    "A parent brings a federal suit for a child's wrist injury and also employs a ranch hand who is not a party and is not under guardianship. The defendant wants examinations of both the child and the ranch hand.",
+    ["The parent may be ordered to produce the child under the parent's legal control if good cause and controversy are shown.",
+     "Employment alone does not put the ranch hand under the employer's legal control for an examination order.",
+     "Any employee can be ordered to an examination because the employer signs the paychecks on the present record.",
+     "The child cannot be examined because the child is not named in the caption under the facts of this federal case.",
+     "Both examinations proceed by letter, without a court order given the circumstances shown in this federal lawsuit.",
+     "A licensed psychologist is disqualified from a mental examination because the rule names physicians."],
+    ["Rule 35(a) lets the court order a party to produce for examination a person in the party's custody or under the party's legal control. A parent litigating a minor child's injury fits that relationship when the condition is in controversy and good cause is shown.",
+     "Legal control is the relationship the rule uses, illustrated by custody or guardianship. A paycheck, standing alone, does not make a nonparty employee a person under legal control."],
+    ["Employment is not legal control.",
+     "The rule is written for a person in custody or legal control, which covers the child in a parent's suit. Caption status is not the barrier the false choice describes.",
+     "Rule 35 requires a court order. A letter is not enough.",
+     "A suitably licensed or certified examiner may conduct the examination. Physicians are not the closed category."]));
+
+  bank.push(two(99, [1, 3],
+    "In a large federal production, the court enters an order that disclosure of privileged material connected with the case is not a waiver. Separately, one inadvertent email is clawed back under the evidence rule after reasonable screening and a prompt notice. The opponent claims a subject-matter waiver of every related memo.",
+    ["The court order can provide that the disclosure is not a waiver here or in another federal or state proceeding.",
+     "An inadvertent email that meets the clawback conditions does not open a subject-matter waiver of related memos.",
+     "A court order about waiver binds the parties and is ignored in every other proceeding on the present record.",
+     "Subject-matter waiver follows from any inadvertent email, whether or not the holder acted carefully.",
+     "After a proper clawback notice, the recipient may quote the email in a brief while the claim is unresolved.",
+     "Intentional disclosure is not an element of a subject-matter waiver given the circumstances of this federal case."],
+    ["FRE 502(d) allows a federal court to order that a disclosure connected with the litigation pending before it is not a waiver of privilege or protection, and that disclosure is also not a waiver in any other federal or state proceeding.",
+     "FRE 502(b) prevents a waiver when the disclosure was inadvertent, reasonable steps prevented it, and the holder promptly rectified the error. FRE 502(a) extends a waiver to undisclosed communications on the same subject when the waiver was intentional, the subject matter matches, and fairness requires considering them together. A non-waiver under 502(b) does not trigger that extension."],
+    ["The point of a Rule 502(d) order is that the non-waiver travels to other federal and state proceedings.",
+     "Inadvertence plus reasonable prevention and a prompt cure is the opposite of an automatic subject-matter waiver.",
+     "Rule 26(b)(5)(B) requires the recipient, after notice, to return, sequester, or destroy the material and not to use or disclose it until the claim is resolved.",
+     "FRE 502(a) requires an intentional waiver before undisclosed communications on the same subject are reached."]));
+
+  bank.push(two(100, [2, 5],
+    "A Kenai cannery is asked to collect a focused, proportional set of packing slips. It asks the requester to fund that ordinary collection. In a different demand, the same requester seeks a forensic image of a decade of servers in a dispute worth a few thousand dollars and offers to pay the image cost.",
+    ["The cannery ordinarily bears the cost of collecting the proportional packing slips in the pending federal action.",
+     "The court may still limit the disproportionate image, and an offer to pay does not force that image to proceed.",
+     "The requester funds every collection as the starting rule, including a narrow set of packing slips in this suit.",
+     "A protective order is forbidden to allocate expenses even when good cause supports a cost term under these facts.",
+     "Burden and expense are irrelevant to whether a demand is proportional given the circumstances of this federal case.",
+     "An offer to pay requires the court to allow a search that otherwise fails proportionality on the present record."],
+    ["Oppenheimer Fund v. Sanders reflects the presumption that the responding party bears the expense of ordinary production. Cost-shifting is exceptional.",
+     "Rule 26(b)(1) and Rule 26(b)(2)(C) still limit discovery that is not proportional. Payment by the requester does not erase that limit. Separately, Rule 26(c)(1)(B) allows a protective order to allocate expenses when good cause supports that term, which is not the starting point."],
+    ["The starting point is the opposite: the responding party bears ordinary production cost.",
+     "Rule 26(c)(1)(B) expressly allows a protective order to specify terms including the allocation of expenses.",
+     "Burden and expense compared with likely benefit are written into the proportionality factors.",
+     "An offer to pay is not a command that disproportionate discovery go forward."]));
+
+
+  window.BF_BANKS = window.BF_BANKS || {};
+  window.BF_BANKS.civpro = window.BF_BANKS.civpro || {};
+  window.BF_BANKS.civpro[11] = bank;
+})();
