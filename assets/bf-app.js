@@ -265,6 +265,15 @@ function renderHome() {
       '</span><span class="s">' + esc(h[2]) + "</span></button>";
   });
   html += "</div>";
+  html += '<h2 style="font-size:1rem;margin:1.25rem 0 .5rem" class="gold">Subjects</h2><div class="stack">';
+  SUBJECTS.forEach(function (sub) {
+    var q = QUESTIONS.filter(function (x) { return x.subject === sub; }).length;
+    var cd = CARDS.filter(function (x) { return x.subject === sub; }).length;
+    var pod = PODCASTS.filter(function (x) { return x.subject === sub; }).length;
+    html += '<button type="button" class="rowbtn" data-act="subject" data-subject="' + esc(sub) + '"><span class="grow"><span class="t">' + esc(sub) +
+      '</span><span class="s">' + q.toLocaleString("en-US") + " questions · " + cd + " cards · " + pod + ' podcasts</span></span><span class="chev" aria-hidden="true">›</span></button>';
+  });
+  html += "</div>";
   return html;
 }
 
@@ -790,18 +799,26 @@ function loadPodcastAudio(autoplay) {
 function renderPodcasts() {
   var totalMin = Math.round(PODCASTS.reduce(function (a, e) { return a + e.dur; }, 0) / 60);
   var html = backHead("Podcasts") +
-    '<p class="small dim mb" style="margin-top:0;line-height:1.6">Your audio briefings, hosted by Telos — 66 Essentials (one must-know rule + biggest trap per topic) plus Deep Dive episodes (elements, exceptions, NY distinctions, examples, traps, essay moves). Every episode ends with Key Takeaways, Black Letter Rule, Traps. ' +
+    '<p class="small dim mb" style="margin-top:0;line-height:1.6">Your audio briefings, hosted by Telos — 66 Essentials, 90 Deep Dive, 24 Official and 9 Mistake-Driven episodes, grouped by subject. Every episode ends with Key Takeaways, Black Letter Rule, Traps. ' +
     PODCASTS.length + " episodes · about " + totalMin + " minutes. Tap ▶ Listen on any episode to play the recording right here, or 📖 Transcript to read it. <span class=\"gold\">Build predictions deleted + simplified explanations Dec 14</span></p>";
-  var seriesOrder = [];
-  PODCASTS.forEach(function (e) { if (seriesOrder.indexOf(e.series) < 0) seriesOrder.push(e.series); });
-  seriesOrder.forEach(function (name) {
-    html += '<div class="mt2"><h2 style="font-size:1.125rem">' + esc(name) + '</h2><p class="small dim" style="margin:0 0 .75rem;line-height:1.6">' + esc(SERIES_NOTES[name] || (/Deep Dive/.test(name) ? "Deep Dive — exhaustive coverage beyond essentials: elements, exceptions, New York distinctions, worked examples, traps and essay moves, ending with Key Takeaways, Black Letter Rule, Traps." : "")) + '</p><div class="stack">';
-    PODCASTS.filter(function (e) { return e.series === name; }).forEach(function (ep) {
+  function podGroup(e) {
+    if (/^Official /.test(e.series)) return "Official";
+    if (/Mistake-Driven/.test(e.series)) return "Mistake-Driven";
+    return e.subject;
+  }
+  var groupOrder = ["Civil Procedure", "Constitutional Law", "Contracts", "Criminal Law & Procedure", "Evidence", "Real Property", "Torts", "Business Associations", "Family Law", "Official", "Mistake-Driven"];
+  PODCASTS.forEach(function (e) { var g = podGroup(e); if (groupOrder.indexOf(g) < 0) groupOrder.push(g); });
+  groupOrder.forEach(function (name) {
+    var eps = PODCASTS.filter(function (e) { return podGroup(e) === name; });
+    if (!eps.length) return;
+    var note = name === "Official" ? "Official essays and official questions — approach, how to start writing, topics covered, in-depth BarForge explanations." : name === "Mistake-Driven" ? "Trap-pattern episodes, one per subject, built from common wrong-answer patterns." : "Essentials (must-know rule + biggest trap) plus Deep Dive (elements, exceptions, New York distinctions, examples, traps, essay moves).";
+    html += '<div class="mt2"><h2 style="font-size:1.125rem">' + esc(name) + " (" + eps.length + ')</h2><p class="small dim" style="margin:0 0 .75rem;line-height:1.6">' + esc(note) + '</p><div class="stack">';
+    eps.forEach(function (ep) {
       var idx = PODCASTS.indexOf(ep);
       var isOpen = S.listenIdx === idx;
       html += '<div class="card" style="padding:1rem">' +
         '<span class="t" style="display:block;font-weight:600;line-height:1.4">' + esc(ep.episode) + ". " + esc(ep.title) + "</span>" +
-        '<span class="s" style="display:block;margin-top:.125rem;font-size:.875rem;color:#b8c7e0">' + esc(ep.subject) + " · " + fmtClock(ep.dur) + " · " + esc(ep.date) + "</span>" +
+        '<span class="s" style="display:block;margin-top:.125rem;font-size:.875rem;color:#b8c7e0">' + esc(ep.series) + " · " + esc(ep.subject) + " · " + fmtClock(ep.dur) + " · " + esc(ep.date) + "</span>" +
         '<span class="small" style="display:block;margin-top:.5rem;line-height:1.6;color:rgba(255,255,255,.9)"><strong class="gold">' + (ep.deep ? "Deep Dive explanation:" : "Simplified explanation:") + '</strong> ' + esc(ep.topics) + "</span>" +
         '<div style="display:flex;gap:.5rem;margin-top:.75rem">' +
         (!ep.audio ? '<button type="button" class="goldbtn" data-act="podcastVoice" data-i="' + idx + '" style="flex:1;font-size:1rem;padding:.75rem">' + (isOpen ? "\u23f9 Stop voice" : "\u25b6 Listen") + "</button>" : '<button type="button" class="goldbtn" data-act="podcastListen" data-i="' + idx + '" style="flex:1;font-size:1rem;padding:.75rem">' + (isOpen ? "\u23f9 Close player" : "\u25b6 Listen") + "</button>") +
@@ -2744,6 +2761,9 @@ function bfRow(act, title, sub, badge, extra) {
     (badge != null && badge !== "" ? '<span class="modebadge" style="position:static">' + esc(badge) + "</span>" : "") +
     '<span class="chev" aria-hidden="true">›</span></button>';
 }
+function bfSection(title) {
+  return '<h2 style="font-size:.95rem;margin:1rem 0 .25rem" class="gold">' + esc(title) + "</h2>";
+}
 function bfScreenRow(screen, title, sub, badge) {
   return bfRow("bfScreen", title, sub, badge, ' data-screen="' + screen + '"');
 }
@@ -2753,49 +2773,49 @@ function bfRenderHub(hub) {
   var weak = bfWeakSubjects()[0];
   var html = "";
   if (hub === "practice") {
-    html = backHead("Practice") + '<div class="stack">' +
+    html = backHead("Practice") + '<div class="stack">' + bfSection("Questions & Tests — by subject") +
       bfRow("quizSetup", "Multiple Choice", "One subject or Compilation — timed, explanations, confidence + guess markers", QUESTIONS.length) +
-      bfRow("testsSetup", "Tests", "364 fixed numbered tests + random practice tests, exam conditions", "364") +
+      bfRow("testsSetup", "Tests", "Fixed numbered tests by subject + Mixed all-subjects tests, exam conditions", ["Mixed"].concat(SUBJECTS).reduce(function(a,x){return a+fixedTestsFor(x).length;},0)) +
       bfScreenRow("simulator", "NextGen Simulator", "Mixed single, select-two and short-answer set under one clock (simulator-lite, not the official exam)", "") +
-      bfRow("bfStart", "Adaptive Practice — Targets Your Weak Topics", bfAdaptStatusLine(), "20", ' data-kind="adaptive"') +
+      bfSection("Targeted Drills") + bfRow("bfStart", "Adaptive Practice — Targets Your Weak Topics", bfAdaptStatusLine(), "20", ' data-kind="adaptive"') +
       bfRow("bfStart", "Weak-Topic Drill", weak ? "Weakest now: " + weak.subject + (weak.acc == null ? "" : " · " + Math.round(weak.acc * 100) + "%") + " — 20 questions from your weakest subjects + mistakes" : "Answer questions first; then this targets your weakest subjects", "", ' data-kind="weak"') +
       bfRow("bfStart", "Spaced Repetition — Due Questions", dueQ ? dueQ + " questions due for review now" : "Nothing due right now — missed and answered questions schedule themselves", dueQ, ' data-kind="srsQ"') +
       bfRow("mistakesQuiz", "Mistakes-Only Multiple Choice", P.mq.length ? P.mq.length + " active mistakes retested as same-doctrine variants — never the same question; pass the variant to graduate" : "Same doctrine, new questions — none yet", P.mq.length) +
-      bfRow("speakSetup", "Speak the Answer", "Hear it, answer out loud, scored on key terms with missing terms shown", "") +
+      bfSection("Voice & Speed") + bfRow("speakSetup", "Speak the Answer", "Hear it, answer out loud, scored on key terms with missing terms shown", "") +
       bfRow("bfStart", "1-Minute Drill", "60 seconds, rapid-fire single answers, instant feedback", "", ' data-kind="drill"') +
       bfScreenRow("issue", "Issue-Spotting Drill", "Read an essay fact pattern and list every issue before seeing the questions asked", "") +
-      bfRow("bfToggle", "New York-Only Mode: " + (x.settings.nyOnly ? "ON" : "OFF"), "Filters Multiple Choice, Speak and Tests to New York-law questions (NY badge / CPLR / Penal Law)", x.settings.nyOnly ? "NY" : "", ' data-key="nyOnly"') +
+      bfSection("Modes & Saved") + bfRow("bfToggle", "New York-Only Mode: " + (x.settings.nyOnly ? "ON" : "OFF"), "Filters Multiple Choice, Speak and Tests to New York-law questions (NY badge / CPLR / Penal Law)", x.settings.nyOnly ? "NY" : "", ' data-key="nyOnly"') +
       bfRow("bfToggle", "Second-Chance Mode: " + (x.settings.secondChance ? "ON" : "OFF"), "First wrong pick in Multiple Choice gives a hint and one retry before it counts", "", ' data-key="secondChance"') +
       bfScreenRow("saved", "Flags & Bookmarks Queue", x.flags.length + " flagged · " + x.bookmarks.length + " bookmarked — re-run them as a quiz", x.flags.length + x.bookmarks.length) +
       "</div>";
   } else if (hub === "learn") {
     var cont = bfPodContinue();
-    html = backHead("Learn") + '<div class="stack">' +
+    html = backHead("Learn") + '<div class="stack">' + bfSection("Cards & Audio — grouped by subject") +
       bfRow("cardsSetup", "Flashcards", "Flip, then Know or Don't know — memory hook on every card; Again/Hard/Good/Easy schedules review", CARDS.length) +
       bfRow("bfAudioOpen", "Audio Flashcards — Hands-Free Listen", "Front read aloud, think pause, then the answer — speed, shuffle, deck select, Know / Don't know", CARDS.length) +
       bfRow("podcasts", "Podcasts", "Listen or read — continue where you left off, sleep timer, transcript highlighting (approx.)", PODCASTS.length) +
       (cont ? bfRow("bfPodContinue", "Continue Podcast", cont.ep.title + " · at " + fmtClock(cont.t), "▶") : "") +
-      bfScreenRow("outlines", "Subject Outlines", "9 outlines · 286 rules with traps, essentials only", (bfSub().outlines || []).length || "") +
+      bfSection("Outlines, Rules & Lectures — by subject") + bfScreenRow("outlines", "Subject Outlines", "9 outlines · 286 rules with traps, essentials only", (bfSub().outlines || []).length || "") +
       bfScreenRow("blackletter", "Black-Letter Rules", "Searchable rule + trap for every topic", (bfSub().blackletter || []).length || "") +
       bfScreenRow("lectures", "Lectures — Simplified + Deep", "66 lectures: must-know rule + biggest trap, deep dive text and deep page (elements, exceptions, traps, NY note)", bfLectures().length || "") +
       bfScreenRow("nydist", "New York Distinctions", "Flagged NY distinctions with traps", (bfSub().nyDistinctions || []).length || "") +
       bfScreenRow("traps", "Trap Library", "Exam traps across all nine subjects", (bfSub().traps || []).length || "") +
       bfScreenRow("subjChecklists", "Subject Checklists", "Issue checklists to run before every essay and test", (bfSub().checklists || []).length || "") +
       bfScreenRow("rules", "Rule Library & Rule Search", "Every rule with its name — search FRCP, FRE, CPLR, UCC and your cards", "") +
-      bfScreenRow("cases", "Case Briefs", bfCases().length + " cases — holding, trap, linked questions and cards", bfCases().length) +
+      bfSection("Cases & Reference") + bfScreenRow("cases", "Case Briefs", bfCases().length + " cases — holding, trap, linked questions and cards", bfCases().length) +
       bfRow("bfStart", "Case Flashcards", "Flip each case: name the holding before you look", bfCases().length, ' data-kind="caseCards"') +
       bfRow("bfStart", "CPLR Cards", "New York Civil Practice Law and Rules deck — CPLR sections with names, plus your CPLR cards", "", ' data-kind="cplrCards"') +
       bfScreenRow("glossary", "Glossary", bfGlossaryAll().length + " must-know terms, searchable", bfGlossaryAll().length) +
       bfScreenRow("diagrams", "Diagrams", "Flowcharts: jurisdiction, hearsay, negligence, contract formation, Erie + substance diagrams", 5 + (bfSub().diagrams || []).length) +
       bfScreenRow("mnemonics", "Mnemonics", bfMnemonicsAll().length + " memory devices, expanded into the full rule", bfMnemonicsAll().length) +
-      bfScreenRow("youtube", "YouTube by Topic", "Video search links for every subject topic (opens YouTube search)", "") +
+      bfSection("Video & Modules") + bfScreenRow("youtube", "YouTube by Topic", "Video search links for every subject topic (opens YouTube search)", "") +
       bfScreenRow("mpre", "MPRE Module", "Professional responsibility study summaries + PR & NYLE cards (BarForge-created, not official)", "") +
       bfScreenRow("nyle", "NYLE / New York Distinctions Module", "CPLR and New York-law distinctions (BarForge-created, not official)", "") +
       bfRow("browse", "Browse Questions", "Search the whole bank — read-only, with notes and bookmarks", QUESTIONS.length) +
       "</div>";
   } else if (hub === "review") {
     var pred = bfPredictor();
-    html = backHead("Review") + '<div class="stack">' +
+    html = backHead("Review") + '<div class="stack">' + bfSection("Your Mistakes") +
       bfScreenRow("patterns", "Wrong-Answer Patterns", P.mq.length ? "Trap, topic and subject patterns from your " + P.mq.length + " active mistakes + repeat misses — drill the biggest leak" : "Trap, topic and subject patterns from your saved mistakes and repeat misses", P.mq.length) +
       bfRow("notebook", "Notebook — Mistakes, Outlines & Black Letter Rules",
         P.notebook.length + " mistake entries · " + bfHlEntries().length + " highlights — select any text and tap Highlight → Card; listen, print or save as PDF",
@@ -2804,7 +2824,7 @@ function bfRenderHub(hub) {
       (P.mc.length ? bfRow("mistakesCards", "Mistakes Cards", "Cards you marked Don't know", P.mc.length) : "") +
       bfRow("bfStart", "Spaced Repetition — Due Cards", dueC ? dueC + " cards due now" : "No cards due right now", dueC, ' data-kind="srsC"') +
       bfRow("bfStart", "Spaced Repetition — Due Questions", dueQ ? dueQ + " questions due now" : "No questions due right now", dueQ, ' data-kind="srsQ"') +
-      bfScreenRow("analytics", "Analytics", "Mastery %, heatmap, time, slow list, trap report, confidence calibration" +
+      bfSection("Progress") + bfScreenRow("analytics", "Analytics", "Mastery %, heatmap, time, slow list, trap report, confidence calibration" +
         (pred.ready ? " · practice estimate " + pred.low + "–" + pred.high + "%" : ""), "") +
       bfScreenRow("traps", "Trap Library", (bfSub().traps || []).length + " exam traps — read the ones for your weakest subject", (bfSub().traps || []).length || "") +
       bfScreenRow("saved", "Bookmarks, Flags, Notes & Highlights", x.bookmarks.length + " bookmarks · " + x.flags.length + " flags · " +
@@ -2812,21 +2832,21 @@ function bfRenderHub(hub) {
       bfScreenRow("searchAll", "Search Everything", "Questions, cards, essays, podcasts, cases, glossary and rules in one search", "") +
       "</div>";
   } else if (hub === "write") {
-    html = backHead("Write") + '<div class="stack">' +
+    html = backHead("Write") + '<div class="stack">' + bfSection("Essays & Performance") +
       bfRow("essays", "Essays", "117 official MEE essays with BarForge analysis — write under a timer, self-grade, compare with sample answers", ESSAYS.length) +
       bfScreenRow("essayRubric", "Essay Rubric & Missing Issues", "BarForge rubric (100 pts) + issue checklists for 11 subjects — keyword approximation, not an official grade", (bfSub().essayRubric ? 103 : "")) +
       bfScreenRow("irac", "IRAC Builder", "Issue · Rule (number + name) · Application · Conclusion, with word count and rubric", "") +
       bfScreenRow("issue", "Issue-Spotting Drill", "List every issue in a fact pattern, then grade against the questions asked", "") +
       bfScreenRow("pt", "Performance Tasks", bfPtAll().length + " BarForge-created tasks, timed writing and self-grade rubric, plus official NCBE sample links", bfPtAll().length) +
-      bfScreenRow("teach", "Teach-Back Recording", "Record yourself teaching a card, then score your explanation against the rule", "") +
+      bfSection("Speaking") + bfScreenRow("teach", "Teach-Back Recording", "Record yourself teaching a card, then score your explanation against the rule", "") +
       bfRow("speakSetup", "Speak the Answer", "Voice answers scored by key terms, missing terms listed", "") +
       "</div>";
   } else {
-    html = backHead("Tools") + '<div class="stack">' +
+    html = backHead("Tools") + '<div class="stack">' + bfSection("Find & Focus") +
       bfScreenRow("searchAll", "Search Everything", "One search across the whole app", "") +
       bfScreenRow("pomodoro", "Pomodoro Timer", "25/5 and 50/10 focus cycles with a spoken finish", "") +
       bfRow("alarm", "Alarm", P.alarm ? "Set for " + P.alarm + " — stops after 3 correct spoken answers" : "Wake up to 3 spoken questions", P.alarm || "") +
-      bfRow("transfer", "Sync Code / Transfer Progress", "Export or import a BFPROGRESS1 code or file between links and devices", "") +
+      bfSection("Progress & Settings") + bfRow("transfer", "Sync Code / Transfer Progress", "Export or import a BFPROGRESS1 code or file between links and devices", "") +
       bfScreenRow("backup", "Auto Backup & Offline Cache", "Automatic on-device backup" + (x.backupAt ? " · last " + x.backupAt.slice(0, 16).replace("T", " ") : "") + "; cache app assets for offline use where the browser allows", "") +
       bfScreenRow("settings", "Display & Study Settings", "Dark / light / sepia, font size, New York-only, second-chance", "") +
       bfScreenRow("checklists", "Final-30 & Exam-Day Checklists", "Checklists only — no daily plan, no calendar", "") +
