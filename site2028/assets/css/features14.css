@@ -1,0 +1,75 @@
+/* BarForge — features14 layer: Custom QBank · Missed-Question Notebook ·
+   NextGen QSets & Skills Snapshots · Rubric Essay Grader · Adaptive Planner.
+   Uses only the app's shared CSS variables — no new colors, no design change. */
+.bf14-card {
+  border: 1px solid var(--border-color, #d6d0c2);
+  background: var(--bg-card, #fcfbf8);
+  border-radius: 12px; padding: 14px; margin: 10px 0;
+}
+.bf14-btn {
+  padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border-strong, #c2bba8);
+  background: transparent; color: var(--text-primary, #1c1917); cursor: pointer;
+  font-size: 13px; margin: 2px; line-height: 1.35;
+}
+.bf14-btn:hover { background: var(--bg-hover, #ece8dd); }
+.bf14-btn.primary { background: var(--accent-burgundy, #50594F); border-color: var(--accent-burgundy, #50594F); color: #fff; font-weight: 700; }
+.bf14-btn:disabled { opacity: .45; cursor: default; }
+.bf14-btn.on { background: var(--bg-selected, #EDEAF2); border-color: var(--accent-burgundy, #50594F); font-weight: 700; }
+.bf14-sel, .bf14-inp, .bf14-ta {
+  padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border-strong, #c2bba8);
+  background: var(--bg-card, #fff); color: var(--text-primary, #1c1917);
+  font-size: 14px; margin: 2px; max-width: 100%;
+}
+.bf14-ta { width: 100%; box-sizing: border-box; line-height: 1.6; font-family: inherit; }
+.bf14-opt {
+  display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 6px 0;
+  border: 1.5px solid var(--border-color, #d6d0c2); border-radius: 10px; cursor: pointer;
+  background: var(--bg-card, #fff); color: var(--text-primary, #1c1917); font-size: 14px; line-height: 1.55;
+}
+.bf14-opt:hover { border-color: var(--border-strong, #c2bba8); }
+.bf14-opt.sel { border-color: var(--accent-burgundy, #50594F); background: var(--bg-selected, #EDEAF2); }
+.bf14-opt.right { border-color: var(--status-green, #2F7D2C); background: var(--status-green-bg, #E4F6E3); }
+.bf14-opt.wrong { border-color: var(--status-red, #C14427); background: var(--status-red-bg, #FDEAE5); }
+.bf14-opt.missed { border-color: var(--status-green, #2F7D2C); border-style: dashed; }
+.bf14-chip {
+  display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--border-strong, #c2bba8); margin: 2px;
+}
+.bf14-chip.good { background: var(--status-green-bg, #E4F6E3); color: var(--status-green, #2F7D2C); border-color: var(--status-green, #2F7D2C); }
+.bf14-chip.bad { background: var(--status-red-bg, #FDEAE5); color: var(--status-red, #C14427); border-color: var(--status-red, #C14427); }
+.bf14-chip.warn { background: var(--status-amber-bg, #F7EFD2); color: var(--status-amber, #7C6516); border-color: var(--status-amber, #7C6516); }
+.bf14-why { border-radius: 10px; padding: 12px; margin-top: 10px; font-size: 14px; line-height: 1.65; background: var(--bg-hover, #F2F0F6); }
+.bf14-bar { height: 8px; border-radius: 99px; background: var(--bg-hover, #eee); overflow: hidden; margin: 8px 0; }
+.bf14-bar > div { height: 100%; background: var(--accent-burgundy, #50594F); border-radius: 99px; }
+/* notebook drag-and-drop board */
+.bf14-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+.bf14-col { border: 1.5px dashed var(--border-strong, #c2bba8); border-radius: 12px; padding: 10px; min-height: 120px; background: var(--bg-canvas, #FDFDFE); }
+.bf14-col.over { border-color: var(--accent-burgundy, #50594F); background: var(--bg-selected, #EDEAF2); }
+.bf14-ncard { border: 1px solid var(--border-color, #d6d0c2); background: var(--bg-card, #fff); border-radius: 10px; padding: 10px; margin: 8px 0; cursor: grab; font-size: 13.5px; line-height: 1.55; }
+.bf14-ncard:active { cursor: grabbing; }
+/* planner week */
+.bf14-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }
+.bf14-day { border: 1px solid var(--border-color, #d6d0c2); border-radius: 10px; padding: 7px; min-height: 96px; }
+.bf14-day.today { border-color: var(--accent-burgundy, #50594F); border-width: 1.5px; background: var(--bg-selected, #EDEAF2); }
+.bf14-day.off { opacity: .55; }
+.bf14-task { font-size: 12px; line-height: 1.45; margin: 5px 0; padding: 5px 6px; border-radius: 7px; background: var(--bg-card, #fff); border: 1px solid var(--border-color, #d6d0c2); }
+.bf14-task.done { opacity: .6; text-decoration: line-through; }
+.bf14-task.moved { border-color: var(--status-amber, #7C6516); }
+/* qset exam layout */
+.bf14-exam { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.bf14-facts { position: sticky; top: 8px; max-height: 78vh; overflow: auto; }
+.bf14-snap { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+/* rubric matrix */
+.bf14-tablewrap { overflow-x: auto; margin-top: 8px; }
+.bf14-table { border-collapse: collapse; width: 100%; font-size: 13px; line-height: 1.5; }
+.bf14-table th, .bf14-table td { border: 1px solid var(--border-color, #d6d0c2); padding: 7px 8px; text-align: left; vertical-align: top; }
+.bf14-table th { background: var(--bg-sidebar, #eae7dc); font-weight: 700; }
+.bf14-seg { display: inline-flex; border: 1px solid var(--border-strong, #c2bba8); border-radius: 8px; overflow: hidden; }
+.bf14-seg button { border: 0; background: transparent; padding: 5px 9px; font-size: 12.5px; cursor: pointer; color: var(--text-primary, #1c1917); }
+.bf14-seg button.on { background: var(--accent-burgundy, #50594F); color: #fff; font-weight: 700; }
+@media (max-width: 760px) {
+  .bf14-week { grid-template-columns: 1fr; }
+  .bf14-day { min-height: 0; }
+  .bf14-exam { grid-template-columns: 1fr; }
+  .bf14-facts { position: static; max-height: none; }
+}

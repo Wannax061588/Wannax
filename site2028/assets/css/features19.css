@@ -1,0 +1,112 @@
+/* BarForge — features19 layer: the THIRD 500 (Entry Diagnostic & Placement ·
+   NY Rules of Professional Conduct vs Model Rules · Full-Length Mock Exam
+   Program · Worked Answers — One Per Doctrine · Lecture Coverage Completion ·
+   Question Bank Completion Program · Simulator IQS & PT Completion Program ·
+   Accuracy Audit Program · Final 30 Days · Trust & Maintenance Necessities).
+   Uses only the app's shared CSS variables — no new palette,
+   no design change. */
+.bf19-card {
+  border: 1px solid var(--border-color, #d6d0c2);
+  background: var(--bg-card, #fcfbf8);
+  border-radius: 12px; padding: 14px; margin: 10px 0;
+}
+.bf19-btn {
+  padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border-strong, #c2bba8);
+  background: transparent; color: var(--text-primary, #1c1917); cursor: pointer;
+  font-size: 13px; margin: 2px; line-height: 1.35;
+}
+.bf19-btn:hover { background: var(--bg-hover, #ece8dd); }
+.bf19-btn.primary { background: var(--accent-burgundy, #50594F); border-color: var(--accent-burgundy, #50594F); color: #fff; font-weight: 700; }
+.bf19-btn.on { background: var(--bg-selected, #EDEAF2); border-color: var(--accent-burgundy, #50594F); font-weight: 700; }
+.bf19-btn:disabled { opacity: .45; cursor: default; }
+.bf19-sel, .bf19-inp, .bf19-ta {
+  padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border-strong, #c2bba8);
+  background: var(--bg-card, #fff); color: var(--text-primary, #1c1917);
+  font-size: 14px; margin: 2px; max-width: 100%;
+}
+.bf19-ta { width: 100%; box-sizing: border-box; line-height: 1.6; font-family: inherit; }
+.bf19-chip {
+  display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--border-strong, #c2bba8); margin: 2px;
+}
+.bf19-chip.good { background: var(--status-green-bg, #E4F6E3); color: var(--status-green, #2F7D2C); border-color: var(--status-green, #2F7D2C); }
+.bf19-chip.bad { background: var(--status-red-bg, #FDEAE5); color: var(--status-red, #C14427); border-color: var(--status-red, #C14427); }
+.bf19-chip.warn { background: var(--status-amber-bg, #F7EFD2); color: var(--status-amber, #7C6516); border-color: var(--status-amber, #7C6516); }
+.bf19-why { border-radius: 10px; padding: 12px; margin-top: 10px; font-size: 14px; line-height: 1.65; background: var(--bg-hover, #F2F0F6); }
+.bf19-bar { height: 9px; border-radius: 99px; background: var(--bg-hover, #eee); overflow: hidden; margin: 6px 0; }
+.bf19-bar > div { height: 100%; background: var(--accent-burgundy, #50594F); border-radius: 99px; }
+.bf19-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+.bf19-tablewrap { overflow-x: auto; margin-top: 8px; }
+.bf19-table { border-collapse: collapse; width: 100%; font-size: 13px; line-height: 1.5; }
+.bf19-table th, .bf19-table td { border: 1px solid var(--border-color, #d6d0c2); padding: 7px 8px; text-align: left; vertical-align: top; }
+.bf19-table th { background: var(--bg-sidebar, #eae7dc); font-weight: 700; }
+.bf19-opt {
+  display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 6px 0;
+  border: 1.5px solid var(--border-color, #d6d0c2); border-radius: 10px; cursor: pointer;
+  background: var(--bg-card, #fff); color: var(--text-primary, #1c1917); font-size: 14px; line-height: 1.55;
+}
+.bf19-opt:hover { border-color: var(--border-strong, #c2bba8); }
+.bf19-opt.sel { border-color: var(--accent-burgundy, #50594F); background: var(--bg-selected, #EDEAF2); }
+.bf19-opt.right { border-color: var(--status-green, #2F7D2C); background: var(--status-green-bg, #E4F6E3); }
+.bf19-opt.wrong { border-color: var(--status-red, #C14427); background: var(--status-red-bg, #FDEAE5); }
+.bf19-flip {
+  border: 1.5px solid var(--border-strong, #c2bba8); border-radius: 12px; padding: 18px;
+  background: var(--bg-card, #fff); cursor: pointer; min-height: 120px; margin-top: 10px;
+}
+.bf19-flip:hover { border-color: var(--accent-burgundy, #50594F); }
+/* heat map + pair matrix cells */
+.bf19-heat { display: inline-block; min-width: 44px; text-align: center; padding: 5px 4px; border-radius: 7px; font-size: 12px; font-weight: 700; border: 1px solid var(--border-color, #d6d0c2); }
+.bf19-heat.h0 { background: var(--status-red-bg, #FDEAE5); color: var(--status-red, #C14427); }
+.bf19-heat.h1 { background: var(--status-amber-bg, #F7EFD2); color: var(--status-amber, #7C6516); }
+.bf19-heat.h2 { background: var(--status-green-bg, #E4F6E3); color: var(--status-green, #2F7D2C); }
+.bf19-heat.none { background: var(--bg-hover, #eee); color: inherit; font-weight: 400; }
+/* doctrine flow steps */
+.bf19-flow { display: flex; flex-direction: column; gap: 0; margin-top: 8px; }
+.bf19-flow .step { border: 1.5px solid var(--border-strong, #c2bba8); border-radius: 10px; padding: 10px 12px; background: var(--bg-card, #fff); font-size: 13.5px; line-height: 1.55; }
+.bf19-flow .arr { text-align: center; font-size: 15px; padding: 2px 0; opacity: .65; }
+/* timeline */
+.bf19-tl { border-left: 3px solid var(--border-strong, #c2bba8); margin: 8px 0 8px 6px; padding-left: 14px; }
+.bf19-tl .ev { position: relative; padding: 5px 0; font-size: 13.5px; line-height: 1.55; }
+.bf19-tl .ev::before { content: ""; position: absolute; left: -21px; top: 11px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent-burgundy, #50594F); }
+/* checklist rows (styled list items, toggled by tap — no checkbox inputs) */
+.bf19-check { display: flex; gap: 9px; align-items: flex-start; width: 100%; text-align: left; padding: 8px 10px; margin: 4px 0; border: 1px solid var(--border-color, #d6d0c2); border-radius: 9px; background: var(--bg-card, #fff); color: var(--text-primary, #1c1917); cursor: pointer; font-size: 14px; line-height: 1.55; }
+.bf19-check .box { flex: 0 0 auto; width: 18px; height: 18px; border: 2px solid var(--border-strong, #c2bba8); border-radius: 5px; margin-top: 1px; text-align: center; font-size: 13px; line-height: 15px; font-weight: 800; }
+.bf19-check.done { opacity: .72; }
+.bf19-check.done .box { background: var(--accent-burgundy, #50594F); color: #fff; border-color: var(--accent-burgundy, #50594F); }
+.bf19-check.done .txt { text-decoration: line-through; }
+/* tabs inside a bf19 view */
+.bf19-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.bf19-star { border: none; background: transparent; cursor: pointer; font-size: 17px; line-height: 1; padding: 2px 4px; color: var(--status-amber, #7C6516); }
+/* ============ shared component classes carried into the features19 layer ============
+   Classes are added to <html> by the bf19 a11y applier only when the user
+   turns a setting on; defaults change nothing. */
+html.bf19-fs-112 { font-size: 112.5%; } html.bf19-fs-125 { font-size: 125%; }
+html.bf19-fs-137 { font-size: 137.5%; } html.bf19-fs-150 { font-size: 150%; }
+html.bf19-ls-16 body { line-height: 1.65; } html.bf19-ls-18 body { line-height: 1.85; } html.bf19-ls-20 body { line-height: 2.05; }
+html.bf19-dyslexic body, html.bf19-dyslexic input, html.bf19-dyslexic textarea, html.bf19-dyslexic button { font-family: "Atkinson Hyperlegible", sans-serif !important; letter-spacing: .01em; }
+html.bf19-serif body { font-family: Georgia, "Times New Roman", serif !important; }
+html.bf19-tap .bf19-btn, html.bf19-tap .nav-btn, html.bf19-tap .btn { min-height: 48px; padding-top: 12px; padding-bottom: 12px; }
+html.bf19-motion *, html.bf19-motion *::before, html.bf19-motion *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+html.bf19-gray body { filter: grayscale(1); }
+html.bf19-contrast body { filter: contrast(1.25); }
+html.bf19-gray.bf19-contrast body { filter: grayscale(1) contrast(1.25); }
+html.bf19-night body { filter: brightness(.82); }
+html.bf19-night.bf19-gray body { filter: brightness(.82) grayscale(1); }
+html.bf19-onehand .bottom-nav, html.bf19-onehand .tab-bar { bottom: 0; }
+html.bf19-onehand main { padding-bottom: 120px; }
+html.bf19-kbd :focus-visible { outline: 3px solid var(--accent-burgundy, #50594F) !important; outline-offset: 2px; }
+.bf19-sronly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 760px) {
+  .bf19-cal { grid-template-columns: repeat(7, 1fr); }
+  .bf19-opt { font-size: 15px; }
+}
+/* first-500 mode classes (items 460–466): applied to <html> only when the user turns a mode on */
+html.bf19-lefthand .bottom-nav-inner { direction: rtl; }
+html.bf19-lefthand .bottom-nav-inner > * { direction: ltr; }
+html.bf19-hicontrast body { filter: contrast(1.35); }
+html.bf19-battery body { filter: brightness(.8); }
+html.bf19-lowbw img, html.bf19-lowbw iframe { opacity: .35; }
+.bf19-linefocus p, .bf19-linefocus li, .bf19-linefocus div { }
+html.bf19-linefocus #main-center-container { max-width: 640px; margin: 0 auto; }
+.bf19-baggrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; margin-top:8px; }
+.bf19-bagcell { border:1.5px dashed var(--border-strong,#c2bba8); border-radius:10px; padding:10px; font-size:12.5px; text-align:center; line-height:1.5; }

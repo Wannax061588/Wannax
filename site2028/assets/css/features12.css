@@ -1,0 +1,47 @@
+/* BarForge — features12 layer: Back bar + full-screen flashcards */
+.bf12-backbar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 9px 12px; margin-bottom: 12px;
+  background: var(--bg-card, #fcfbf8); border: 1px solid var(--border-color, #d6d0c2);
+  border-radius: 10px; position: sticky; top: 8px; z-index: 40;
+}
+.bf12-backbtn {
+  padding: 7px 14px; border-radius: 9px; cursor: pointer; font-size: 13.5px; font-weight: 700;
+  border: 1px solid var(--accent-burgundy, #4a1525); background: var(--accent-burgundy, #4a1525); color: #fff;
+}
+.bf12-backbtn:disabled { opacity: .45; cursor: default; }
+.bf12-backlabel { font-size: 12.5px; color: var(--text-muted, #59524a); }
+.bf12-fsbtn {
+  margin-left: auto; padding: 7px 12px; border-radius: 9px; cursor: pointer; font-size: 13px; font-weight: 600;
+  border: 1px solid var(--border-strong, #c2bba8); background: transparent; color: var(--text-primary, #1c1917);
+}
+#bf12-fs {
+  position: fixed; inset: 0; z-index: 100050; display: none;
+  flex-direction: column; background: var(--bg-canvas, #f4f3ed); color: var(--text-primary, #1c1917);
+}
+.bf12-fs-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 16px; border-bottom: 1px solid var(--border-color, #d6d0c2);
+}
+.bf12-fs-title { font-weight: 700; font-size: 15px; text-align: center; flex: 1; }
+.bf12-fs-x {
+  padding: 9px 16px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 700;
+  border: 1px solid var(--accent-burgundy, #4a1525); background: var(--accent-burgundy, #4a1525); color: #fff;
+}
+.bf12-fs-mid { flex: 1; display: flex; align-items: center; justify-content: center; padding: 18px; overflow-y: auto; }
+.bf12-fs-card {
+  width: min(860px, 94vw); min-height: 46vh; display: flex; flex-direction: column;
+  background: var(--bg-card, #fcfbf8); border: 2px solid var(--accent-burgundy, #4a1525); border-radius: 16px;
+  padding: 26px 30px; cursor: pointer; box-shadow: 0 10px 34px rgba(0,0,0,.18);
+}
+.bf12-fs-controls {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border-color, #d6d0c2);
+}
+.bf12-fs-controls button {
+  padding: 9px 13px; border-radius: 10px; cursor: pointer; font-size: 13.5px;
+  border: 1px solid var(--border-strong, #c2bba8); background: var(--bg-card, #fcfbf8); color: var(--text-primary, #1c1917);
+}
+.bf12-fs-controls span { font-weight: 700; font-size: 13.5px; padding: 0 4px; }
+html[data-theme="dark"] .bf12-fs-card { background: #221d1a; }
+@media (max-width: 640px) { .bf12-fs-card { padding: 20px; min-height: 52vh; } .bf12-fsbtn { margin-left: 0; } }

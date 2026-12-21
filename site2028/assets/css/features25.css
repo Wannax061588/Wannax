@@ -1,0 +1,79 @@
+/* BarForge — features25 layer: THE FIVE IMPROVEMENTS (more hand-written
+   questions · memory hooks batch 2 · video transcript verification ·
+   regroup by task · speed). Reuses the app palette exactly like the
+   features24 layer — only the app's shared CSS variables, no new palette,
+   no design change. The regroup's task headers and the feature search box
+   in the More panel are styled here to match the existing panel. */
+.bf25-card {
+  border: 1px solid var(--border-color, #d6d0c2);
+  background: var(--bg-card, #fcfbf8);
+  border-radius: 12px; padding: 14px; margin: 10px 0;
+}
+.bf25-btn {
+  padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border-strong, #c2bba8);
+  background: transparent; color: var(--text-primary, #1c1917); cursor: pointer;
+  font-size: 13px; margin: 2px; line-height: 1.35;
+}
+.bf25-btn:hover { background: var(--bg-hover, #ece8dd); }
+.bf25-btn.primary { background: var(--accent-burgundy, #50594F); border-color: var(--accent-burgundy, #50594F); color: #fff; font-weight: 700; }
+.bf25-btn.on { background: var(--bg-selected, #EDEAF2); border-color: var(--accent-burgundy, #50594F); font-weight: 700; }
+.bf25-btn:disabled { opacity: .45; cursor: default; }
+.bf25-sel, .bf25-inp, .bf25-ta {
+  padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border-strong, #c2bba8);
+  background: var(--bg-card, #fff); color: var(--text-primary, #1c1917);
+  font-size: 14px; margin: 2px; max-width: 100%;
+}
+.bf25-ta { width: 100%; box-sizing: border-box; line-height: 1.6; font-family: inherit; }
+.bf25-chip {
+  display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--border-strong, #c2bba8); margin: 2px;
+}
+.bf25-chip.good { background: var(--status-green-bg, #E4F6E3); color: var(--status-green, #2F7D2C); border-color: var(--status-green, #2F7D2C); }
+.bf25-chip.warn { background: var(--status-amber-bg, #F7EFD2); color: var(--status-amber, #7C6516); border-color: var(--status-amber, #7C6516); }
+.bf25-hook {
+  border-radius: 10px; padding: 12px; margin-top: 10px; font-size: 14px; line-height: 1.65;
+  background: var(--bg-hover, #F2F0F6);
+}
+.bf25-bar { height: 9px; border-radius: 99px; background: var(--bg-hover, #eee); overflow: hidden; margin: 6px 0; }
+.bf25-bar > div { height: 100%; background: var(--accent-burgundy, #50594F); border-radius: 99px; }
+.bf25-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+.bf25-opt {
+  display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 6px 0;
+  border: 1.5px solid var(--border-color, #d6d0c2); border-radius: 10px; cursor: pointer;
+  background: var(--bg-card, #fff); color: var(--text-primary, #1c1917); font-size: 14px; line-height: 1.55;
+}
+.bf25-opt:hover { border-color: var(--border-strong, #c2bba8); }
+.bf25-opt.sel { border-color: var(--accent-burgundy, #50594F); background: var(--bg-selected, #EDEAF2); }
+.bf25-opt.right { border-color: var(--status-green, #2F7D2C); background: var(--status-green-bg, #E4F6E3); }
+/* Same kindness rule as the sixth-500 layer: a wrong answer is soft orange, never red. */
+.bf25-opt.wrong { border-color: #D98E32; background: #FBEEDC; }
+.bf25-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.bf25-flow { display: flex; flex-direction: column; gap: 0; margin-top: 8px; }
+.bf25-flow .step { border: 1.5px solid var(--border-strong, #c2bba8); border-radius: 10px; padding: 10px 12px; background: var(--bg-card, #fff); font-size: 13.5px; line-height: 1.55; }
+.bf25-flow .arr { text-align: center; font-size: 15px; padding: 2px 0; opacity: .65; }
+.bf25-table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.55; margin-top: 8px; }
+.bf25-table th, .bf25-table td { border: 1px solid var(--border-color, #d6d0c2); padding: 7px 9px; text-align: left; vertical-align: top; }
+.bf25-table th { background: var(--bg-hover, #ece8dd); }
+.bf25-idx { display: block; width: 100%; text-align: left; padding: 9px 11px; margin: 5px 0; border: 1px solid var(--border-color, #d6d0c2); border-radius: 9px; background: var(--bg-card, #fff); color: var(--text-primary, #1c1917); cursor: pointer; font-size: 13.5px; line-height: 1.5; }
+.bf25-idx:hover { border-color: var(--border-strong, #c2bba8); background: var(--bg-hover, #ece8dd); }
+.bf25-idx .task { font-size: 11px; font-weight: 700; letter-spacing: .05em; opacity: .65; text-transform: uppercase; }
+/* ---- the regroup: task sections inside the More panel ---- */
+.bf25-task { margin-top: 20px; }
+.bf25-task-head {
+  border-top: 2px solid var(--accent-burgundy, #50594F);
+  padding: 12px 2px 0; margin-bottom: 2px;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+}
+.bf25-task-head .t { font-family: var(--font-serif, Georgia, serif); font-size: 20px; font-weight: 700; color: var(--text-primary, #1c1917); }
+.bf25-task-head .d { font-size: 11.5px; font-weight: 600; opacity: .65; text-align: right; }
+.bf25-navsearch { margin: 14px 0 2px; display: flex; flex-direction: column; gap: 8px; }
+.bf25-navsearch input {
+  width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px;
+  border: 1.5px solid var(--border-strong, #c2bba8);
+  background: var(--bg-card, #fff); color: var(--text-primary, #1c1917); font-size: 14px;
+}
+.bf25-navsearch .btn { align-self: flex-start; }
+/* ---- the five task buttons inside every Subjects-screen card ---- */
+.bf25-task-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.bf25-task-row-label { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; opacity: .6; text-transform: uppercase; margin-right: 2px; }
+@media (max-width: 760px) { .bf25-opt { font-size: 15px; } .bf25-table { font-size: 12.5px; } }

@@ -1,0 +1,65 @@
+/* BarForge — features13 layer: Archive · Science · Practice Lab */
+.bf13-card {
+  border: 1px solid var(--border-color, #d6d0c2);
+  background: var(--bg-card, #fcfbf8);
+  border-radius: 12px; padding: 14px; margin: 10px 0;
+}
+.bf13-btn {
+  padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border-strong, #c2bba8);
+  background: transparent; color: var(--text-primary, #1c1917); cursor: pointer;
+  font-size: 13px; margin: 2px; line-height: 1.35;
+}
+.bf13-btn:hover { background: var(--bg-hover, #ece8dd); }
+.bf13-grade { color: #fff; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; font-weight: 700; }
+.bf13-tablewrap { overflow-x: auto; margin-top: 8px; }
+.bf13-table { border-collapse: collapse; width: 100%; font-size: 13px; line-height: 1.5; }
+.bf13-table th, .bf13-table td { border: 1px solid var(--border-color, #d6d0c2); padding: 7px 8px; text-align: left; vertical-align: top; }
+.bf13-table th { background: var(--bg-sidebar, #eae7dc); font-weight: 700; }
+/* flip cards (60, 169, Leitner review) */
+.bf13-flip { perspective: 900px; cursor: pointer; margin: 10px 0; }
+.bf13-flip-in { position: relative; transition: transform .45s; transform-style: preserve-3d; min-height: 120px; }
+.bf13-flip.on .bf13-flip-in, .bf13-flip-in.on { transform: rotateY(180deg); }
+.bf13-flip-f, .bf13-flip-b {
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border: 1.5px solid var(--accent-burgundy, #4a1525); border-radius: 12px;
+  padding: 16px; font-size: 14.5px; line-height: 1.65; background: var(--bg-card, #fcfbf8);
+}
+.bf13-flip-f { position: absolute; inset: 0; overflow: auto; }
+.bf13-flip-b { transform: rotateY(180deg); position: relative; }
+.bf13-flip:not(.on) .bf13-flip-b { position: absolute; inset: 0; overflow: auto; }
+.bf13-check { cursor: pointer; padding: 3px 0; font-size: 14px; }
+.bf13-check:hover { opacity: .75; }
+/* planner */
+.bf13-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 10px; }
+.bf13-day { border: 1px solid var(--border-color, #d6d0c2); border-radius: 10px; padding: 6px; min-height: 92px; }
+.bf13-dayh { font-weight: 700; font-size: 12px; margin-bottom: 5px; }
+.bf13-block { background: var(--accent-burgundy-light, #f5ebee); border-radius: 7px; padding: 4px 6px; font-size: 11.5px; margin: 4px 0; line-height: 1.4; }
+.bf13-block a { color: inherit; text-decoration: none; float: right; font-weight: 700; }
+/* quest challenge cells */
+.bf13-cell { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin: 2px; border-radius: 7px; border: 1px solid var(--border-strong, #c2bba8); font-size: 12px; }
+.bf13-cell.done { background: #2e7d32; color: #fff; border-color: #2e7d32; }
+/* density presets (175–177) */
+html[data-density="compact"] #main-center-container { font-size: 13.5px; line-height: 1.45; }
+html[data-density="comfortable"] #main-center-container { font-size: 15.5px; line-height: 1.65; }
+html[data-density="spacious"] #main-center-container { font-size: 16.5px; line-height: 1.85; }
+html[data-density="spacious"] #main-center-container .bf13-card { padding: 20px; margin: 14px 0; }
+html[data-density="compact"] #main-center-container .bf13-card { padding: 9px; margin: 6px 0; }
+/* presentation mode (189) */
+body.bf13-present .top-header, body.bf13-present .sidebar-left, body.bf13-present .bottom-nav { display: none !important; }
+body.bf13-present #main-center-container { font-size: 19px; line-height: 1.8; max-width: 1100px; margin: 0 auto; }
+/* kiosk mode (190) */
+.bf13-kiosk {
+  position: fixed; inset: auto 0 0 0; z-index: 100070; display: flex; flex-direction: column;
+  align-items: center; gap: 4px; padding: 10px; pointer-events: none;
+}
+.bf13-kiosk-chip {
+  pointer-events: auto; background: var(--accent-burgundy, #4a1525); color: #fff; font-weight: 700;
+  padding: 10px 18px; border-radius: 999px; cursor: pointer; user-select: none; -webkit-user-select: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,.35); font-size: 13.5px;
+}
+.bf13-kiosk-note { font-size: 12px; background: rgba(20,20,20,.75); color: #fff; padding: 4px 10px; border-radius: 8px; }
+body.bf13-kiosked .top-header, body.bf13-kiosked .sidebar-left, body.bf13-kiosked .bottom-nav { visibility: hidden; }
+@media (max-width: 760px) {
+  .bf13-week { grid-template-columns: repeat(2, 1fr); }
+  .bf13-flip-f, .bf13-flip-b { font-size: 13.5px; padding: 12px; }
+}

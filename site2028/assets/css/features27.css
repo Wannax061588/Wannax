@@ -1,0 +1,57 @@
+/* BarForge — features27 layer: NINTH 500 (the exam itself · vital doctrines ·
+   the 80/20 rules · issue spotting · writing that passes · the final 30 days ·
+   exam week & exam day · NY requirements · retaker & international student ·
+   vital habits).
+   Reuses the app palette exactly like the features24/25/26 layers — only the
+   app's shared CSS variables, no new palette, no design change. A wrong
+   answer in this layer is soft orange, never red (sixth-500 kindness rule,
+   carried forward). */
+.bf27-card {
+  border: 1px solid var(--border-color, #d6d0c2);
+  background: var(--bg-card, #fcfbf8);
+  border-radius: 12px; padding: 14px; margin: 10px 0;
+}
+.bf27-btn {
+  padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border-strong, #c2bba8);
+  background: transparent; color: var(--text-primary, #1c1917); cursor: pointer;
+  font-size: 13px; margin: 2px; line-height: 1.35;
+}
+.bf27-btn:hover { background: var(--bg-hover, #ece8dd); }
+.bf27-btn.primary { background: var(--accent-burgundy, #50594F); border-color: var(--accent-burgundy, #50594F); color: #fff; font-weight: 700; }
+.bf27-btn.on { background: var(--bg-selected, #EDEAF2); border-color: var(--accent-burgundy, #50594F); font-weight: 700; }
+.bf27-btn:disabled { opacity: .45; cursor: default; }
+.bf27-sel, .bf27-inp, .bf27-ta {
+  padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border-strong, #c2bba8);
+  background: var(--bg-card, #fff); color: var(--text-primary, #1c1917);
+  font-size: 14px; margin: 2px; max-width: 100%;
+}
+.bf27-ta { width: 100%; box-sizing: border-box; line-height: 1.6; font-family: inherit; }
+.bf27-chip {
+  display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--border-strong, #c2bba8); margin: 2px;
+}
+.bf27-chip.good { background: var(--status-green-bg, #E4F6E3); color: var(--status-green, #2F7D2C); border-color: var(--status-green, #2F7D2C); }
+.bf27-chip.warn { background: var(--status-amber-bg, #F7EFD2); color: var(--status-amber, #7C6516); border-color: var(--status-amber, #7C6516); }
+.bf27-deep {
+  border-radius: 10px; padding: 12px; margin-top: 10px; font-size: 14px; line-height: 1.65;
+  background: var(--bg-hover, #F2F0F6);
+}
+.bf27-bar { height: 9px; border-radius: 99px; background: var(--bg-hover, #eee); overflow: hidden; margin: 6px 0; }
+.bf27-bar > div { height: 100%; background: var(--accent-burgundy, #50594F); border-radius: 99px; }
+.bf27-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+.bf27-opt {
+  display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 6px 0;
+  border: 1.5px solid var(--border-color, #d6d0c2); border-radius: 10px; cursor: pointer;
+  background: var(--bg-card, #fff); color: var(--text-primary, #1c1917); font-size: 14px; line-height: 1.55;
+}
+.bf27-opt:hover { border-color: var(--border-strong, #c2bba8); }
+.bf27-opt.sel { border-color: var(--accent-burgundy, #50594F); background: var(--bg-selected, #EDEAF2); }
+.bf27-opt.right { border-color: var(--status-green, #2F7D2C); background: var(--status-green-bg, #E4F6E3); }
+.bf27-opt.wrong { border-color: #D98E32; background: #FBEEDC; }
+.bf27-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.bf27-table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+.bf27-table th, .bf27-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border-color, #d6d0c2); vertical-align: top; line-height: 1.5; }
+.bf27-check { display: flex; gap: 9px; align-items: flex-start; width: 100%; text-align: left; padding: 8px 10px; margin: 4px 0; border: 1px solid var(--border-color, #d6d0c2); border-radius: 9px; background: var(--bg-card, #fff); color: var(--text-primary, #1c1917); cursor: pointer; font-size: 14px; line-height: 1.55; }
+.bf27-steps { counter-reset: bf27step; margin: 6px 0 0 0; padding: 0; list-style: none; }
+.bf27-steps li { position: relative; padding: 5px 0 5px 30px; font-size: 14px; line-height: 1.6; }
+.bf27-steps li::before { counter-increment: bf27step; content: counter(bf27step); position: absolute; left: 0; top: 5px; width: 21px; height: 21px; border-radius: 50%; background: var(--accent-burgundy, #50594F); color: #fff; font-size: 12px; font-weight: 700; text-align: center; line-height: 21px; }

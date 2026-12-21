@@ -1,0 +1,21 @@
+(function(){var d=document;function el(t,c,h){var e=d.createElement(t);if(c)e.className=c;if(h)e.innerHTML=h;return e}
+var css='.bf28-btn{position:fixed;right:14px;bottom:14px;z-index:9999;background:#c9a227;color:#0a1e3f;border:0;border-radius:999px;padding:13px 18px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}.bf28{position:fixed;inset:0;z-index:9998;background:#0a1e3f;color:#fff;overflow:auto;padding:18px;font-family:system-ui}.bf28 h1{color:#c9a227}.bf28 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.bf28 .card{background:#123a6e;border:1px solid #c9a22755;border-radius:14px;padding:14px}.bf28 button{background:#c9a227;color:#0a1e3f;border:0;border-radius:10px;padding:10px 14px;font-weight:700;margin:4px;cursor:pointer}.bf28 a{color:#ffd95e}.bf28 label{display:block;background:#ffffff14;padding:10px;border-radius:10px;margin:8px 0}';
+var s=el('style');s.textContent=css;d.head.appendChild(s);
+var btn=el('button','bf28-btn','2028 Tests + Partners');d.body.appendChild(btn);
+btn.onclick=function(){var old=d.querySelector('.bf28');if(old){old.remove();return}
+var p=el('div','bf28');p.innerHTML='<button id="bf28x">Close</button><h1>BarForge 2028 — Tests, Lecture Partners, Resources</h1><p>100 unique questions per subject + combined. Lectures partnered with YouTube videos + podcasts. Gap resources covered.</p><div id="bf28main"></div>';d.body.appendChild(p);
+p.querySelector('#bf28x').onclick=function(){p.remove()};var m=p.querySelector('#bf28main');
+var tests=window.BF_SITE_TESTS_2028||[];var subs=[...new Set(tests.map(q=>q.subject))];
+function home(){m.innerHTML='<h2>Multiple Choice Tests (select two)</h2><div class="grid">'+subs.map(x=>'<div class="card"><h3>'+x+'</h3><p>'+tests.filter(q=>q.subject==x).length+' questions</p><button data-s="'+x+'">Start</button></div>').join('')+'<div class="card"><h3>Combined — All Subjects</h3><p>'+tests.length+' questions, every topic</p><button data-s="__all">Start</button></div></div><h2>Lecture Partners</h2><div id="bf28partners"></div><h2>Resource Gaps Covered</h2><div class="grid">'+(window.BF_RESOURCE_GAPS_2028||[]).map(g=>'<div class="card"><h3>'+g.subject+': '+g.topic+'</h3><p><b>Rule:</b> '+g.rule+'</p><p><b>Trap:</b> '+g.trap+'</p><p>'+g.example+'</p></div>').join('')+'</div>';
+m.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>quiz(b.dataset.s));
+var lp=window.BF_LECTURE_PARTNERS||{};var chapters=[];Object.keys(lp.subjects||{}).forEach(function(k){var v=lp.subjects[k];var arr=Array.isArray(v)?v:(v.chapters||[]);arr.forEach(function(c){c.subject=c.subject||k;chapters.push(c)})});
+var ph=d.getElementById('bf28partners');
+if(Array.isArray(chapters)&&chapters.length){ph.innerHTML='<div class="grid">'+chapters.slice(0,187).map(c=>'<div class="card"><h3>'+(c.subject||'')+' — '+(c.topic||c.title||c.chapter||'')+'</h3>'+((c.videos||c.youtube||[]).map(v=>'<p>▶ <a target="_blank" href="'+(v.url||('https://www.youtube.com/watch?v='+v.id))+'">'+(v.title||v.id)+'</a></p>').join(''))+((c.podcasts||[]).map(x=>'<p>🎧 '+(x.title||x)+'</p>').join(''))+'</div>').join('')+'</div>'}
+else ph.innerHTML='<p>Partner mapping loaded: '+Object.keys(lp).length+' sections. See lecture data.</p>';}
+function quiz(sub){var qs=sub=='__all'?tests.slice():tests.filter(q=>q.subject==sub);var i=0,score=0;
+function show(){if(i>=qs.length){m.innerHTML='<h2>Done</h2><p>Score '+score+' / '+qs.length+'</p><button id="bf28home">Back</button>';m.querySelector('#bf28home').onclick=home;return}
+var q=qs[i];m.innerHTML='<button id="bf28home">Back</button><h2>'+q.subject+' — '+q.topic+'</h2><p>Question '+(i+1)+' / '+qs.length+' · Select two'+(q.ny?' · NY law':'')+'</p><p>'+q.stem+'</p>'+q.options.map((o,j)=>'<label><input type="checkbox" value="'+j+'"> '+o+'</label>').join('')+'<button id="bf28check">Check</button><div id="bf28exp"></div>';
+m.querySelector('#bf28home').onclick=home;
+m.querySelector('#bf28check').onclick=function(){var sel=[...m.querySelectorAll('input:checked')].map(x=>+x.value);var ok=sel.length==2&&q.answer.every(a=>sel.includes(a));if(ok)score++;m.querySelector('#bf28exp').innerHTML='<p><b>'+(ok?'Correct':'Not quite')+'</b></p><p>'+q.explanation+'</p><button id="bf28next">Next</button>';m.querySelector('#bf28next').onclick=function(){i++;show()}};}
+show();}
+home();};})();

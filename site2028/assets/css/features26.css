@@ -1,0 +1,56 @@
+/* BarForge — features26 layer: SEVENTH 500 (question depth · answer depth ·
+   doctrine depth · case depth · accuracy & verification · writing depth ·
+   exam depth · lecture depth · review depth · quality & trust).
+   Reuses the app palette exactly like the features24/25 layers — only the
+   app's shared CSS variables, no new palette, no design change. A wrong
+   answer in this layer is soft orange, never red (sixth-500 kindness rule,
+   carried forward). */
+.bf26-card {
+  border: 1px solid var(--border-color, #d6d0c2);
+  background: var(--bg-card, #fcfbf8);
+  border-radius: 12px; padding: 14px; margin: 10px 0;
+}
+.bf26-btn {
+  padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border-strong, #c2bba8);
+  background: transparent; color: var(--text-primary, #1c1917); cursor: pointer;
+  font-size: 13px; margin: 2px; line-height: 1.35;
+}
+.bf26-btn:hover { background: var(--bg-hover, #ece8dd); }
+.bf26-btn.primary { background: var(--accent-burgundy, #50594F); border-color: var(--accent-burgundy, #50594F); color: #fff; font-weight: 700; }
+.bf26-btn.on { background: var(--bg-selected, #EDEAF2); border-color: var(--accent-burgundy, #50594F); font-weight: 700; }
+.bf26-btn:disabled { opacity: .45; cursor: default; }
+.bf26-sel, .bf26-inp, .bf26-ta {
+  padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border-strong, #c2bba8);
+  background: var(--bg-card, #fff); color: var(--text-primary, #1c1917);
+  font-size: 14px; margin: 2px; max-width: 100%;
+}
+.bf26-ta { width: 100%; box-sizing: border-box; line-height: 1.6; font-family: inherit; }
+.bf26-chip {
+  display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--border-strong, #c2bba8); margin: 2px;
+}
+.bf26-chip.good { background: var(--status-green-bg, #E4F6E3); color: var(--status-green, #2F7D2C); border-color: var(--status-green, #2F7D2C); }
+.bf26-chip.warn { background: var(--status-amber-bg, #F7EFD2); color: var(--status-amber, #7C6516); border-color: var(--status-amber, #7C6516); }
+.bf26-deep {
+  border-radius: 10px; padding: 12px; margin-top: 10px; font-size: 14px; line-height: 1.65;
+  background: var(--bg-hover, #F2F0F6);
+}
+.bf26-bar { height: 9px; border-radius: 99px; background: var(--bg-hover, #eee); overflow: hidden; margin: 6px 0; }
+.bf26-bar > div { height: 100%; background: var(--accent-burgundy, #50594F); border-radius: 99px; }
+.bf26-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+.bf26-opt {
+  display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 6px 0;
+  border: 1.5px solid var(--border-color, #d6d0c2); border-radius: 10px; cursor: pointer;
+  background: var(--bg-card, #fff); color: var(--text-primary, #1c1917); font-size: 14px; line-height: 1.55;
+}
+.bf26-opt:hover { border-color: var(--border-strong, #c2bba8); }
+.bf26-opt.sel { border-color: var(--accent-burgundy, #50594F); background: var(--bg-selected, #EDEAF2); }
+.bf26-opt.right { border-color: var(--status-green, #2F7D2C); background: var(--status-green-bg, #E4F6E3); }
+.bf26-opt.wrong { border-color: #D98E32; background: #FBEEDC; }
+.bf26-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.bf26-table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+.bf26-table th, .bf26-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border-color, #d6d0c2); vertical-align: top; line-height: 1.5; }
+.bf26-check { display: flex; gap: 9px; align-items: flex-start; width: 100%; text-align: left; padding: 8px 10px; margin: 4px 0; border: 1px solid var(--border-color, #d6d0c2); border-radius: 9px; background: var(--bg-card, #fff); color: var(--text-primary, #1c1917); cursor: pointer; font-size: 14px; line-height: 1.55; }
+.bf26-steps { counter-reset: bf26step; margin: 6px 0 0 0; padding: 0; list-style: none; }
+.bf26-steps li { position: relative; padding: 5px 0 5px 30px; font-size: 14px; line-height: 1.6; }
+.bf26-steps li::before { counter-increment: bf26step; content: counter(bf26step); position: absolute; left: 0; top: 5px; width: 21px; height: 21px; border-radius: 50%; background: var(--accent-burgundy, #50594F); color: #fff; font-size: 12px; font-weight: 700; text-align: center; line-height: 21px; }

@@ -1,0 +1,313 @@
+{
+  "note": "Narrated lectures. Drop each file at assets/video/<filename>. The chapter players already use that path. A missing file shows Video not uploaded yet.",
+  "videos": {
+    "busassoc-ch10.mp4": {
+      "path": "assets/video/busassoc-ch10.mp4",
+      "subjectId": "busassoc",
+      "chapter": 10,
+      "title": "Business Associations Chapter Ten: dividends, distributions, and share repurchases \u00e2\u0080\u0094 the rules that decide when directors may hand the corporation's money back to its shareholders, and who pays when they hand back too much",
+      "source": "busassoc-whole-lectures.js"
+    },
+    "busassoc-ch11.mp4": {
+      "path": "assets/video/busassoc-ch11.mp4",
+      "subjectId": "busassoc",
+      "chapter": 11,
+      "title": "Business Associations Chapter Eleven: mergers, acquisitions, and appraisal rights \u00e2\u0080\u0094 the machinery by which whole companies are combined or sold, and the dissenting shareholder's right to be bought out at a judicially determined fair value",
+      "source": "busassoc-whole-lectures.js"
+    },
+    "busassoc-ch13.mp4": {
+      "path": "assets/video/busassoc-ch13.mp4",
+      "subjectId": "busassoc",
+      "chapter": 13,
+      "title": "Business Associations Chapter Thirteen: control transactions \u00e2\u0080\u0094 what happens to the board's duties when the company is defended, sold, or bought out by its own controller",
+      "source": "busassoc-whole-lectures.js"
+    },
+    "busassoc-ch15.mp4": {
+      "path": "assets/video/busassoc-ch15.mp4",
+      "subjectId": "busassoc",
+      "chapter": 15,
+      "title": "Business Associations Chapter Fifteen: corporate dissolution, winding up, and receiverships \u00e2\u0080\u0094 how corporations end, who conducts the ending, and what duties govern the people who hold the assets while the creditors are paid",
+      "source": "busassoc-whole-lectures.js"
+    },
+    "busassoc-ch17.mp4": {
+      "path": "assets/video/busassoc-ch17.mp4",
+      "subjectId": "busassoc",
+      "chapter": 17,
+      "title": "Business Associations Chapter Seventeen: shareholder inspection rights \u00e2\u0080\u0094 Delaware General Corporation Law section 220 and New York Business Corporation Law section 624",
+      "source": "busassoc-whole-lectures.js"
+    },
+    "busassoc-ch19.mp4": {
+      "path": "assets/video/busassoc-ch19.mp4",
+      "subjectId": "busassoc",
+      "chapter": 19,
+      "title": "Business Associations Chapter Nineteen: benefit corporations, nonprofit corporations, and the social enterprise forms \u00e2\u0080\u0094 the entities that organize business around a mission as well as, or instead of, profit",
+      "source": "busassoc-whole-lectures.js"
+    },
+    "busassoc-ch8.mp4": {
+      "path": "assets/video/busassoc-ch8.mp4",
+      "subjectId": "busassoc",
+      "chapter": 8,
+      "title": "Business Associations Chapter Eight: partnership dissolution, winding up, and the buyout of a dissociated partner under the Revised Uniform Partnership Act \u00e2\u0080\u0094 RUPA",
+      "source": "busassoc-whole-lectures.js"
+    },
+    "civpro-ch13.mp4": {
+      "path": "assets/video/civpro-ch13.mp4",
+      "subjectId": "civpro",
+      "chapter": 13,
+      "title": "Civil Procedure Chapter Thirteen: the Final Judgment Rule, interlocutory appeals, and the collateral order doctrine",
+      "source": "whole-lectures.js"
+    },
+    "civpro-ch16.mp4": {
+      "path": "assets/video/civpro-ch16.mp4",
+      "subjectId": "civpro",
+      "chapter": 16,
+      "title": "Civil Procedure Chapter Sixteen: Rule 60(b) relief from judgment, and provisional remedies under Rule 65, temporary restraining orders and preliminary injunctions",
+      "source": "whole-lectures.js"
+    },
+    "civpro-ch22.mp4": {
+      "path": "assets/video/civpro-ch22.mp4",
+      "subjectId": "civpro",
+      "chapter": 22,
+      "title": "Civil Procedure Chapter Twenty-Two: statutory interpleader under 28 U",
+      "source": "whole-lectures.js"
+    },
+    "civpro-ch24.mp4": {
+      "path": "assets/video/civpro-ch24.mp4",
+      "subjectId": "civpro",
+      "chapter": 24,
+      "title": "Civil Procedure Chapter Twenty-Four: the full synthesis lecture and the NextGen Integrated Question Set drafting lab",
+      "source": "whole-lectures.js"
+    },
+    "civpro-ch25.mp4": {
+      "path": "assets/video/civpro-ch25.mp4",
+      "subjectId": "civpro",
+      "chapter": 25,
+      "title": "Civil Procedure Chapter Twenty-Five, the first of the four New York distinctions chapters: New York statutes of limitations, the borrowing statute, CPLR 202, and the tolls",
+      "source": "whole-lectures.js"
+    },
+    "civpro-ch26.mp4": {
+      "path": "assets/video/civpro-ch26.mp4",
+      "subjectId": "civpro",
+      "chapter": 26,
+      "title": "Civil Procedure Chapter Twenty-Six, the second New York distinctions chapter: New York personal jurisdiction under CPLR 301 and the long-arm statute, CPLR 302",
+      "source": "whole-lectures.js"
+    },
+    "civpro-ch27.mp4": {
+      "path": "assets/video/civpro-ch27.mp4",
+      "subjectId": "civpro",
+      "chapter": 27,
+      "title": "Civil Procedure Chapter Twenty-Seven, the third New York distinctions chapter: service of process under CPLR 308 and commencement by summons with notice",
+      "source": "whole-lectures.js"
+    },
+    "civpro-ch28.mp4": {
+      "path": "assets/video/civpro-ch28.mp4",
+      "subjectId": "civpro",
+      "chapter": 28,
+      "title": "Civil Procedure Chapter Twenty-Eight, the fourth New York distinctions chapter: CPLR 3211 motions to dismiss and interlocutory appeals to the Appellate Division",
+      "source": "whole-lectures.js"
+    },
+    "civpro-ch29.mp4": {
+      "path": "assets/video/civpro-ch29.mp4",
+      "subjectId": "civpro",
+      "chapter": 29,
+      "title": "Civil Procedure Chapter Twenty-Nine: the final timed NextGen simulation walkthrough",
+      "source": "whole-lectures.js"
+    },
+    "conlaw-ch14.mp4": {
+      "path": "assets/video/conlaw-ch14.mp4",
+      "subjectId": "conlaw",
+      "chapter": 14,
+      "title": "Constitutional Law, Chapter Fourteen: the Second Amendment \u00e2\u0080\u0094 Heller, McDonald, and the Bruen text-and-history method",
+      "source": "conlaw-whole-lectures.js"
+    },
+    "conlaw-ch17.mp4": {
+      "path": "assets/video/conlaw-ch17.mp4",
+      "subjectId": "conlaw",
+      "chapter": 17,
+      "title": "Constitutional Law, Chapter Seventeen: voting rights, elections, and the political process",
+      "source": "conlaw-whole-lectures.js"
+    },
+    "conlaw-ch20.mp4": {
+      "path": "assets/video/conlaw-ch20.mp4",
+      "subjectId": "conlaw",
+      "chapter": 20,
+      "title": "Constitutional Law, Chapter Twenty: the final synthesis",
+      "source": "conlaw-whole-lectures.js"
+    },
+    "contracts-ch14.mp4": {
+      "path": "assets/video/contracts-ch14.mp4",
+      "subjectId": "contracts",
+      "chapter": 14,
+      "title": "Contracts Chapter Fourteen: the UCC Article Two deep dive \u00e2\u0080\u0094 merchant rules, firm offers under Section 2-205, and entrusting under Section 2-403",
+      "source": "contracts-whole-lectures.js"
+    },
+    "contracts-ch19.mp4": {
+      "path": "assets/video/contracts-ch19.mp4",
+      "subjectId": "contracts",
+      "chapter": 19,
+      "title": "Contracts Chapter Nineteen: requirements and output contracts under Section 2-306, insecurity and adequate assurance under Section 2-609, and the retraction of a repudiation",
+      "source": "contracts-whole-lectures.js"
+    },
+    "contracts-ch20.mp4": {
+      "path": "assets/video/contracts-ch20.mp4",
+      "subjectId": "contracts",
+      "chapter": 20,
+      "title": "Contracts Chapter Twenty: the final master synthesis \u00e2\u0080\u0094 a mixed common-law and UCC problem lab, with the New York General Obligations Law drill",
+      "source": "contracts-whole-lectures.js"
+    },
+    "crim-ch11.mp4": {
+      "path": "assets/video/crim-ch11.mp4",
+      "subjectId": "crim",
+      "chapter": 11,
+      "title": "Criminal Law and Procedure, Chapter Eleven: electronic surveillance, cell phone data, and the third-party doctrine after Carpenter",
+      "source": "crim-whole-lectures.js"
+    },
+    "crim-ch12.mp4": {
+      "path": "assets/video/crim-ch12.mp4",
+      "subjectId": "crim",
+      "chapter": 12,
+      "title": "Criminal Law and Procedure, Chapter Twelve: confessions in depth \u2014 voluntariness, interrogation, and the Sixth Amendment",
+      "source": "crim-whole-lectures.js"
+    },
+    "crim-ch13.mp4": {
+      "path": "assets/video/crim-ch13.mp4",
+      "subjectId": "crim",
+      "chapter": 13,
+      "title": "Criminal Law and Procedure, Chapter Thirteen: pretrial identification \u2014 lineups, showups, and the suggestiveness doctrine",
+      "source": "crim-whole-lectures.js"
+    },
+    "crim-ch15.mp4": {
+      "path": "assets/video/crim-ch15.mp4",
+      "subjectId": "crim",
+      "chapter": 15,
+      "title": "Criminal Law and Procedure, Chapter Fifteen: double jeopardy \u2014 same offense, dual sovereignty, and mistrials",
+      "source": "crim-whole-lectures.js"
+    },
+    "crim-ch17.mp4": {
+      "path": "assets/video/crim-ch17.mp4",
+      "subjectId": "crim",
+      "chapter": 17,
+      "title": "Criminal Law and Procedure, Chapter Seventeen: plea bargaining and guilty pleas \u2014 negotiation, waiver, and withdrawal",
+      "source": "crim-whole-lectures.js"
+    },
+    "crim-ch18.mp4": {
+      "path": "assets/video/crim-ch18.mp4",
+      "subjectId": "crim",
+      "chapter": 18,
+      "title": "Criminal Law and Procedure, Chapter Eighteen: sentencing \u2014 guidelines, enhancements, Apprendi, and the Eighth Amendment",
+      "source": "crim-whole-lectures.js"
+    },
+    "crim-ch19.mp4": {
+      "path": "assets/video/crim-ch19.mp4",
+      "subjectId": "crim",
+      "chapter": 19,
+      "title": "Criminal Law and Procedure, Chapter Nineteen: New York criminal procedure \u2014 accusatory instruments, suppression practice, and CPL section two forty-five discovery",
+      "source": "crim-whole-lectures.js"
+    },
+    "crim-ch9.mp4": {
+      "path": "assets/video/crim-ch9.mp4",
+      "subjectId": "crim",
+      "chapter": 9,
+      "title": "Criminal Law and Procedure, Chapter Nine: stop and frisk, arrest, and seizures of the person",
+      "source": "crim-whole-lectures.js"
+    },
+    "evid-ch10.mp4": {
+      "path": "assets/video/evid-ch10.mp4",
+      "subjectId": "evid",
+      "chapter": 10,
+      "title": "Evidence, Chapter Ten: the second half of the privilege system \u00e2\u0080\u0094 psychotherapist, clergy, journalist, and governmental privileges",
+      "source": "evid-whole-lectures.js"
+    },
+    "evid-ch14.mp4": {
+      "path": "assets/video/evid-ch14.mp4",
+      "subjectId": "evid",
+      "chapter": 14,
+      "title": "Evidence, Chapter Fourteen: the character deep dive \u00e2\u0080\u0094 propensity, other acts under Rule 404(b), and the sexual-offence rules, Rules 412 through 415",
+      "source": "evid-whole-lectures.js"
+    },
+    "evid-ch15.mp4": {
+      "path": "assets/video/evid-ch15.mp4",
+      "subjectId": "evid",
+      "chapter": 15,
+      "title": "Evidence, Chapter Fifteen: scientific and technical evidence \u00e2\u0080\u0094 Daubert gatekeeping and forensic proof",
+      "source": "evid-whole-lectures.js"
+    },
+    "evid-ch16.mp4": {
+      "path": "assets/video/evid-ch16.mp4",
+      "subjectId": "evid",
+      "chapter": 16,
+      "title": "Evidence, Chapter Sixteen: demonstrative evidence, summaries, and the rule of completeness",
+      "source": "evid-whole-lectures.js"
+    },
+    "evid-ch17.mp4": {
+      "path": "assets/video/evid-ch17.mp4",
+      "subjectId": "evid",
+      "chapter": 17,
+      "title": "Evidence, Chapter Seventeen: New York Evidence One \u00e2\u0080\u0094 CPLR Article 45 and the Dead Man's Statute in practice",
+      "source": "evid-whole-lectures.js"
+    },
+    "evid-ch18.mp4": {
+      "path": "assets/video/evid-ch18.mp4",
+      "subjectId": "evid",
+      "chapter": 18,
+      "title": "Evidence, Chapter Eighteen: New York Evidence Two \u00e2\u0080\u0094 Sandoval, Molineux, and Ventimiglia practice",
+      "source": "evid-whole-lectures.js"
+    },
+    "family-ch13.mp4": {
+      "path": "assets/video/family-ch13.mp4",
+      "subjectId": "family",
+      "chapter": 13,
+      "title": "Family Law, Chapter Thirteen: Family Offenses and Orders of Protection \u00e2\u0080\u0094 the deep dive",
+      "source": "family-whole-lectures.js"
+    },
+    "family-ch15.mp4": {
+      "path": "assets/video/family-ch15.mp4",
+      "subjectId": "family",
+      "chapter": 15,
+      "title": "Family Law, Chapter Fifteen: Nonmarital Families \u00e2\u0080\u0094 cohabitation, putative spouses, and the rights between marriage and strangers",
+      "source": "family-whole-lectures.js"
+    },
+    "family-ch16.mp4": {
+      "path": "assets/video/family-ch16.mp4",
+      "subjectId": "family",
+      "chapter": 16,
+      "title": "Family Law, Chapter Sixteen: Premarital and Separation Agreements \u00e2\u0080\u0094 the deep dive on drafting, challenges, and the merger election",
+      "source": "family-whole-lectures.js"
+    },
+    "family-ch18.mp4": {
+      "path": "assets/video/family-ch18.mp4",
+      "subjectId": "family",
+      "chapter": 18,
+      "title": "Family Law, Chapter Eighteen: Matrimonial Procedure and Temporary Relief \u00e2\u0080\u0094 pendente lite, disclosure, and fees",
+      "source": "family-whole-lectures.js"
+    },
+    "family-ch20.mp4": {
+      "path": "assets/video/family-ch20.mp4",
+      "subjectId": "family",
+      "chapter": 20,
+      "title": "Family Law, Chapter Twenty: the Final Timed Simulation",
+      "source": "family-whole-lectures.js"
+    },
+    "property-ch18.mp4": {
+      "path": "assets/video/property-ch18.mp4",
+      "subjectId": "property",
+      "chapter": 18,
+      "title": "Real Property, Chapter Eighteen: Personal Property Foundations \u00e2\u0080\u0094 gifts, bailments, and finders",
+      "source": "property-whole-lectures.js"
+    },
+    "torts-ch13.mp4": {
+      "path": "assets/video/torts-ch13.mp4",
+      "subjectId": "torts",
+      "chapter": 13,
+      "title": "Torts Chapter Thirteen: strict liability for animals and abnormally dangerous activities",
+      "source": "torts-whole-lectures.js"
+    },
+    "torts-ch18.mp4": {
+      "path": "assets/video/torts-ch18.mp4",
+      "subjectId": "torts",
+      "chapter": 18,
+      "title": "Torts Chapter Eighteen: medical malpractice \u00e2\u0080\u0094 the professional standard, informed consent, and res ipsa loquitur",
+      "source": "torts-whole-lectures.js"
+    }
+  }
+}

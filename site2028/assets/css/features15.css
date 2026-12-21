@@ -1,0 +1,101 @@
+/* BarForge — features15 layer: Sticky Notes · Sticky-Note Notebook ·
+   Mistakes Outline · Highlights Subject Notebooks (B&W PDF) ·
+   The Memory Book (Lorayne & Lucas) takeaways, tactics & laminate cards.
+   Uses only the app's shared CSS variables — no new palette, no design change.
+   The only fixed colors are the sticky-note papers and the notebook page,
+   which are paper objects: dark ink on paper in both themes. */
+.bf15-card {
+  border: 1px solid var(--border-color, #d6d0c2);
+  background: var(--bg-card, #fcfbf8);
+  border-radius: 12px; padding: 14px; margin: 10px 0;
+}
+.bf15-btn {
+  padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border-strong, #c2bba8);
+  background: transparent; color: var(--text-primary, #1c1917); cursor: pointer;
+  font-size: 13px; margin: 2px; line-height: 1.35;
+}
+.bf15-btn:hover { background: var(--bg-hover, #ece8dd); }
+.bf15-btn.primary { background: var(--accent-burgundy, #50594F); border-color: var(--accent-burgundy, #50594F); color: #fff; font-weight: 700; }
+.bf15-btn.on { background: var(--bg-selected, #EDEAF2); border-color: var(--accent-burgundy, #50594F); font-weight: 700; }
+.bf15-sel, .bf15-inp, .bf15-ta {
+  padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border-strong, #c2bba8);
+  background: var(--bg-card, #fff); color: var(--text-primary, #1c1917);
+  font-size: 14px; margin: 2px; max-width: 100%;
+}
+.bf15-ta { width: 100%; box-sizing: border-box; line-height: 1.6; font-family: inherit; }
+.bf15-chip {
+  display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--border-strong, #c2bba8); margin: 2px;
+}
+.bf15-chip.good { background: var(--status-green-bg, #E4F6E3); color: var(--status-green, #2F7D2C); border-color: var(--status-green, #2F7D2C); }
+.bf15-chip.bad { background: var(--status-red-bg, #FDEAE5); color: var(--status-red, #C14427); border-color: var(--status-red, #C14427); }
+.bf15-why { border-radius: 10px; padding: 12px; margin-top: 10px; font-size: 14px; line-height: 1.65; background: var(--bg-hover, #F2F0F6); }
+.bf15-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+.bf15-tablewrap { overflow-x: auto; margin-top: 8px; }
+.bf15-table { border-collapse: collapse; width: 100%; font-size: 13px; line-height: 1.5; }
+.bf15-table th, .bf15-table td { border: 1px solid var(--border-color, #d6d0c2); padding: 7px 8px; text-align: left; vertical-align: top; }
+.bf15-table th { background: var(--bg-sidebar, #eae7dc); font-weight: 700; }
+.bf15-flip {
+  border: 1.5px solid var(--border-strong, #c2bba8); border-radius: 12px; padding: 18px;
+  background: var(--bg-card, #fff); cursor: pointer; min-height: 150px; margin-top: 10px;
+}
+.bf15-flip:hover { border-color: var(--accent-burgundy, #50594F); }
+
+/* ---------- sticky notes (paper objects: fixed paper colors, dark ink) ---------- */
+#bf15-sticky-layer { position: fixed; inset: 0; pointer-events: none; z-index: 5000; }
+.bf15-sticky {
+  position: absolute; width: 232px; pointer-events: auto;
+  border-radius: 4px 4px 10px 10px; color: #26221a;
+  box-shadow: 0 8px 22px rgba(0,0,0,.28);
+  font-family: var(--font-sans, sans-serif);
+}
+.bf15-sticky-head {
+  display: flex; align-items: center; gap: 4px; padding: 5px 7px;
+  cursor: grab; touch-action: none; border-bottom: 1px dashed rgba(38,34,26,.25);
+}
+.bf15-sticky-head:active { cursor: grabbing; }
+.bf15-sticky-dot { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid rgba(38,34,26,.45); cursor: pointer; padding: 0; }
+.bf15-sticky-icobtn {
+  margin-left: auto; border: 1px solid rgba(38,34,26,.35); background: rgba(255,255,255,.45);
+  color: #26221a; border-radius: 6px; font-size: 11px; padding: 2px 7px; cursor: pointer; line-height: 1.4;
+}
+.bf15-sticky-icobtn + .bf15-sticky-icobtn { margin-left: 0; }
+.bf15-sticky textarea {
+  width: 100%; box-sizing: border-box; border: 0; background: transparent; resize: vertical;
+  min-height: 74px; padding: 8px 10px; font-size: 14px; line-height: 1.5; color: #26221a;
+  font-family: inherit; outline: none;
+}
+.bf15-sticky canvas { display: block; margin: 0 auto 6px; background: rgba(255,255,255,.55); border-radius: 6px; touch-action: none; }
+.bf15-sticky-ctx { font-size: 10.5px; padding: 0 10px 7px; color: rgba(38,34,26,.62); line-height: 1.35; }
+#bf15-addsticky {
+  position: fixed; right: 14px; bottom: 92px; z-index: 5001;
+  border-radius: 999px; padding: 10px 16px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+  border: 1px solid var(--border-strong, #c2bba8);
+  background: var(--accent-burgundy, #50594F); color: #fff;
+  box-shadow: 0 6px 18px rgba(0,0,0,.25);
+}
+
+/* ---------- handwriting notebook (a sheet of paper in both themes) ---------- */
+.bf15-paper {
+  background: #FFFDF4; color: #23201a; border: 1px solid #d8d2bd; border-radius: 8px;
+  padding: 26px 26px 18px; margin: 12px 0;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 35px, rgba(70,90,140,.16) 35px, rgba(70,90,140,.16) 36px);
+}
+.bf15-hand { font-family: 'Caveat', 'Segoe Script', cursive; font-size: 24px; line-height: 36px; }
+.bf15-hand-sm { font-family: 'Caveat', 'Segoe Script', cursive; font-size: 20px; line-height: 30px; }
+.bf15-paper .bf15-caption { font-family: var(--font-sans, sans-serif); font-size: 11.5px; color: #6b6455; }
+.bf15-paper img.bf15-doodle { max-width: 100%; border-radius: 6px; background: rgba(255,255,255,.6); }
+
+/* memory panel injected at the end of a lecture */
+.bf15-mem-panel { border: 1.5px solid var(--accent-burgundy, #50594F); }
+.bf15-step { display: flex; gap: 10px; margin: 9px 0; font-size: 14px; line-height: 1.6; }
+.bf15-step-n {
+  flex: 0 0 26px; height: 26px; border-radius: 50%; text-align: center; line-height: 26px;
+  background: var(--accent-burgundy, #50594F); color: #fff; font-weight: 700; font-size: 13px; margin-top: 1px;
+}
+@media (max-width: 760px) {
+  .bf15-sticky { width: 200px; }
+  #bf15-addsticky { bottom: 86px; right: 10px; padding: 9px 13px; }
+  .bf15-paper { padding: 18px 14px 12px; }
+  .bf15-hand { font-size: 22px; }
+}

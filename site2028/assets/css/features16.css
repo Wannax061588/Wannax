@@ -1,0 +1,79 @@
+/* BarForge — features16 layer: Competitor Integration (Today · Calendar ·
+   Analytics & Reference Bands · Graded-Essay Set · NextGen Depth · Free
+   Preview · Skills Scenarios · Confidence Cards & MyDeck · Micro-Lessons ·
+   Support · Full Mocks · One-Sheets & Charts · Game Center & Peak Week ·
+   Community · Test Frequency · Free Entry · Tricks & Mnemonics · Handouts ·
+   Segment Tracks). Uses only the app's shared CSS variables — no new
+   palette, no design change. */
+.bf16-card {
+  border: 1px solid var(--border-color, #d6d0c2);
+  background: var(--bg-card, #fcfbf8);
+  border-radius: 12px; padding: 14px; margin: 10px 0;
+}
+.bf16-btn {
+  padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border-strong, #c2bba8);
+  background: transparent; color: var(--text-primary, #1c1917); cursor: pointer;
+  font-size: 13px; margin: 2px; line-height: 1.35;
+}
+.bf16-btn:hover { background: var(--bg-hover, #ece8dd); }
+.bf16-btn.primary { background: var(--accent-burgundy, #50594F); border-color: var(--accent-burgundy, #50594F); color: #fff; font-weight: 700; }
+.bf16-btn.on { background: var(--bg-selected, #EDEAF2); border-color: var(--accent-burgundy, #50594F); font-weight: 700; }
+.bf16-btn:disabled { opacity: .45; cursor: default; }
+.bf16-sel, .bf16-inp, .bf16-ta {
+  padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border-strong, #c2bba8);
+  background: var(--bg-card, #fff); color: var(--text-primary, #1c1917);
+  font-size: 14px; margin: 2px; max-width: 100%;
+}
+.bf16-ta { width: 100%; box-sizing: border-box; line-height: 1.6; font-family: inherit; }
+.bf16-chip {
+  display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--border-strong, #c2bba8); margin: 2px;
+}
+.bf16-chip.good { background: var(--status-green-bg, #E4F6E3); color: var(--status-green, #2F7D2C); border-color: var(--status-green, #2F7D2C); }
+.bf16-chip.bad { background: var(--status-red-bg, #FDEAE5); color: var(--status-red, #C14427); border-color: var(--status-red, #C14427); }
+.bf16-chip.warn { background: var(--status-amber-bg, #F7EFD2); color: var(--status-amber, #7C6516); border-color: var(--status-amber, #7C6516); }
+.bf16-why { border-radius: 10px; padding: 12px; margin-top: 10px; font-size: 14px; line-height: 1.65; background: var(--bg-hover, #F2F0F6); }
+.bf16-bar { height: 9px; border-radius: 99px; background: var(--bg-hover, #eee); overflow: hidden; margin: 6px 0; position: relative; }
+.bf16-bar > div { height: 100%; background: var(--accent-burgundy, #50594F); border-radius: 99px; }
+.bf16-band { position: absolute; top: 0; bottom: 0; background: var(--status-green, #2F7D2C); opacity: .28; }
+.bf16-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+.bf16-tablewrap { overflow-x: auto; margin-top: 8px; }
+.bf16-table { border-collapse: collapse; width: 100%; font-size: 13px; line-height: 1.5; }
+.bf16-table th, .bf16-table td { border: 1px solid var(--border-color, #d6d0c2); padding: 7px 8px; text-align: left; vertical-align: top; }
+.bf16-table th { background: var(--bg-sidebar, #eae7dc); font-weight: 700; }
+.bf16-opt {
+  display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 6px 0;
+  border: 1.5px solid var(--border-color, #d6d0c2); border-radius: 10px; cursor: pointer;
+  background: var(--bg-card, #fff); color: var(--text-primary, #1c1917); font-size: 14px; line-height: 1.55;
+}
+.bf16-opt:hover { border-color: var(--border-strong, #c2bba8); }
+.bf16-opt.sel { border-color: var(--accent-burgundy, #50594F); background: var(--bg-selected, #EDEAF2); }
+.bf16-opt.right { border-color: var(--status-green, #2F7D2C); background: var(--status-green-bg, #E4F6E3); }
+.bf16-opt.wrong { border-color: var(--status-red, #C14427); background: var(--status-red-bg, #FDEAE5); }
+.bf16-flip {
+  border: 1.5px solid var(--border-strong, #c2bba8); border-radius: 12px; padding: 18px;
+  background: var(--bg-card, #fff); cursor: pointer; min-height: 140px; margin-top: 10px;
+}
+.bf16-flip:hover { border-color: var(--accent-burgundy, #50594F); }
+/* calendar */
+.bf16-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 10px; }
+.bf16-cal-h { font-size: 11.5px; font-weight: 700; text-align: center; opacity: .7; padding: 3px 0; }
+.bf16-cal-d { border: 1px solid var(--border-color, #d6d0c2); border-radius: 9px; padding: 6px; min-height: 74px; font-size: 12px; line-height: 1.4; }
+.bf16-cal-d.today { border-color: var(--accent-burgundy, #50594F); border-width: 1.5px; background: var(--bg-selected, #EDEAF2); }
+.bf16-cal-d.dim { opacity: .45; }
+.bf16-cal-d .ev { display: block; margin-top: 3px; padding: 2px 5px; border-radius: 5px; background: var(--bg-card, #fff); border: 1px solid var(--border-color, #d6d0c2); font-size: 11px; }
+.bf16-cal-d .dot { color: var(--status-green, #2F7D2C); font-weight: 700; }
+/* flowchart steps */
+.bf16-flow { display: flex; flex-direction: column; gap: 0; margin-top: 8px; }
+.bf16-fstep { border: 1.5px solid var(--border-strong, #c2bba8); border-radius: 10px; padding: 10px 12px; background: var(--bg-card, #fff); font-size: 13.5px; line-height: 1.55; }
+.bf16-fstep b { display: block; margin-bottom: 2px; }
+.bf16-farrow { text-align: center; font-size: 15px; line-height: 1.1; padding: 2px 0; opacity: .65; }
+.bf16-fstep.dec { border-style: dashed; border-color: var(--accent-burgundy, #50594F); }
+/* whiteboard micro-lesson */
+.bf16-board { border: 2px solid var(--border-strong, #c2bba8); border-radius: 10px; background: var(--bg-card, #fff); padding: 14px 16px; margin: 10px 0; font-size: 14.5px; line-height: 1.7; }
+.bf16-board .wb-t { font-weight: 800; font-size: 13px; letter-spacing: .4px; opacity: .75; }
+@media (max-width: 760px) {
+  .bf16-cal { grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .bf16-cal-d { min-height: 52px; padding: 4px; font-size: 11px; }
+  .bf16-cal-d .ev { font-size: 10px; padding: 1px 3px; }
+}

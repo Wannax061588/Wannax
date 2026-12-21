@@ -1,0 +1,347 @@
+/* ==========================================================================
+   BARFORGE — LERNO DESIGN SYSTEM (2026 redesign)
+   Visual system: Lerno — Learning Analytics Dashboard by HALO LAB
+   (Dribbble): near-white #FDFDFE, lavender grey #CABCD6, sage #BDC3AA,
+   deep sage-grey #50594F, near-black #090A0B, gold #D0B244, green #6FD56C,
+   red-orange #EA6141. Clean neutral sans-serif throughout, oversized
+   numeric hero, small grey supporting labels. Calm, serious, spacious.
+   This file loads LAST: it re-skins every existing component through the
+   shared CSS variables plus targeted overrides. No markup or content
+   changes live here. Small gold/green/red text uses darkened derivatives
+   of the palette so labels stay readable on near-white; the pure palette
+   colors carry the large accents, bars, and fills.
+   ========================================================================== */
+
+/* ---------- PALETTE + TYPE (light) ---------- */
+:root {
+  --bg-canvas: #FDFDFE;
+  --bg-sidebar: #FDFDFE;
+  --bg-card: #FFFFFF;
+  --bg-primary: #FFFFFF;
+  --bg-selected: #EDEAF2;
+  --bg-hover: #F2F0F6;
+  --border-color: #E3E0EA;
+  --border-strong: #CABCD6;
+  --text-primary: #090A0B;
+  --text-secondary: #50594F;
+  --text-muted: #6E756E;
+  --accent-burgundy: #50594F;
+  --accent-burgundy-dark: #090A0B;
+  --accent-burgundy-light: #EDEAF2;
+  --accent-gold: #7C6516;
+  --accent-gold-bg: #F7EFD2;
+  --status-green: #2F7D2C;
+  --status-green-bg: #E4F6E3;
+  --status-green-strong: #2F7D2C;
+  --status-red: #C14427;
+  --status-red-bg: #FDEAE5;
+  --status-red-strong: #C14427;
+  --status-amber: #7C6516;
+  --status-amber-bg: #F7EFD2;
+  --font-serif: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  color-scheme: light;
+}
+
+/* ---------- PALETTE (dark) ---------- */
+html[data-theme="dark"] {
+  --bg-canvas: #0B0C0E;
+  --bg-sidebar: #101114;
+  --bg-card: #151619;
+  --bg-primary: #151619;
+  --bg-selected: #26232E;
+  --bg-hover: #1D1E22;
+  --border-color: #2A2B31;
+  --border-strong: #45424F;
+  --text-primary: #FDFDFE;
+  --text-secondary: #CABCD6;
+  --text-muted: #9A9CA6;
+  --accent-burgundy: #CABCD6;
+  --accent-burgundy-dark: #090A0B;
+  --accent-burgundy-light: #26232E;
+  --accent-gold: #D0B244;
+  --accent-gold-bg: #2A2513;
+  --status-green: #6FD56C;
+  --status-green-bg: #17331A;
+  --status-green-strong: #6FD56C;
+  --status-red: #F0836B;
+  --status-red-bg: #3A1E16;
+  --status-red-strong: #F0836B;
+  --status-amber: #D0B244;
+  --status-amber-bg: #2A2513;
+  color-scheme: dark;
+}
+
+/* ---------- BASE TYPE ---------- */
+body { font-family: var(--font-sans); }
+.serif-h1 { font-weight: 700; letter-spacing: -0.02em; }
+.serif-h2 { font-weight: 700; letter-spacing: -0.015em; }
+.serif-h3 { font-weight: 700; letter-spacing: -0.01em; }
+.brand-title { font-weight: 800; letter-spacing: 0.01em; }
+.eyebrow { color: var(--text-muted); }
+::selection { background: #D0B244; color: #090A0B; }
+html[data-theme="dark"] ::selection { background: #D0B244; color: #090A0B; }
+
+/* ---------- SURFACES: calm radii + quiet shadows ---------- */
+.card {
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(9, 10, 11, 0.04), 0 10px 28px rgba(9, 10, 11, 0.04);
+}
+html[data-theme="dark"] .card {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.3);
+}
+.card-dark-header { border-radius: 16px; }
+.card-dark-header-top { background-color: #090A0B; }
+html[data-theme="dark"] .card-dark-header-top { background-color: #1D1E22; }
+.media-stage {
+  background-color: #090A0B;
+  border-color: #090A0B;
+  border-radius: 16px;
+}
+.audio-case-bar { background-color: #090A0B; border-radius: 16px; }
+html[data-theme="dark"] .media-stage,
+html[data-theme="dark"] .audio-case-bar { background-color: #000000; }
+.chapter-nav-strip { border-radius: 12px; background-color: var(--bg-card); }
+.script-box { border-radius: 12px; background-color: #F7F7F4; }
+html[data-theme="dark"] .script-box { background-color: #101114; }
+.flashcard-stage { border-radius: 16px; }
+.flashcard-stage:hover { border-color: #50594F; box-shadow: 0 8px 22px rgba(80, 89, 79, 0.12); }
+html[data-theme="dark"] .flashcard-stage:hover { border-color: var(--accent-burgundy); }
+
+/* ---------- BUTTONS: pill shape; near-black primary ---------- */
+.btn { border-radius: 999px; font-weight: 600; }
+.btn-primary {
+  background-color: #090A0B;
+  border-color: #090A0B;
+  color: #FDFDFE;
+}
+.btn-primary:hover { background-color: #50594F; border-color: #50594F; color: #FDFDFE; }
+.btn-primary:active { background-color: #50594F; }
+html[data-theme="dark"] .btn-primary {
+  background-color: #D0B244;
+  border-color: #D0B244;
+  color: #090A0B;
+}
+html[data-theme="dark"] .btn-primary:hover { background-color: #DEC05E; border-color: #DEC05E; color: #090A0B; }
+html[data-theme="dark"] .btn-primary:disabled:hover { background-color: #D0B244; }
+
+/* ---------- BADGES ---------- */
+.pill-badge.burgundy {
+  background-color: #50594F;
+  border-color: #50594F;
+  color: #FDFDFE;
+}
+html[data-theme="dark"] .pill-badge.burgundy {
+  background-color: #D0B244;
+  border-color: #D0B244;
+  color: #090A0B;
+}
+.pill-badge.gold { background-color: var(--accent-gold-bg); border-color: #E4D48F; }
+html[data-theme="dark"] .pill-badge.gold { border-color: #6B5B1E; }
+
+/* ---------- NAV: More panel, workspace tabs, bottom bar ---------- */
+.nav-btn { border-radius: 10px; }
+body .sidebar-left.more-panel { border-radius: 20px; background: var(--bg-sidebar); }
+.ws-tab-btn { border-radius: 12px; font-weight: 600; }
+.ws-tab-btn.active {
+  background-color: #090A0B;
+  border-color: #090A0B;
+  color: #FDFDFE;
+}
+html[data-theme="dark"] .ws-tab-btn.active {
+  background-color: #D0B244;
+  border-color: #D0B244;
+  color: #090A0B;
+}
+.bottom-nav { background: var(--bg-sidebar); }
+.bnav-btn { border-radius: 999px; }
+.bnav-btn.active {
+  background: #090A0B;
+  border-color: #090A0B;
+  color: #FDFDFE;
+}
+html[data-theme="dark"] .bnav-btn.active {
+  background: #D0B244;
+  border-color: #D0B244;
+  color: #090A0B;
+}
+
+/* ---------- HEADER ---------- */
+.top-header { background: var(--bg-sidebar); border-bottom-color: var(--border-color); }
+.top-countdown {
+  background: #090A0B;
+  border-color: #090A0B;
+  color: #FDFDFE;
+}
+.top-countdown strong { color: #D0B244; }
+
+/* ---------- SEARCH ---------- */
+.search-input { border-radius: 999px; padding-left: 20px; }
+.search-input:focus { border-color: #50594F; box-shadow: 0 0 0 3px var(--accent-burgundy-light); }
+html[data-theme="dark"] .search-input:focus { border-color: var(--accent-burgundy); box-shadow: 0 0 0 3px rgba(202, 188, 214, 0.28); }
+.search-results { border-radius: 14px; }
+
+/* ---------- PROGRESS: Lerno gradient bars on quiet tracks ---------- */
+.progress-track { height: 8px; background-color: #ECEEF0; }
+html[data-theme="dark"] .progress-track { background-color: #26282E; }
+.progress-fill { background: linear-gradient(90deg, #D0B244, #6FD56C); }
+html[data-theme="dark"] .progress-fill { background: linear-gradient(90deg, #D0B244, #6FD56C); }
+.ring-fg { stroke: #50594F; }
+html[data-theme="dark"] .ring-fg { stroke: #D0B244; }
+.streak-row { background-color: var(--accent-gold-bg); border-radius: 10px; }
+
+/* ---------- TILES + MINI CARDS ---------- */
+.feature-tile, .Resume-mini-card {
+  border-radius: 14px;
+  background-color: var(--bg-card);
+}
+.feature-tile:hover, .Resume-mini-card:hover {
+  background-color: var(--bg-card);
+  border-color: var(--border-strong);
+  box-shadow: 0 8px 20px rgba(9, 10, 11, 0.07);
+  transform: translateY(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .feature-tile:hover, .Resume-mini-card:hover { transform: none; }
+}
+
+/* ---------- QUESTIONS / OPTIONS / LECTURE SWITCHER ---------- */
+.option-row { border-radius: 12px; }
+.option-row.selected { border-color: #50594F; background-color: #EFF1EA; }
+html[data-theme="dark"] .option-row.selected { border-color: var(--accent-burgundy); background-color: var(--accent-burgundy-light); }
+.card-num-btn { border-radius: 8px; }
+.card-num-btn.active { background-color: #50594F; border-color: #50594F; color: #FDFDFE; }
+html[data-theme="dark"] .card-num-btn.active { background-color: #D0B244; border-color: #D0B244; color: #090A0B; }
+.lecture-switch-btn.active { background-color: #D0B244; border-color: #D0B244; color: #090A0B; }
+.lecture-switch-btn.active:hover { background-color: #D0B244; }
+.exam-note-box { background-color: var(--accent-gold-bg); }
+.case-part-box, .bf13-card, .bf8-note-row { border-radius: 14px; }
+.bf12-backbar { border-radius: 14px; }
+.bf12-backbtn, .bf12-fs-x {
+  background: #090A0B; border-color: #090A0B; color: #FDFDFE; border-radius: 999px;
+}
+html[data-theme="dark"] .bf12-backbtn, html[data-theme="dark"] .bf12-fs-x {
+  background: #D0B244; border-color: #D0B244; color: #090A0B;
+}
+.bf13-block { background: var(--accent-burgundy-light); }
+.bf5-countdown-bar { background: #090A0B; border-radius: 12px; }
+.bf5-bubble.picked .bf5-bubble-dot { background: #50594F; border-color: #50594F; }
+html[data-theme="dark"] .bf5-bubble.picked .bf5-bubble-dot { background: #D0B244; border-color: #D0B244; color: #090A0B; }
+.bf4-tl-item::before { background: #D0B244; }
+.search-result-row, .outline-chapter-btn { border-radius: 10px; }
+
+/* ---------- INLINE TINT BOXES (JS-generated) in dark mode ---------- */
+html[data-theme="dark"] [style*="EADFF5"] {
+  background-color: #26232E !important;
+  border-color: #45424F !important;
+}
+html[data-theme="dark"] [style*="F7EFD2"] {
+  background-color: #2A2513 !important;
+  border-color: #6B5B1E !important;
+}
+
+/* ---------- SUBJECT CARDS (Subjects tab): quiet palette tints ---------- */
+.bf8-subject-card { --subj-a: #D0B244; border-radius: 16px; background: color-mix(in srgb, var(--subj-a) 7%, var(--bg-card)); }
+.bf8-subject-card:nth-child(5n+2) { --subj-a: #50594F; }
+.bf8-subject-card:nth-child(5n+3) { --subj-a: #BDC3AA; }
+.bf8-subject-card:nth-child(5n+4) { --subj-a: #CABCD6; }
+.bf8-subject-card:nth-child(5n+5) { --subj-a: #EA6141; }
+.bf8-subject-card .progress-fill { background: var(--subj-a); }
+html[data-theme="dark"] .bf8-subject-card { background: color-mix(in srgb, var(--subj-a) 13%, var(--bg-card)); }
+
+/* ==========================================================================
+   LERNO DASHBOARD (rendered by renderDashboardView in app.js)
+   Front page holds ONLY: the readiness hero, one row of three stat cards
+   with the Week/Month toggle, and the per-subject mastery radar.
+   ========================================================================== */
+
+/* --- Readiness hero: giant score on white, gradient goal bar on the 500–750 scale --- */
+.fk-hero {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 30px 32px 26px;
+  margin-bottom: 18px;
+  box-shadow: 0 1px 3px rgba(9, 10, 11, 0.04), 0 14px 34px rgba(9, 10, 11, 0.05);
+}
+.fk-hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; flex-wrap: wrap; }
+.fk-hero-label { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
+.fk-hero-score { font-family: var(--font-sans); font-size: 88px; font-weight: 800; line-height: 1.02; letter-spacing: -0.03em; margin-top: 6px; color: var(--text-primary); }
+.fk-hero-score span { color: var(--text-muted); font-size: 40px; font-weight: 700; letter-spacing: -0.01em; }
+.fk-hero-sub { font-size: 13.5px; color: var(--text-secondary); margin-top: 10px; max-width: 560px; line-height: 1.6; }
+.fk-hero-sub strong { color: var(--text-primary); }
+.fk-hero-bar { height: 12px; border-radius: 99px; background: #ECEEF0; margin-top: 26px; overflow: hidden; }
+html[data-theme="dark"] .fk-hero-bar { background: #26282E; }
+.fk-hero-bar > div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #D0B244, #6FD56C); transition: width 0.4s ease; }
+.fk-hero-goal { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+.fk-hero-goal strong { color: var(--text-primary); }
+
+/* --- Analytics card: toggle, three stat cards, radar --- */
+.fk-analytics-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fk-toggle { display: inline-flex; background: var(--bg-selected); border-radius: 999px; padding: 3px; gap: 2px; }
+.fk-toggle button {
+  border: none; background: transparent; padding: 6px 18px; border-radius: 999px;
+  font-family: var(--font-sans); font-size: 12.5px; font-weight: 700; color: var(--text-secondary);
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.fk-toggle button.active { background: #090A0B; color: #FDFDFE; }
+html[data-theme="dark"] .fk-toggle button.active { background: #D0B244; color: #090A0B; }
+.fk-toggle button:focus-visible { outline: 2px solid var(--accent-burgundy); outline-offset: 2px; }
+.fk-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+.fk-stat { background: var(--bg-canvas); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px 18px; }
+html[data-theme="dark"] .fk-stat { background: var(--bg-hover); }
+.fk-stat-num { font-family: var(--font-sans); font-size: 30px; font-weight: 800; line-height: 1.1; color: var(--text-primary); }
+.fk-stat-label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted); margin-top: 3px; }
+.fk-stat-sub { font-size: 12px; color: var(--text-muted); margin-top: 6px; line-height: 1.45; }
+.fk-delta { display: inline-block; margin-top: 8px; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 99px; }
+.fk-delta.up { background: var(--status-green-bg); color: var(--status-green); }
+.fk-delta.down { background: var(--status-red-bg); color: var(--status-red); }
+.fk-delta.flat { background: var(--bg-selected); color: var(--text-secondary); }
+.fk-radarbox { max-width: 430px; margin: 26px auto 4px; width: 100%; }
+.fk-sec-label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; text-align: center; }
+.fk-radar { display: block; width: 100%; height: auto; }
+.fk-radar text { font-family: var(--font-sans); font-size: 9.5px; font-weight: 600; fill: var(--text-secondary); }
+.fk-radar .fk-radar-grid { fill: none; stroke: var(--border-strong); stroke-width: 0.7; opacity: 0.55; }
+.fk-radar .fk-radar-axis { stroke: var(--border-strong); stroke-width: 0.7; opacity: 0.55; }
+.fk-radar .fk-radar-val { fill: rgba(208, 178, 68, 0.22); stroke: #A98F2F; stroke-width: 2; stroke-linejoin: round; }
+.fk-radar .fk-radar-dot { fill: #50594F; }
+html[data-theme="dark"] .fk-radar .fk-radar-val { fill: rgba(208, 178, 68, 0.26); stroke: #D0B244; }
+html[data-theme="dark"] .fk-radar .fk-radar-dot { fill: #6FD56C; }
+
+/* ---------- DASHBOARD LAYOUT: no right rail on the front page ---------- */
+body.bf-dash-view { grid-template-columns: minmax(0, 1fr); grid-template-areas: "bfheader" "bfmain"; }
+body.bf-dash-view .sidebar-right { display: none; }
+body.bf-dash-view .main-center { max-width: 1060px; margin: 0 auto; width: 100%; }
+
+@media (max-width: 900px) {
+  .fk-hero { padding: 24px 22px 20px; }
+  .fk-hero-score { font-size: 62px; }
+  .fk-hero-score span { font-size: 30px; }
+}
+@media (max-width: 820px) {
+  /* Compact phone header + hero so the Week/Month toggle stays clear of
+     the fixed bottom navigation at first load. */
+  .top-brand .brand-title { font-size: 18px; }
+  .top-countdown { font-size: 11.5px; padding: 5px 10px; }
+  body.bf-dash-view .main-center { padding-top: 10px; }
+  body.bf-dash-view .global-search { margin-bottom: 12px; }
+  .fk-hero { padding: 18px 18px 16px; margin-bottom: 12px; }
+  .fk-hero-score { font-size: 50px; }
+  .fk-hero-score span { font-size: 24px; }
+  .fk-hero-sub { font-size: 12.5px; line-height: 1.5; margin-top: 6px; }
+  .fk-hero-bar { margin-top: 16px; }
+  .fk-analytics-head { flex-wrap: nowrap; }
+  .fk-analytics-head .serif-h3 { font-size: 15px; }
+  .fk-toggle button { padding: 6px 13px; }
+}
+@media (max-width: 640px) {
+  .fk-stats { gap: 8px; }
+  .fk-stat { padding: 12px 12px; }
+  .fk-stat-num { font-size: 22px; }
+  .fk-stat-label { font-size: 9.5px; }
+}
+@media print {
+  .fk-hero { box-shadow: none; }
+  .fk-hero-bar { background: #dddddd; }
+}
