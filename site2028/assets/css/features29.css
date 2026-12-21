@@ -1,0 +1,17 @@
+/* BarForge — 100 cases per subject, Phase 1 view (bf29) */
+.bf29-card {
+  border: 1px solid var(--border-color, #d6d0c2);
+  background: var(--bg-card, #fcfbf8);
+  border-radius: 12px; padding: 14px; margin: 10px 0;
+  font-size: 15px; line-height: 1.55;
+}
+.bf29-chip {
+  display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--border-strong, #c2bba8); margin: 2px;
+}
+.bf29-table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+.bf29-table th, .bf29-table td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--border-color, #d6d0c2); vertical-align: top; }
+.bf29-table th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; opacity: .75; }
+.bf29-table td.num, .bf29-table th.num { text-align: right; white-space: nowrap; }
+.bf29-case { margin: 7px 0; font-size: 14px; line-height: 1.6; }
+.bf29-ok { font-weight: 700; }
