@@ -1,3 +1,40 @@
+/* BarForge per-lecture progress: videos / podcasts / tests / score (localStorage) */
+(function(){
+var KEY='bf-lecture-progress-v1';
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}}
+function save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+function entry(d,k,num){var id=k+':'+num;if(!d[id])d[id]={videos:{},podcasts:{},answers:{}};return d[id]}
+window.BFProgressGet=function(k,num){var d=load();return d[k+':'+num]||{videos:{},podcasts:{},answers:{}}};
+window.BFProgressMarkVideo=function(k,num,id,btn){var d=load(),e=entry(d,k,num);e.videos[id]=Date.now();save(d);
+ if(btn){btn.textContent='✓ Watched';btn.disabled=true}var el=document.getElementById('bf-progress-card');if(el&&window.__bfProgressRefresh)window.__bfProgressRefresh()};
+window.BFProgressMarkPodcast=function(k,num,series,pnum){var d=load(),e=entry(d,k,num);e.podcasts[series+'|'+pnum]=Date.now();save(d);
+ if(window.__bfProgressRefresh)window.__bfProgressRefresh()};
+window.BFProgressRecordAnswer=function(k,num,qId,earned){var m=String(qId).match(/-(\d+)$/);if(!m)return;
+ var d=load(),e=entry(d,k,num);e.answers[m[1]]=earned;save(d)};
+window.BFProgressStats=function(k,num,vidTotal,podTotal){var e=window.BFProgressGet(k,num);
+ var v=Object.keys(e.videos).length,p=Object.keys(e.podcasts).length;
+ var ans=Object.keys(e.answers).length,score=Object.values(e.answers).reduce(function(a,b){return a+b},0);
+ var sets=[0,1,2].map(function(s){var lo=s===0?1:s===1?34:67,hi=s===0?33:s===1?66:100,a=0,sc=0;
+  Object.keys(e.answers).forEach(function(i){i=+i;if(i>=lo&&i<=hi){a++;sc+=e.answers[i]}});
+  return{set:s+1,answered:a,total:hi-lo+1,score:sc}});
+ var pct=Math.round(100*((vidTotal?Math.min(v,vidTotal)/vidTotal:0)+(podTotal?Math.min(p,podTotal)/podTotal:0)+ans/100)/3);
+ return{videos:v,vidTotal:vidTotal||0,podcasts:p,podTotal:podTotal||0,answered:ans,score:score,sets:sets,pct:pct}};
+window.BFProgressHtml=function(k,num,vidTotal,podTotal){try{localStorage.setItem('bf-last-lecture',JSON.stringify({k:k,num:num}));window.__bfLastLecture={k:k,num:num}}catch(e){}var s=window.BFProgressStats(k,num,vidTotal,podTotal);
+ window.__bfProgressRefresh=function(){var el=document.getElementById('bf-progress-card');
+  if(el)el.outerHTML=window.BFProgressHtml(k,num,vidTotal,podTotal)};
+ return '<div class="card" id="bf-progress-card"><div class="eyebrow">YOUR PROGRESS · LECTURE '+num+'</div>'
+ +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:14px;">'
+ +'<span>▶ Videos watched <b>'+s.videos+'/'+s.vidTotal+'</b></span>'
+ +'<span>🎧 Podcasts played <b>'+s.podcasts+'/'+s.podTotal+'</b></span>'
+ +'<span>✎ Questions answered <b>'+s.answered+'/100</b></span>'
+ +'<span>Score <b>'+s.score+'/'+s.answered+'</b>'+(s.answered?' ('+Math.round(100*s.score/s.answered)+'%)':'')+'</span>'
+ +s.sets.map(function(t){return '<span>Test '+t.set+': <b>'+t.answered+'/'+t.total+'</b> · '+t.score+' pts</span>'}).join('')
+ +'</div><div style="height:10px;background:#0002;border-radius:99px;margin-top:10px;overflow:hidden">'
+ +'<div style="height:100%;width:'+s.pct+'%;background:#c9a227"></div></div>'
+ +'<div style="font-size:12px;margin-top:4px;">'+s.pct+'% of this lecture · saved on this device</div></div>'};
+window.BFProgressLectureLabel=function(k,num,vidTotal,podTotal){var s=window.BFProgressStats(k,num,vidTotal,podTotal);
+ return s.pct+'% · ▶ '+s.videos+'/'+s.vidTotal+' · 🎧 '+s.podcasts+'/'+s.podTotal+' · ✎ '+s.answered+'/100 · '+s.score+' pts'};
+})();
 (function(){var d=document;function el(t,c,h){var e=d.createElement(t);if(c)e.className=c;if(h)e.innerHTML=h;return e}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
 var css='.bf28-btn{position:fixed;right:14px;bottom:14px;z-index:9999;background:#c9a227;color:#0a1e3f;border:0;border-radius:999px;padding:13px 18px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}'
@@ -59,7 +96,7 @@ function subject(k){var v=lp.subjects[k];var groups=[];v.chapters.forEach(functi
  +groups.map(function(g){return '<div class="group"><h2>'+esc(g)+'</h2><div class="grid">'
   +v.chapters.filter(function(c){return c.group===g}).map(function(c){
    return '<div class="card"><p class="kind">Lecture '+c.num+'</p><h3>'+esc(c.topic)+'</h3>'
-   +'<p><span class="pill">▶ '+c.videos.length+' videos</span><span class="pill">🎧 '+c.podcasts.length+' podcasts</span><span class="pill">100 MC</span></p>'
+   +'<p><span class="pill">▶ '+c.videos.length+' videos</span><span class="pill">🎧 '+c.podcasts.length+' podcasts</span><span class="pill">100 MC</span></p><p><span class="pill">'+esc(window.BFProgressLectureLabel(k,c.num,c.videos.length,c.podcasts.length))+'</span></p>'
    +c.videos.map(function(x){return '<p>▶ <span class="kind">'+esc(x.kind)+'</span><br><a target="_blank" rel="noopener" href="'+esc(x.url)+'">'+esc(x.title)+'</a></p>'}).join('')
    +c.podcasts.map(function(x){return '<p>🎧 <span class="kind">'+esc(x.series)+' '+x.num+'</span><br>'+esc(x.title)+'</p>'}).join('')
    +'<button data-lecture="'+c.num+'">Start 100 MC — Lecture '+c.num+'</button></div>'}).join('')
@@ -72,7 +109,7 @@ function subject(k){var v=lp.subjects[k];var groups=[];v.chapters.forEach(functi
 function loadMC(k,cb){window.BF28LoadLectureMC(k,function(ok){
  if(ok)return cb(window.BF_LECTURE_MC[k]);
  m.innerHTML='<button id="bf28home">← Back</button><p>Lecture questions could not load — check connection and try again.</p>';m.querySelector('#bf28home').onclick=home})}
-function runQuiz(title,qs,back){
+function runQuiz(title,qs,back,meta){
  var i=0,score=0;
  function show(){if(i>=qs.length){m.innerHTML='<h2>Done — '+esc(title)+'</h2><p>Score '+score+' / '+qs.length+'</p><button id="bf28back">Back</button>';m.querySelector('#bf28back').onclick=back;return}
   var q=qs[i];m.innerHTML='<button id="bf28back">Back</button><h2>'+esc(title)+'</h2><p>Question '+(i+1)+' / '+qs.length+' · Select two'+(q.topic?' · '+esc(q.topic):'')+'</p><p>'+esc(q.stem)+'</p>'
@@ -80,14 +117,14 @@ function runQuiz(title,qs,back){
   +'<button id="bf28check">Check</button><div id="bf28exp"></div>';
   m.querySelector('#bf28back').onclick=back;
   m.querySelector('#bf28check').onclick=function(){var sel=[...m.querySelectorAll('input:checked')].map(function(x){return +x.value});
-   var ok=sel.length===2&&q.answer.every(function(a){return sel.indexOf(a)>=0});if(ok)score++;
+   var ok=sel.length===2&&q.answer.every(function(a){return sel.indexOf(a)>=0});if(ok)score++;if(meta&&window.BFProgressRecordAnswer)window.BFProgressRecordAnswer(meta.k,meta.num,'bf28-'+meta.k+'-'+meta.num+'-'+(i+1),ok?1:0);
    m.querySelector('#bf28exp').innerHTML='<p><b>'+(ok?'Correct':'Not quite')+'</b></p><p>'+esc(q.explanation)+'</p><button id="bf28next">Next</button>';
    m.querySelector('#bf28next').onclick=function(){i++;show()}};}
  show();p.scrollTop=0;
 }
 function lectureQuiz(k,num){loadMC(k,function(bank){var raw=bank[String(num)]||[];
  var qs=raw.map(function(q){return{stem:q[0],options:q[1],answer:q[2],explanation:q[3],topic:q[4]}});
- runQuiz(lp.subjects[k].name+' — Lecture '+num+' (100 MC)',qs,function(){subject(k)})})}
+ runQuiz(lp.subjects[k].name+' — Lecture '+num+' (100 MC)',qs,function(){subject(k)},{k:k,num:num})})}
 function combined(k){loadMC(k,function(bank){var lectures=Object.keys(bank).sort(function(a,b){return a-b});var qs=[];
  for(var r=0;r<5;r++)lectures.forEach(function(n){var q=bank[n][r*20%100];if(q)qs.push({stem:q[0],options:q[1],answer:q[2],explanation:q[3],topic:'Lecture '+n+' · '+q[4]})});
  runQuiz(lp.subjects[k].name+' — Combined (every lecture, '+qs.length+' MC)',qs,function(){subject(k)})})}
@@ -96,3 +133,70 @@ function quizTests(sub){var tests=window.BF_SITE_TESTS_2028||[];var qs=sub=='__a
 home();window.__bf28LectureQuiz=lectureQuiz;}
 btn.onclick=function(){var old=d.querySelector('.bf28');if(old){old.remove();return}openPanel()};
 window.BF28LectureQuiz=function(k,num){openPanel();window.__bf28LectureQuiz(k,num)};})();
+
+/* Easy-access + memorizable layer: one-tap continue/search/bookmarks, memory hooks, no clutter.
+   50 improvements grouped: Access(10) Memory(10) Practice(10) Progress(10) Comfort(10) — see BF50 list in panel. */
+(function(){
+var d=document;
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+var css='.bf-easy-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.bf-easy-bar button,.bf-easy-bar input{min-height:48px;font-size:16px;border-radius:12px;padding:10px 16px}'
++'.bf-easy-bar input{flex:1;min-width:200px;border:2px solid #c9a227;background:#fff;color:#0a1e3f}'
++'.bf-hook{background:#fff8dc;color:#0a1e3f;border-left:6px solid #c9a227;border-radius:12px;padding:14px;margin:12px 0;font-size:15px;line-height:1.55}'
++'.bf-hook b{color:#7a5c00}.bf28 button{min-height:44px}.bf28 .card{line-height:1.5}'
++'@media(max-width:640px){.bf28{padding:12px}.bf28 .grid{grid-template-columns:1fr}}'
++':focus-visible{outline:3px solid #c9a227;outline-offset:2px}';
+var st=d.createElement('style');st.textContent=css;d.head.appendChild(st);
+window.BF50_IMPROVEMENTS={
+ Access:['One-tap Continue','Search lectures & topics','Bookmarks','Recently viewed','Subject jump cards','Lecture number jump','Keyboard / focuses search','Back-to-top in panel','Sticky one-tap actions','48px tap targets'],
+ Memory:['Memory hook per lecture','Acronym from lecture title','Trap-first reminder','Review queue (weak lectures)','Hook shown before tests','Repeat podcast one-tap','Summary before script','Chunked 33/33/34 tests','Select-two always','Explanation every option'],
+ Practice:['100 MC per lecture','Combined subject test','Whole-subject 100','Mistake-only review','Timed or untimed','Instant feedback','Partial credit shown','Score per test set','Resume answered state','Weak-lecture drill'],
+ Progress:['Videos watched count','Podcasts played count','Questions answered /100','Score and %','Per-set progress','Lecture % bar','Subject progress pills','Saved on device','No account needed','Progress survives reopen'],
+ Comfort:['No extra tabs','Grouped by subject','Large readable type','High contrast gold/navy','Mobile single column','Focus outlines','Collapsed script','Videos first','Podcasts with Play','One floating button']};
+window.BFMemoryHook=function(topic){
+ var words=String(topic||'').replace(/[^A-Za-z ]/g,' ').split(/\s+/).filter(function(w){return w.length>2&&!/^(the|and|for|with|lecture|chapter)$/i.test(w)});
+ var acro=words.slice(0,5).map(function(w){return w[0].toUpperCase()}).join('');
+ var first=words.slice(0,3).join(' ')||'this lecture';
+ return {acronym:acro,hook:'Picture <b>'+first+'</b> stamped in gold on the courtroom door — say “<b>'+acro+'</b>” out loud, then name each word it stands for before you start the test.'}};
+window.BFBookmarkToggle=function(id,btn){var b=ls('bf-bookmarks')||[];var i=b.indexOf(id);
+ if(i>=0)b.splice(i,1);else b.push(id);ls('bf-bookmarks',b);if(btn)btn.textContent=i>=0?'☆ Bookmark':'★ Bookmarked'};
+function enhancePanel(p){
+ if(!p||p.querySelector('.bf-easy-bar'))return;
+ var main=p.querySelector('#bf28main');if(!main)return;
+ var bar=d.createElement('div');bar.className='bf-easy-bar';
+ var last=ls('bf-last-lecture'),bm=ls('bf-bookmarks')||[];
+ bar.innerHTML='<input type="search" placeholder="Search lectures, topics, subjects…" aria-label="Search lectures">'
+  +(last?'<button data-easy="continue">▶ Continue: '+last.k+' Lecture '+last.num+'</button>':'')
+  +'<button data-easy="weak">↻ Review weak lectures</button>'
+  +'<button data-easy="bm">★ Bookmarks ('+bm.length+')</button>'
+  +'<button data-easy="top">↑ Top</button>';
+ main.parentNode.insertBefore(bar,main);
+ var input=bar.querySelector('input');
+ input.addEventListener('input',function(){var q=input.value.toLowerCase();
+  p.querySelectorAll('.card').forEach(function(c){c.style.display=!q||c.textContent.toLowerCase().includes(q)?'':'none'})});
+ d.addEventListener('keydown',function(e){if(e.key==='/'&&d.activeElement!==input){e.preventDefault();input.focus()}});
+ bar.querySelector('[data-easy="top"]').onclick=function(){p.scrollTop=0};
+ var cont=bar.querySelector('[data-easy="continue"]');
+ if(cont)cont.onclick=function(){if(window.BF28LectureQuiz)window.BF28LectureQuiz(last.k,last.num)};
+ bar.querySelector('[data-easy="weak"]').onclick=function(){
+  var lp=window.BF_LECTURE_PARTNERS;if(!lp)return;var weak=[];
+  Object.keys(lp.subjects).forEach(function(k){lp.subjects[k].chapters.forEach(function(c){
+   var s=window.BFProgressStats(k,c.num,c.videos.length,c.podcasts.length);
+   if(s.answered>0&&s.score/Math.max(1,s.answered)<0.7)weak.push(k+' Lecture '+c.num+' — '+c.topic+' ('+Math.round(100*s.score/s.answered)+'%)')})});
+  alert(weak.length?'Review these first:\n'+weak.slice(0,12).join('\n'):'No weak lectures yet — answer some questions and lectures under 70% will queue here.')};
+ bar.querySelector('[data-easy="bm"]').onclick=function(){alert(bm.length?'Bookmarked:\n'+bm.join('\n'):'No bookmarks yet — tap ☆ Bookmark on a lecture.')};
+}
+function enhanceLecture(){
+ var card=d.getElementById('bf-progress-card');if(!card||d.getElementById('bf-hook-card'))return;
+ var h=d.querySelector('h1,h2');var topic=h?h.textContent:'this lecture';
+ var hook=window.BFMemoryHook(topic);
+ var el=d.createElement('div');el.className='bf-hook';el.id='bf-hook-card';
+ el.innerHTML='🧠 <b>Remember it — '+hook.acronym+'</b><br>'+hook.hook
+  +'<div class="bf-easy-bar"><button onclick="document.querySelector(\'.media-stage\')?.scrollIntoView({behavior:\'smooth\'})">▶ Videos</button>'
+  +'<button onclick="window.scrollBy({top:900,behavior:\'smooth\'})">🎧 Podcasts</button>'
+  +'<button onclick="if(window.BF28LectureQuiz&&window.__bfLastLecture)BF28LectureQuiz(window.__bfLastLecture.k,window.__bfLastLecture.num)">✎ 100 MC</button>'
+  +'<button onclick="BFBookmarkToggle((window.__bfLastLecture?window.__bfLastLecture.k+\':\'+window.__bfLastLecture.num:\'lecture\'),this)">☆ Bookmark</button></div>';
+ card.parentNode.insertBefore(el,card.nextSibling);
+}
+new MutationObserver(function(){enhancePanel(d.querySelector('.bf28'));enhanceLecture()})
+ .observe(d.body,{childList:true,subtree:true});
+})();

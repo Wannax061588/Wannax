@@ -1448,6 +1448,7 @@ Estimated Runtime: 10:30
             <span>▶ ${videos.length} videos · 🎧 ${podcasts.length} podcasts · 100 multiple-choice questions for this lecture.</span>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <a class="btn btn-sm" href="https://www.youtube.com/watch?v=${bfEsc(main.id)}" target="_blank" rel="noopener">Watch on YouTube &#8599;</a>
+              <button class="btn btn-sm" onclick="if(window.BFProgressMarkVideo)BFProgressMarkVideo('${subj.id}',${ch.num},'${bfEsc(main.id)}',this)">Mark video watched</button>
               <button class="btn btn-sm" onclick="if(window.BF28LectureQuiz)BF28LectureQuiz('${subj.id}',${ch.num})">Start 100 MC &rarr;</button>
             </div>
           </div>
@@ -1459,7 +1460,7 @@ Estimated Runtime: 10:30
           <div class="eyebrow">ADDITIONAL VIDEOS FOR THIS LECTURE (${additional.length})</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:12px;">
             ${additional.map(v => `<div><div class="video-aspect-box" style="border-radius:10px;overflow:hidden;">${embed(v,false)}</div>
-              <div style="font-size:13px;font-weight:600;margin-top:6px;">▶ ${bfEsc(v.title)}</div></div>`).join("")}
+              <div style="font-size:13px;font-weight:600;margin-top:6px;">▶ ${bfEsc(v.title)}</div><button class="btn btn-sm" style="margin-top:6px;" onclick="if(window.BFProgressMarkVideo)BFProgressMarkVideo('${subj.id}',${ch.num},'${bfEsc(v.id)}',this)">Mark watched</button></div>`).join("")}
           </div>
         </div>` : "";
       const podcastsHtml = podcasts.length ? `
@@ -1468,7 +1469,7 @@ Estimated Runtime: 10:30
           ${podcasts.map(p => `<div style="padding:8px 0;border-bottom:1px solid var(--border-color);">
             <div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);">${bfEsc(p.series)} ${p.num ? "· Episode " + p.num : ""}</div>
             <div style="font-size:14px;font-weight:600;">🎧 ${bfEsc(p.title)}</div>
-            <button class="btn btn-sm" style="margin-top:6px;" onclick="if(window.bfPlayPodcast)bfPlayPodcast(this,'${bfEsc(p.series)}',${p.num||0})">▶ Play podcast</button></div>`).join("")}
+            <button class="btn btn-sm" style="margin-top:6px;" onclick="if(window.BFProgressMarkPodcast)BFProgressMarkPodcast('${subj.id}',${ch.num},'${bfEsc(p.series)}',${p.num||0});if(window.bfPlayPodcast)bfPlayPodcast(this,'${bfEsc(p.series)}',${p.num||0})">▶ Play podcast</button></div>`).join("")}
         </div>` : "";
       const mcHtml = `
         <div class="card" style="text-align:center;">
@@ -1480,6 +1481,7 @@ Estimated Runtime: 10:30
       const scriptText = ch.lectureScript || generateLectureScript(subj, ch);
       return `
         ${mediaSection}
+        ${(typeof window.BFProgressHtml==="function")?window.BFProgressHtml(subj.id,ch.num,videos.length,podcasts.length):""}
         ${additionalHtml}
         ${podcastsHtml}
         ${mcHtml}
@@ -1853,7 +1855,7 @@ Estimated Runtime: 10:30
                    style="${isActiveSet ? 'background-color:var(--bg-selected); border-color:var(--accent-burgundy);' : ''}"
                    onclick="setTestSet(${n})">
                 <div class="feature-tile-title">Test ${n} · ${count} questions</div>
-                <div class="feature-tile-desc">Questions ${range[0] + 1}–${range[1]} · ${bfClock(bfTestBudget(count))} at 1.8 min each</div>
+                <div class="feature-tile-desc">Questions ${range[0] + 1}–${range[1]} · ${bfClock(bfTestBudget(count))} at 1.8 min each${(typeof window.BFProgressStats==="function")?(()=>{const t=window.BFProgressStats(subj.id,ch.num,0,0).sets[i];return `<br>Progress: ${t.answered}/${t.total} answered · ${t.score} pts`})():""}</div>
               </div>
             `;
           }).join("")}
@@ -1998,6 +2000,7 @@ Estimated Runtime: 10:30
       } else {
         STATE.mistakeQuestionIds.add(qId);
       }
+      if (typeof window.BFProgressRecordAnswer === "function") window.BFProgressRecordAnswer(curSubj.id, curCh.num, qId, earned);
       recordStudyActivity();
     }
 
