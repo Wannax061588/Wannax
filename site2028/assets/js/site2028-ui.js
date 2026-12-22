@@ -50,7 +50,8 @@ function subject(k){var v=lp.subjects[k];var groups=[];v.chapters.forEach(functi
 function loadMC(k,cb){
  if(window.BF_LECTURE_MC&&window.BF_LECTURE_MC[k])return cb(window.BF_LECTURE_MC[k]);
  var sc=d.createElement('script');sc.src='assets/js/lecture-mc-'+k+'.js';
- sc.onload=function(){cb((window.BF_LECTURE_MC||{})[k]||{})};
+ sc.onload=function(){var n=0;(function wait(){var bank=(window.BF_LECTURE_MC||{})[k];
+  if(bank)return cb(bank);if(++n>150)return cb({});setTimeout(wait,100)})()};
  sc.onerror=function(){m.innerHTML='<button id="bf28home">← Back</button><p>Lecture questions for this subject are still publishing — try again shortly.</p>';m.querySelector('#bf28home').onclick=home};
  d.head.appendChild(sc);
 }
