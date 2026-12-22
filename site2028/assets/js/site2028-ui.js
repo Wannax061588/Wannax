@@ -15,15 +15,24 @@ var s=el('style');s.textContent=css;d.head.appendChild(s);
 function bf28MapBank(k,num){var raw=window.BF_LECTURE_MC&&window.BF_LECTURE_MC[k]&&window.BF_LECTURE_MC[k][String(num)];if(!raw)return null;
  return raw.map(function(q,i){return{id:'bf28-'+k+'-'+num+'-'+(i+1),subjectId:k,stem:q[0],options:q[1],correctIndices:q[2],explanation:q[3],topic:q[4],type:'multi2of6'}})}
 window.BF28LectureBank=bf28MapBank;
-window.BF28LoadLectureMC=function(k,cb){if(window.BF_LECTURE_MC&&window.BF_LECTURE_MC[k])return cb(true);
+window.BF28LoadLectureMC=function(k,cb){if(window.BF_LECTURE_MC&&window.BF_LECTURE_MC[k])return setTimeout(function(){cb(true)},0);
  if(!window.__bf28McLoading)window.__bf28McLoading={};
  if(!window.__bf28McLoading[k]){window.__bf28McLoading[k]=true;var sc=d.createElement('script');sc.src='assets/js/lecture-mc-'+k+'.js';d.head.appendChild(sc)}
  var t0=Date.now();(function poll(){if(window.BF_LECTURE_MC&&window.BF_LECTURE_MC[k])return cb(true);
   if(Date.now()-t0>20000)return cb(false);setTimeout(poll,150)})()};
 (function(){var prev=window.getLectureQuestionBank;window.getLectureQuestionBank=function(k,num,title){
  var b=bf28MapBank(k,num);if(b&&b.length===100)return b;
- if(window.BF28LoadLectureMC)window.BF28LoadLectureMC(k,function(){if(typeof window.renderAll==='function')window.renderAll()});
  return typeof prev==='function'?prev(k,num,title):[]}})();
+
+window.bfPlayPodcast=function(btn,series,num){var url=window.BF_PODCAST_AUDIO&&window.BF_PODCAST_AUDIO[series+'|'+num];
+ if(!url){btn.textContent='Audio unavailable';return}
+ btn.disabled=true;btn.textContent='Loading audio…';
+ fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(function(t){
+  var bin=atob(t.replace(/\s/g,''));var u=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  var a=document.createElement('audio');a.controls=true;a.autoplay=true;a.style.width='100%';a.style.marginTop='6px';
+  a.src=URL.createObjectURL(new Blob([u],{type:'audio/mpeg'}));btn.replaceWith(a);a.play().catch(function(){});
+ }).catch(function(){btn.disabled=false;btn.textContent='▶ Play podcast (retry)'})};
 var btn=el('button','bf28-btn','2028 Tests + Lectures');d.body.appendChild(btn);
 var ORDER=['civpro','contracts','torts','busassoc','crim','evidence','conlaw','property','family'];
 function openPanel(){var old=d.querySelector('.bf28');if(old)old.remove();

@@ -1467,7 +1467,8 @@ Estimated Runtime: 10:30
           <div class="eyebrow">🎧 PODCASTS FOR THIS LECTURE (${podcasts.length})</div>
           ${podcasts.map(p => `<div style="padding:8px 0;border-bottom:1px solid var(--border-color);">
             <div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);">${bfEsc(p.series)} ${p.num ? "· Episode " + p.num : ""}</div>
-            <div style="font-size:14px;font-weight:600;">🎧 ${bfEsc(p.title)}</div></div>`).join("")}
+            <div style="font-size:14px;font-weight:600;">🎧 ${bfEsc(p.title)}</div>
+            <button class="btn btn-sm" style="margin-top:6px;" onclick="if(window.bfPlayPodcast)bfPlayPodcast(this,'${bfEsc(p.series)}',${p.num||0})">▶ Play podcast</button></div>`).join("")}
         </div>` : "";
       const mcHtml = `
         <div class="card" style="text-align:center;">
@@ -1766,8 +1767,17 @@ Estimated Runtime: 10:30
     // ---- TAB 4: TESTS (WHOLE-LECTURE TEST / MISTAKE-ONLY REVIEW + THIS LECTURE'S OWN 100 QUESTIONS) ----
     function renderTab4Tests(subj, ch) {
       const lectureBank = (typeof window.BF28LectureBank === "function") ? window.BF28LectureBank(subj.id, ch.num) : null;
+      if ((!lectureBank || lectureBank.length !== 100) && window.BF_LECTURE_MC && window.BF_LECTURE_MC[subj.id]) {
+        return `<div class="card" style="text-align:center;padding:32px 24px;"><div class="eyebrow">TESTS · LECTURE ${ch.num}</div>
+          <h2 class="serif-h2">100 Multiple-Choice Questions</h2>
+          <p>Test 1 · 33 questions | Test 2 · 33 questions | Test 3 · 34 questions</p>
+          <p>Questions for this lecture could not be matched — please report Lecture ${ch.num}.</p></div>`;
+      }
       if (!lectureBank || lectureBank.length !== 100) {
-        if (typeof window.BF28LoadLectureMC === "function") window.BF28LoadLectureMC(subj.id, function(){ if (typeof renderAll === "function") renderAll(); });
+        if (typeof window.BF28LoadLectureMC === "function" && !(window.__bf28TestsLoading||{})[subj.id]) {
+          window.__bf28TestsLoading = window.__bf28TestsLoading || {}; window.__bf28TestsLoading[subj.id] = true;
+          window.BF28LoadLectureMC(subj.id, function(){ window.__bf28TestsLoading[subj.id] = false; if (typeof renderAll === "function") renderAll(); });
+        }
         return `
           <div class="card" style="text-align:center;padding:32px 24px;">
             <div class="eyebrow">TESTS · LECTURE ${ch.num}</div>

@@ -1,4 +1,4 @@
-/* BarForge lecture partners — re-audited 2026-12-21. Every lecture: >=2 YouTube videos + >=2 podcasts, subject-constrained title/topic match; wrong partners removed. Grouping: subject > group > lecture. */
+/* BarForge lecture partners — re-audited 2026-12-21, completed 2026-12-22 (189 lectures). Every lecture: >=2 YouTube videos + >=2 podcasts. */
 window.BF_LECTURE_PARTNERS = {
  "generated": "2026-12-21",
  "audit": {
@@ -7211,6 +7211,41 @@ window.BF_LECTURE_PARTNERS = {
      "gapFlags": [
       "main-lecture-local-file-missing"
      ]
+    },
+    {
+     "num": 20,
+     "topic": "Theft Offenses: Common Law Larceny, Embezzlement, False Pretenses & Receiving Stolen Property",
+     "group": "PROPERTY CRIMES",
+     "videos": [
+      {
+       "id": "ydTiCByrDps",
+       "title": "Theft Offenses: Common Law Larceny, Embezzlement, False Pretenses & Receiving Stolen Property",
+       "url": "https://www.youtube.com/watch?v=ydTiCByrDps",
+       "kind": "main-lecture"
+      },
+      {
+       "id": "y19plz9tBRE",
+       "title": "Criminal Law: Lecture 9: Theft Offenses (Bar Exam)",
+       "url": "https://www.youtube.com/watch?v=y19plz9tBRE",
+       "kind": "additional-lecture"
+      }
+     ],
+     "localVideos": [],
+     "podcasts": [
+      {
+       "series": "Criminal Law & Procedure Deep Dive",
+       "num": 7,
+       "title": "Theft, Robbery, Burglary, and Arson: Property Crimes Without the Labels Trap",
+       "subject": "Criminal Law & Procedure"
+      },
+      {
+       "series": "Criminal Law & Procedure Briefings",
+       "num": 3,
+       "title": "Part 3 \u2014 Homicide, Rape, and Theft",
+       "subject": "Criminal Law & Procedure"
+      }
+     ],
+     "gapFlags": []
     }
    ]
   },
@@ -11372,6 +11407,53 @@ window.BF_LECTURE_PARTNERS = {
       }
      ],
      "gapFlags": []
+    },
+    {
+     "num": 21,
+     "topic": "Fair Housing: The Fair Housing Act, Housing Discrimination & Reasonable Accommodation",
+     "group": "FAIR HOUSING",
+     "videos": [
+      {
+       "id": "PKHj5byeheM",
+       "title": "Fair Housing: The Fair Housing Act, Housing Discrimination & Reasonable Accommodation",
+       "url": "https://www.youtube.com/watch?v=PKHj5byeheM",
+       "kind": "main-lecture"
+      },
+      {
+       "id": "J3IAF2xOlnI",
+       "title": "Real Property: Lecture 8: Landlord-Tenant Law (Bar Exam)",
+       "url": "https://www.youtube.com/watch?v=J3IAF2xOlnI",
+       "kind": "additional-lecture"
+      },
+      {
+       "id": "pRyJswntaAo",
+       "title": "Real Property: Additional Lecture 7: Landlord-Tenant Law (Bar Exam)",
+       "url": "https://www.youtube.com/watch?v=pRyJswntaAo",
+       "kind": "additional-lecture"
+      }
+     ],
+     "localVideos": [],
+     "podcasts": [
+      {
+       "series": "Real Property Deep Dive",
+       "num": 4,
+       "title": "Concurrent Ownership, Landlord-Tenant, and Fair Housing",
+       "subject": "Real Property"
+      },
+      {
+       "series": "Real Property Deep Dive",
+       "num": 8,
+       "title": "Landlord-Tenant in Depth: Termination, Eviction, Assignment, Habitability, and Fair Housing",
+       "subject": "Real Property"
+      },
+      {
+       "series": "Real Property Briefings",
+       "num": 3,
+       "title": "Part 3 \u2014 Landlord and Tenant",
+       "subject": "Real Property"
+      }
+     ],
+     "gapFlags": []
     }
    ]
   },
@@ -12650,4 +12732,3 @@ window.BF_LECTURE_PARTNERS = {
   }
  }
 };
-if (typeof module !== 'undefined') module.exports = window.BF_LECTURE_PARTNERS;
