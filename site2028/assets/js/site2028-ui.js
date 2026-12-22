@@ -11,9 +11,22 @@ var css='.bf28-btn{position:fixed;right:14px;bottom:14px;z-index:9999;background
 +'.bf28 .kind{opacity:.75;font-size:.85em;text-transform:uppercase;letter-spacing:.04em}'
 +'.bf28 .group{border-top:2px solid #c9a22766;margin-top:18px;padding-top:6px}';
 var s=el('style');s.textContent=css;d.head.appendChild(s);
+
+function bf28MapBank(k,num){var raw=window.BF_LECTURE_MC&&window.BF_LECTURE_MC[k]&&window.BF_LECTURE_MC[k][String(num)];if(!raw)return null;
+ return raw.map(function(q,i){return{id:'bf28-'+k+'-'+num+'-'+(i+1),subjectId:k,stem:q[0],options:q[1],correctIndices:q[2],explanation:q[3],topic:q[4],type:'multi2of6'}})}
+window.BF28LectureBank=bf28MapBank;
+window.BF28LoadLectureMC=function(k,cb){if(window.BF_LECTURE_MC&&window.BF_LECTURE_MC[k])return cb(true);
+ if(!window.__bf28McLoading)window.__bf28McLoading={};
+ if(!window.__bf28McLoading[k]){window.__bf28McLoading[k]=true;var sc=d.createElement('script');sc.src='assets/js/lecture-mc-'+k+'.js';d.head.appendChild(sc)}
+ var t0=Date.now();(function poll(){if(window.BF_LECTURE_MC&&window.BF_LECTURE_MC[k])return cb(true);
+  if(Date.now()-t0>20000)return cb(false);setTimeout(poll,150)})()};
+(function(){var prev=window.getLectureQuestionBank;window.getLectureQuestionBank=function(k,num,title){
+ var b=bf28MapBank(k,num);if(b&&b.length===100)return b;
+ if(window.BF28LoadLectureMC)window.BF28LoadLectureMC(k,function(){if(typeof window.renderAll==='function')window.renderAll()});
+ return typeof prev==='function'?prev(k,num,title):[]}})();
 var btn=el('button','bf28-btn','2028 Tests + Lectures');d.body.appendChild(btn);
 var ORDER=['civpro','contracts','torts','busassoc','crim','evidence','conlaw','property','family'];
-btn.onclick=function(){var old=d.querySelector('.bf28');if(old){old.remove();return}
+function openPanel(){var old=d.querySelector('.bf28');if(old)old.remove();
 var p=el('div','bf28');p.innerHTML='<button id="bf28x">Close</button><h1>BarForge 2028</h1><p>Grouped by <b>subject → group → lecture</b>. Every lecture has its own YouTube videos, podcasts, and 100 multiple-choice questions (select two of six, July 2028 NextGen style). Combined subject tests cover every lecture.</p><div id="bf28main"></div>';d.body.appendChild(p);
 p.querySelector('#bf28x').onclick=function(){p.remove()};var m=p.querySelector('#bf28main');
 var lp=window.BF_LECTURE_PARTNERS||{subjects:{}};
@@ -47,14 +60,9 @@ function subject(k){var v=lp.subjects[k];var groups=[];v.chapters.forEach(functi
  m.querySelectorAll('[data-lecture]').forEach(function(b){b.onclick=function(){lectureQuiz(k,+b.dataset.lecture)}});
  p.scrollTop=0;
 }
-function loadMC(k,cb){
- if(window.BF_LECTURE_MC&&window.BF_LECTURE_MC[k])return cb(window.BF_LECTURE_MC[k]);
- var sc=d.createElement('script');sc.src='assets/js/lecture-mc-'+k+'.js';
- sc.onload=function(){var n=0;(function wait(){var bank=(window.BF_LECTURE_MC||{})[k];
-  if(bank)return cb(bank);if(++n>150)return cb({});setTimeout(wait,100)})()};
- sc.onerror=function(){m.innerHTML='<button id="bf28home">← Back</button><p>Lecture questions for this subject are still publishing — try again shortly.</p>';m.querySelector('#bf28home').onclick=home};
- d.head.appendChild(sc);
-}
+function loadMC(k,cb){window.BF28LoadLectureMC(k,function(ok){
+ if(ok)return cb(window.BF_LECTURE_MC[k]);
+ m.innerHTML='<button id="bf28home">← Back</button><p>Lecture questions could not load — check connection and try again.</p>';m.querySelector('#bf28home').onclick=home})}
 function runQuiz(title,qs,back){
  var i=0,score=0;
  function show(){if(i>=qs.length){m.innerHTML='<h2>Done — '+esc(title)+'</h2><p>Score '+score+' / '+qs.length+'</p><button id="bf28back">Back</button>';m.querySelector('#bf28back').onclick=back;return}
@@ -76,4 +84,6 @@ function combined(k){loadMC(k,function(bank){var lectures=Object.keys(bank).sort
  runQuiz(lp.subjects[k].name+' — Combined (every lecture, '+qs.length+' MC)',qs,function(){subject(k)})})}
 function quizTests(sub){var tests=window.BF_SITE_TESTS_2028||[];var qs=sub=='__all'?tests.slice():tests.filter(function(q){return q.subject==sub});
  runQuiz(sub=='__all'?'Combined — All Subjects':sub,qs,home)}
-home();};})();
+home();window.__bf28LectureQuiz=lectureQuiz;}
+btn.onclick=function(){var old=d.querySelector('.bf28');if(old){old.remove();return}openPanel()};
+window.BF28LectureQuiz=function(k,num){openPanel();window.__bf28LectureQuiz(k,num)};})();

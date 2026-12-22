@@ -1419,112 +1419,94 @@ Estimated Runtime: 10:30
     }
 
     // ---- TAB 1: LECTURES ----
+    function bfEsc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");}
     function renderTab1Lectures(subj, ch) {
-      const scriptText = generateLectureScript(subj, ch);
-      const mainKind = ch.bfLectureMain || (ch.videoId ? "youtube" : "none");
-      const showLocal = mainKind === "local" && ch.localVideo;
-      const showYouTube = mainKind === "youtube" && ch.videoId;
-
-      let mediaSection = "";
-      if (!showLocal && !showYouTube) {
-        mediaSection = `
+      const partners = (window.BF_LECTURE_PARTNERS && window.BF_LECTURE_PARTNERS.subjects && window.BF_LECTURE_PARTNERS.subjects[subj.id]) || null;
+      const pch = partners ? (partners.chapters.find(c => c.num === ch.num) || null) : null;
+      let videos = pch && pch.videos ? pch.videos.slice() : [];
+      if (ch.videoId && !videos.some(v => v.id === ch.videoId)) videos.unshift({id: ch.videoId, title: ch.videoTitle || ch.title, kind: "main-lecture"});
+      videos.sort((a,b)=>((b.kind==="main-lecture")-(a.kind==="main-lecture")));
+      const main = videos[0] || null;
+      const additional = videos.slice(1);
+      const podcasts = pch && pch.podcasts ? pch.podcasts : [];
+      const embed = (v, big) => `
+            <iframe src="https://www.youtube.com/embed/${bfEsc(v.id)}?rel=0&modestbranding=1" title="${bfEsc(v.title)}"
+              referrerpolicy="strict-origin-when-cross-origin" loading="${big ? "eager" : "lazy"}"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen
+              style="width:100%;height:100%;border:0;display:block;"></iframe>`;
+      const mediaSection = main ? `
         <div class="media-stage">
           <div class="media-stage-header">
             <div>
-              <span class="pill-badge gold" style="margin-right:6px;">No main lecture</span>
-              <strong style="font-size:13.5px;">${ch.title}</strong>
+              <span class="pill-badge gold" style="margin-right:6px;">Main lecture video</span>
+              <strong style="font-size:13.5px;">${bfEsc(main.title)}</strong>
             </div>
+            ${ch.duration ? `<span style="font-size:12px; color:#d6d0c2;">Runtime: ${bfEsc(ch.duration)}</span>` : ""}
           </div>
-          <div class="script-box">${scriptText}</div>
+          <div class="video-aspect-box">${embed(main, true)}</div>
           <div class="media-stage-footer">
-            <span>This chapter has no single main lecture. The notes above stay available, and any additional lectures for the chapter are listed below.</span>
-            <a class="btn btn-sm" href="https://www.youtube.com/@OwlOrder/videos" target="_blank" rel="noopener">Open @OwlOrder Channel &#8599;</a>
-          </div>
-        </div>
-      `;
-      } else if (showLocal) {
-        mediaSection = `
-        <div class="media-stage">
-          <div class="media-stage-header">
-            <div>
-              <span class="pill-badge gold" style="margin-right:6px;">Main lecture</span>
-              <strong style="font-size:13.5px;">${ch.videoTitle || ch.title}</strong>
-            </div>
-            <span style="font-size:12px; color:#d6d0c2;">Runtime: ${ch.duration}</span>
-          </div>
-          <div class="video-aspect-box">
-            <video controls preload="metadata" src="${ch.localVideo}" title="${ch.videoTitle || ch.title}" style="width:100%;height:100%;display:block;background:#000;" onerror="bfVideoMissing(this)"></video>
-          </div>
-          <div class="media-stage-footer">
-            <span>Narrated lecture for this chapter. If the file is not on this server yet, the player says so and the rest of the chapter stays usable.</span>
-            <button class="btn btn-sm" onclick="switchWorkspaceTab('cases')">&#127911; Listen to Case Brief &rarr;</button>
-          </div>
-        </div>
-      `;
-      } else {
-        mediaSection = `
-        <div class="media-stage">
-          <div class="media-stage-header">
-            <div>
-              <span class="pill-badge gold" style="margin-right:6px;">Main lecture</span>
-              <strong style="font-size:13.5px;">${ch.videoTitle}</strong>
-            </div>
-            <span style="font-size:12px; color:#d6d0c2;">Runtime: ${ch.duration}</span>
-          </div>
-          <div class="video-aspect-box">
-            <iframe
-              src="https://www.youtube.com/embed/${ch.videoId}?rel=0&modestbranding=1"
-              title="${ch.videoTitle}"
-              referrerpolicy="strict-origin-when-cross-origin"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowfullscreen>
-            </iframe>
-          </div>
-          <div class="media-stage-footer">
-            <span>Main lecture for this chapter.</span>
+            <span>▶ ${videos.length} videos · 🎧 ${podcasts.length} podcasts · 100 multiple-choice questions for this lecture.</span>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <a class="btn btn-sm" href="https://www.youtube.com/watch?v=${ch.videoId}" target="_blank" rel="noopener">Watch on @OwlOrder YouTube &#8599;</a>
-              <button class="btn btn-sm" onclick="switchWorkspaceTab('cases')">&#127911; Listen to Case Brief &rarr;</button>
+              <a class="btn btn-sm" href="https://www.youtube.com/watch?v=${bfEsc(main.id)}" target="_blank" rel="noopener">Watch on YouTube &#8599;</a>
+              <button class="btn btn-sm" onclick="if(window.BF28LectureQuiz)BF28LectureQuiz('${subj.id}',${ch.num})">Start 100 MC &rarr;</button>
             </div>
           </div>
-        </div>
-      `;
-      }
-
-      const additionalHtml = (typeof bfAdditionalLecturesHtml === "function") ? bfAdditionalLecturesHtml(ch) : "";
-
+        </div>` : `
+        <div class="media-stage"><div class="media-stage-header"><strong>${bfEsc(ch.title)}</strong></div>
+        <div class="media-stage-footer"><span>Video is being matched to this lecture.</span></div></div>`;
+      const additionalHtml = additional.length ? `
+        <div class="card">
+          <div class="eyebrow">ADDITIONAL VIDEOS FOR THIS LECTURE (${additional.length})</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:12px;">
+            ${additional.map(v => `<div><div class="video-aspect-box" style="border-radius:10px;overflow:hidden;">${embed(v,false)}</div>
+              <div style="font-size:13px;font-weight:600;margin-top:6px;">▶ ${bfEsc(v.title)}</div></div>`).join("")}
+          </div>
+        </div>` : "";
+      const podcastsHtml = podcasts.length ? `
+        <div class="card">
+          <div class="eyebrow">🎧 PODCASTS FOR THIS LECTURE (${podcasts.length})</div>
+          ${podcasts.map(p => `<div style="padding:8px 0;border-bottom:1px solid var(--border-color);">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);">${bfEsc(p.series)} ${p.num ? "· Episode " + p.num : ""}</div>
+            <div style="font-size:14px;font-weight:600;">🎧 ${bfEsc(p.title)}</div></div>`).join("")}
+        </div>` : "";
+      const mcHtml = `
+        <div class="card" style="text-align:center;">
+          <div class="eyebrow">MULTIPLE CHOICE · THIS LECTURE</div>
+          <h2 class="serif-h2" style="margin:6px 0;">100 Questions — Lecture ${ch.num}</h2>
+          <p style="font-size:13.5px;color:var(--text-secondary);">Select two of six · July 2028 NextGen style · explanations for every option.</p>
+          <button class="btn btn-primary" style="font-size:16px;padding:12px 26px;" onclick="if(window.BF28LectureQuiz)BF28LectureQuiz('${subj.id}',${ch.num})">Start 100 MC — Lecture ${ch.num} &rarr;</button>
+        </div>`;
+      const scriptText = ch.lectureScript || generateLectureScript(subj, ch);
       return `
         ${mediaSection}
         ${additionalHtml}
-
-        ${ch.lectureScript ? `
-        <div class="card">
-          <div class="eyebrow">COMPLETE LECTURE SCRIPT · CHAPTER ${ch.num} (THE NARRATION OF THE LECTURE VIDEO)</div>
-          <div class="script-box" style="margin-top:10px;">${ch.lectureScript}</div>
-        </div>` : ""}
-
+        ${podcastsHtml}
+        ${mcHtml}
         <div class="card">
           <div class="eyebrow">LECTURE DOCTRINAL SUMMARY · CHAPTER ${ch.num}</div>
           <h2 class="serif-h2" style="margin-top:4px; margin-bottom:10px;">${ch.title}</h2>
           <p style="font-size:14px; color:var(--text-primary); line-height:1.65;">${ch.summary}</p>
-
           <div class="exam-note-box">
             <div class="exam-note-label">JULY 2028 NEXTGEN UBE EXAM NOTE</div>
             <div style="font-size:13px; color:var(--text-primary);">${ch.examNote}</div>
           </div>
-
           <div class="exam-note-box" style="background-color:#EADFF5; border-left-color:var(--accent-burgundy-dark); border-color:#e2ccd3;">
             <div class="exam-note-label">NEW YORK LAW COMPONENT (NYLE / CPLR / GOL / DRL) DISTINCTION</div>
             <div style="font-size:13px; color:var(--text-primary);">${ch.nyNote}</div>
           </div>
-
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px; padding-top:14px; border-top:1px solid var(--border-color); flex-wrap:wrap; gap:10px;">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button class="btn btn-primary" onclick="switchWorkspaceTab('resources')">Proceed to 2. Resources &rarr;</button>
               <button class="btn" onclick="switchWorkspaceTab('cases')">Open 3. Case Brief &amp; Audio &rarr;</button>
             </div>
-            <button class="btn" onclick="switchWorkspaceTab('tests')">Take Chapter Test (100 Questions) &rarr;</button>
+            <button class="btn" onclick="switchWorkspaceTab('tests')">Take Chapter Test &rarr;</button>
           </div>
+        </div>
+        <div class="card">
+          <details>
+            <summary style="cursor:pointer;font-weight:700;">Lecture script / notes (Chapter ${ch.num})</summary>
+            <div class="script-box" style="margin-top:10px;">${scriptText}</div>
+          </details>
         </div>
       `;
     }
@@ -1783,9 +1765,18 @@ Estimated Runtime: 10:30
 
     // ---- TAB 4: TESTS (WHOLE-LECTURE TEST / MISTAKE-ONLY REVIEW + THIS LECTURE'S OWN 100 QUESTIONS) ----
     function renderTab4Tests(subj, ch) {
-      const lectureBank = getLectureQuestionBank(subj.id, ch.num, ch.title);
-      const cumulativeBank = (typeof bfCumulativeQuestionBank === "function")
-        ? bfCumulativeQuestionBank(subj.id, ch.num) : [];
+      const lectureBank = (typeof window.BF28LectureBank === "function") ? window.BF28LectureBank(subj.id, ch.num) : null;
+      if (!lectureBank || lectureBank.length !== 100) {
+        if (typeof window.BF28LoadLectureMC === "function") window.BF28LoadLectureMC(subj.id, function(){ if (typeof renderAll === "function") renderAll(); });
+        return `
+          <div class="card" style="text-align:center;padding:32px 24px;">
+            <div class="eyebrow">TESTS · LECTURE ${ch.num}</div>
+            <h2 class="serif-h2" style="margin:6px 0;">100 Multiple-Choice Questions</h2>
+            <p style="font-size:14px;color:var(--text-secondary);">Test 1 · 33 questions &nbsp;|&nbsp; Test 2 · 33 questions &nbsp;|&nbsp; Test 3 · 34 questions<br>Select two of six · July 2028 NextGen style.</p>
+            <p style="font-size:14px;font-weight:700;margin-top:12px;">Loading the 100 questions for this lecture…</p>
+          </div>`;
+      }
+      const cumulativeBank = [];
       // The lecture's questions are three tests. A 100-question bank is
       // 33 / 33 / 34. The cumulative test is the separate mixed bank.
       const _bankLen = lectureBank.length;
