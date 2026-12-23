@@ -266,3 +266,25 @@
   html.bf-sepia .bf-subjhead p, html.bf-sepia .bf-subjmeta { color: #6d5c3d; }
   html.bf-sepia .bf-subjcard { color: #3a2f1c; background: linear-gradient(155deg, rgba(201,162,39,.24), rgba(255,252,244,.94) 55%); }
   html.bf-sepia .bf-subjgo { color: #8a6d10; }
+/* Top-10 (Dec 23, 2026): NY vs federal compare + heat map cells */
+.bf-nycompare { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .5rem; }
+.bf-nycol { border: 1px solid rgba(255,255,255,.14); border-radius: .75rem; padding: .65rem .75rem; }
+.bf-nycol-ny { border-color: rgba(201,162,39,.55); background: rgba(201,162,39,.08); }
+@media (max-width: 560px) { .bf-nycompare { grid-template-columns: 1fr; } }
+.bf-heatcell strong, .bf-heatcell span { display: block; }
+.bf-heatcell strong { font-size: .85rem; line-height: 1.35; margin-bottom: .25rem; }
+
+/* Next-10 (Dec 23, 2026): elimination strike, autopsy, chapters */
+.optrow { display: flex; gap: .5rem; align-items: stretch; }
+.optrow .opt { flex: 1; min-width: 0; }
+.opt.struck { opacity: .45; }
+.opt.struck > span:nth-child(2) { text-decoration: line-through; }
+.strikebtn { flex-shrink: 0; width: 44px; min-height: 44px; border-radius: .75rem; border: 1px solid rgba(255,255,255,.16);
+  background: rgba(255,255,255,.04); color: #b8c7e0; font-size: 1rem; cursor: pointer; }
+.strikebtn.on { border-color: rgba(248,113,113,.7); background: rgba(248,113,113,.18); color: #fca5a5; }
+.bf-autopsy-row { display: flex; gap: .625rem; align-items: flex-start; padding: .45rem 0; border-top: 1px solid rgba(255,255,255,.08); }
+.bf-autopsy-row .letter { display: flex; height: 24px; width: 24px; flex-shrink: 0; align-items: center; justify-content: center;
+  border-radius: 999px; border: 1px solid rgba(255,255,255,.3); font-size: .75rem; font-weight: 700; color: #b8c7e0; }
+.bf-chapter-row { display: flex; gap: .5rem; align-items: stretch; }
+.bf-chapter-video { display: flex; align-items: center; justify-content: center; padding: 0 .8rem; text-decoration: none; white-space: nowrap; }
+html.bf-light .strikebtn, html.bf-sepia .strikebtn { color: #44597a; border-color: rgba(18,35,63,.25); }

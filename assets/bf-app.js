@@ -5,7 +5,114 @@ var SUBJECTS = ["Civil Procedure","Constitutional Law","Contracts","Criminal Law
 var CARD_SUBJECTS = SUBJECTS.concat(["Criminal Law","Criminal Procedure","Secured Transactions","Trusts & Estates","PR & NYLE","Memory Training"]);
 var LETTERS = ["A","B","C","D","E","F"];
 var D = window.BF || { q: [], c: [], e: [], p: [] };
-var ALL_QUESTIONS = D.q.map(function (r) { var stem = r[4]; if (r[2] === "multi2of6" && !/select two/i.test(stem)) stem += "\n\nWhich statements are correct? Select two."; return { id: r[0], subject: r[1], type: r[2], badge: r[3], stem: stem, options: r[5], correct: r[6], explanation: r[7], setLabel: r[8] }; });
+/* Combined 100 (Dec 23, 2026 — Gio order, app only): 100 new BarForge-created
+   select-two MC, every subject (Civil Procedure 12, others 11 each), authored
+   fresh for the app — distinct from the website lecture bank and from the
+   existing app bank (stem-overlap audited). IDs sort after the existing bank
+   so fixed numbered tests keep their questions; these land at the tail. */
+var BF_COMBINED100 = [
+["zzz-c100-civpro-001","Civil Procedure","multi2of6","barforge","A manufacturer incorporated and headquartered in State A sells a machine through an independent distributor. The manufacturer knows the distributor regularly resells in State B, advertises there using the manufacturer's branding, and the manufacturer services machines in State B under warranty. A State B buyer injured there sues the manufacturer in State B. Which statements about personal jurisdiction are correct?",["General jurisdiction exists in every state where the manufacturer's products are regularly sold.","Specific jurisdiction requires the manufacturer to maintain a registered agent in State B.","The claim must arise out of or relate to the manufacturer's State B contacts for specific jurisdiction.","A single sale through an independent distributor always defeats specific jurisdiction.","Purposeful direction at State B can be shown by the manufacturer's warranty service and branded advertising there, not merely by the distributor's unilateral resale.","The buyer must prove the manufacturer is incorporated in State B."],[2,4],"Specific jurisdiction needs purposeful direction at the forum plus a claim arising from those contacts; regular sales alone do not create general jurisdiction, which generally requires the corporation to be at home in the forum. Trap: treating stream-of-commerce volume as general jurisdiction.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-civpro-002","Civil Procedure","multi2of6","barforge","A plaintiff sues a diverse defendant in federal court on a state-law contract claim for $90,000 and joins a related state-law tort claim against the same defendant for $5,000 arising from the same transaction. Which statements are correct?",["Both claims must independently exceed $75,000 because they are against the same defendant.","The court may decline supplemental jurisdiction if the state claim substantially predominates.","The $90,000 claim fails diversity because the total is split across two claims.","The $5,000 claim can ride on supplemental jurisdiction if it shares a common nucleus of operative fact with the anchor claim.","Supplemental jurisdiction requires complete diversity between every pair of parties on every claim.","Supplemental jurisdiction is unavailable whenever the supplemental claim is below $75,000."],[1,3],"One claim meeting the amount in controversy anchors supplemental jurisdiction over related claims forming the same case or controversy, subject to discretionary declination. Trap: applying the $75,000 floor claim-by-claim against the same defendant.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-civpro-003","Civil Procedure","multi2of6","barforge","A defendant is served with a state-court complaint on March 1. The case becomes removable only when the plaintiff amends on June 10 to add a federal claim. The defendant removes on June 25. Which statements are correct?",["Removal must occur within 30 days of the plaintiff filing the original complaint in all cases.","The plaintiff's consent is required for removal.","Removal is timely because the 30-day clock runs from when removability first became ascertainable.","Removal is untimely because more than 30 days passed after original service.","For diversity cases, removal is generally barred more than one year after commencement, absent plaintiff bad faith.","A federal claim added by amendment can never support removal."],[2,4],"The removal clock restarts when an amended pleading first makes the case removable; diversity removal also faces a one-year outer limit. Trap: counting from original service when the original case was not removable.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-civpro-004","Civil Procedure","multi2of6","barforge","In a diversity case, state law allows a claim to be pleaded in conclusory terms, while federal pleading standards require plausible factual allegations. No federal rule directly conflicts with a state rule on the point. Which statements are correct?",["Pleading sufficiency in federal court is governed by the federal plausibility standard.","The federal court applies state substantive law and federal procedural law.","The court applies whichever standard the plaintiff elects.","Erie requires the federal court to use state pleading standards in diversity cases.","State law governs because the claim arises under state law, including all procedure.","Federal courts in diversity apply federal common law to the merits."],[0,1],"Erie: state substance, federal procedure; federal pleading standards govern in federal court. Trap: assuming a state-law claim imports state procedure with it.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-civpro-005","Civil Procedure","multi2of6","barforge","A case is properly venued in District X, but nearly all witnesses, documents, and the events are in District Y, where the case also could have been brought. The defendant moves to transfer. Which statements are correct?",["A court may transfer only if venue in the original district was improper.","Transfer for convenience of parties and witnesses and in the interest of justice is discretionary.","Transfer changes the governing substantive law to that of the transferee state in a diversity case.","Transfer is mandatory whenever most witnesses live in the transferee district.","The plaintiff's choice of forum is a factor, though it receives less deference when the operative facts occurred elsewhere.","Transfer requires the plaintiff's written consent."],[1,4],"Convenience transfer is discretionary and weighs witness/evidence location against the plaintiff's forum choice; the transferor state's choice-of-law rules generally travel with the case. Trap: treating witness location as automatic.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-civpro-006","Civil Procedure","multi2of6","barforge","A complaint alleges only that the defendant 'negligently caused' the plaintiff's injury, with no facts about what the defendant did. The defendant moves to dismiss for failure to state a claim. Which statements are correct?",["The court weighs witness credibility on a motion to dismiss.","Conclusory labels are enough if the claim is a familiar tort.","The court accepts well-pleaded facts as true but need not accept legal conclusions.","The plaintiff must prove each element with evidence to survive dismissal.","Dismissal is proper only if the claim is legally impossible under any facts.","Plausibility requires factual content allowing a reasonable inference of liability, not mere possibility."],[2,5],"Twombly/Iqbal: facts, not conclusions, must make liability plausible; proof and credibility come later. Trap: importing summary-judgment or trial burdens into pleading.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-civpro-007","Civil Procedure","multi2of6","barforge","In a $40,000 contract dispute, the plaintiff demands five years of the defendant's company-wide emails on every topic. The defendant objects. Which statements about discovery scope are correct?",["The amount in controversy is one proportionality factor among several.","Any relevant material is discoverable regardless of burden.","Privileged material becomes discoverable if it is highly relevant.","Discovery is limited to admissible evidence.","The requesting party's resources are irrelevant to proportionality.","Discovery must be relevant to a claim or defense and proportional to the needs of the case."],[0,5],"Scope is relevance plus proportionality, considering stakes, burden, access, and importance; admissibility is not required and privilege still protects. Trap: 'relevant, therefore discoverable.'","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-civpro-008","Civil Procedure","multi2of6","barforge","After discovery, the defendant moves for summary judgment with affidavits showing no evidence of an essential element. The plaintiff responds with speculation and an unsworn letter. Which statements are correct?",["Summary judgment is proper if there is no genuine dispute of material fact and the movant is entitled to judgment as a matter of law.","The nonmovant must point to admissible evidence, not speculation, to create a fact dispute.","Credibility disputes are resolved by the judge on summary judgment.","The movant must prove its case beyond a reasonable doubt.","The court must deny the motion if the plaintiff demands a jury.","Summary judgment is unavailable in diversity cases."],[0,1],"The nonmovant needs admissible evidence creating a genuine dispute; speculation and unsworn statements do not suffice. Trap: treating a jury demand as a shield against summary judgment.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-civpro-009","Civil Procedure","multi2of6","barforge","A plaintiff sued over a car crash and lost on the merits. She now sues the same defendant again, this time pleading a new legal theory for the same crash and injuries. Which statements are correct?",["Different damages amounts always create a new claim.","Claim preclusion requires a final judgment on the merits between the same parties or their privies.","Claim preclusion applies only if the first case went to a jury.","A new legal theory for the same transaction escapes claim preclusion.","Claim preclusion bars claims arising from the same transaction that were or could have been raised.","Claim preclusion bars only claims actually litigated."],[1,4],"Res judicata is transactional: same parties, final merits judgment, same nucleus of fact — new theories do not revive it. Trap: confusing claim preclusion with issue preclusion's actually-litigated requirement.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-civpro-010","Civil Procedure","multi2of6","barforge","In a prior case, a court actually litigated and necessarily decided that the defendant was not negligent in a specific collision. The same defendant is now sued by a different plaintiff from the same collision. Which statements are correct?",["A new plaintiff can always relitigate because she was not a party, even defensively.","Issue preclusion requires identical claims in both cases.","Issue preclusion automatically applies whenever a prior court mentioned the issue in dicta.","The prior judgment must be from a jury to have preclusive effect.","Defensive nonmutual issue preclusion may bar relitigating the negligence issue if the new plaintiff had a full and fair opportunity incentive structure the court finds fair.","Issue preclusion requires the issue to have been actually litigated and necessarily decided."],[4,5],"Defensive nonmutual collateral estoppel is permitted when the issue was actually litigated, necessary, and fairness factors are met. Trap: requiring identical claims, which is claim preclusion, not issue preclusion.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-civpro-011","Civil Procedure","multi2of6","barforge","A plaintiff files a federal damages action and serves the complaint. She wants a jury. Which statements are correct?",["A jury demand in the complaint is always too early to be effective.","Only the plaintiff may demand a jury.","A jury demand must generally be served no later than 14 days after the last pleading directed to the issue.","Failure to timely demand a jury waives the right, subject to court discretion to order a jury anyway.","Either party may demand a jury at any time before trial begins.","The Seventh Amendment guarantees a jury in every federal case, including equitable claims."],[2,3],"Rule 38 — Jury Trial of Right; Demand sets a 14-day deadline; waiver follows, with discretionary relief. Trap: assuming the constitutional right is self-executing without a timely demand.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-civpro-012","Civil Procedure","multi2of6","barforge","A district court denies a motion to dismiss and later grants partial summary judgment on one of three claims, without certifying anything. The losing party immediately appeals. Which statements are correct?",["Appeals must be filed within 14 days of any order.","The collateral-order doctrine covers every important pretrial ruling.","Appellate jurisdiction generally requires a final decision ending the litigation on the merits.","The court of appeals may hear an interlocutory appeal if the district court certifies a controlling question and the appeals court accepts it.","Partial summary judgment is always a final decision.","Denial of a motion to dismiss is immediately appealable as of right."],[2,3],"Final-judgment rule with narrow exceptions: certified interlocutory appeals and true collateral orders. Trap: treating important or partly dispositive orders as final.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-conlaw-001","Constitutional Law","multi2of6","barforge","Congress regulates home-grown wheat consumed on the farm, reasoning that aggregate home consumption affects the national wheat market. Which statements are correct?",["Aggregate effects are irrelevant to commerce power.","Congress must prove each individual farmer's wheat crossed a state line.","Congress may regulate a class of intrastate activity that, in aggregate, substantially affects interstate commerce.","Purely local, noneconomic activity with only attenuated effects is harder to reach under the Commerce Clause.","The Commerce Clause reaches only goods that physically cross state lines.","The Tenth Amendment bars regulating agriculture."],[2,3],"Wickard aggregation sustains regulation of economic activity with substantial aggregate effects; noneconomic local activity gets closer scrutiny. Trap: requiring the regulated item itself to travel interstate.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-conlaw-002","Constitutional Law","multi2of6","barforge","A state law bans out-of-state waste from its landfills while allowing identical in-state waste, citing environmental protection. Which statements are correct?",["The dormant Commerce Clause applies only to taxes.","A law discriminating against interstate commerce on its face is virtually per se invalid absent a legitimate local purpose unattainable by nondiscriminatory means.","States may favor their own citizens in access to private landfills without limit.","A nondiscriminatory law is upheld unless its burden on interstate commerce is clearly excessive relative to local benefits.","Environmental purposes automatically save discriminatory laws.","Discrimination analysis applies only if Congress has legislated."],[1,3],"Facial discrimination triggers strict scrutiny in dormant Commerce Clause analysis; evenhanded laws get Pike balancing. Trap: letting a benign stated purpose cure facial discrimination.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-conlaw-003","Constitutional Law","multi2of6","barforge","A state university admissions program classifies applicants by race. A rejected applicant sues. Which statements are correct?",["Intermediate scrutiny governs all race classifications.","Racial classifications trigger strict scrutiny: a compelling interest pursued by narrowly tailored means.","Race classifications by a state are reviewed only for rationality if benignly motivated.","Strict scrutiny is satisfied by a legitimate interest and rational means.","Narrow tailoring never requires considering race-neutral alternatives.","The Equal Protection Clause applies only to the federal government."],[1,3],"Strict scrutiny governs racial classifications regardless of motive; the federal government is constrained through Fifth Amendment due process. Trap: applying rational-basis review to 'benign' classifications.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-conlaw-004","Constitutional Law","multi2of6","barforge","A state bans all use of contraceptives by married couples. Which statements are correct?",["The law burdens a fundamental liberty interest and must survive strict scrutiny.","There is no constitutional protection for private intimate decisions.","Economic regulation receives rational-basis review and is presumed valid.","The right at issue comes from the text of the Second Amendment.","States may criminalize any conduct a majority finds immoral without further justification.","Strict scrutiny requires only a legitimate state interest."],[0,2],"Griswold/Eisenstadt protect contraceptive decisions as fundamental liberty; ordinary economic regulation is rational-basis. Trap: treating majority morality alone as a compelling interest.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-conlaw-005","Constitutional Law","multi2of6","barforge","A tenured public-school teacher is fired without any hearing. Which statements are correct?",["Tenure can create a property interest requiring notice and an opportunity to be heard before termination.","Procedural due process asks what process is due by balancing private interest, risk of error, and government burden.","A post-termination lawsuit always satisfies due process for tenured employees.","Public employees never have property interests in their jobs.","Due process requires a full jury trial before any firing.","Property interests are created by the federal Constitution itself, not state law."],[0,1],"State law creates the property interest; the Constitution supplies the process, calibrated by Mathews balancing. Trap: looking to the Constitution to create the entitlement.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-conlaw-006","Constitutional Law","multi2of6","barforge","A city ordinance bans signs criticizing the mayor on public sidewalks but allows signs praising the mayor. Which statements are correct?",["Viewpoint discrimination in a public forum is especially suspect.","The ordinance is content-based and presumptively unconstitutional, subject to strict scrutiny.","Sidewalks are nonpublic forums where any restriction is allowed.","Strict scrutiny is satisfied by administrative convenience.","Content-neutral time, place, and manner rules need only be narrowly tailored to a significant interest with ample alternative channels.","The city may ban all signs on sidewalks for any reason without review."],[0,1],"Sidewalks are traditional public forums; content- and viewpoint-based bans face strict scrutiny, while neutral time/place/manner rules face intermediate review. Trap: misclassifying the forum.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-conlaw-007","Constitutional Law","multi2of6","barforge","A neutral, generally applicable state law incidentally burdens a religious practice. Which statements are correct?",["Under current doctrine, a neutral law of general applicability need not satisfy strict scrutiny even if it incidentally burdens religion.","A law targeting religion because of its religious character triggers strict scrutiny.","Any burden on religion, however incidental, requires a compelling interest.","Neutrality is irrelevant to free-exercise analysis.","Only laws mentioning religion by name can be non-neutral.","The Free Exercise Clause requires exemptions from every general law."],[0,1],"Smith: neutral, generally applicable laws get deferential review; targeting religion triggers strict scrutiny. Trap: demanding exemptions from all general laws.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-conlaw-008","Constitutional Law","multi2of6","barforge","A taxpayer challenges a federal spending program as wasteful, alleging only that she pays taxes and disagrees with the policy. Which statements are correct?",["Standing is a prudential rule courts may waive.","Taxpayer standing is automatic for any federal expenditure.","A generalized grievance shared by all taxpayers is not a concrete, particularized injury for standing.","Redressability is satisfied if the plaintiff feels strongly about the issue.","Congress can eliminate the injury requirement entirely by statute.","Standing requires injury in fact, causation, and redressability."],[2,5],"Article III standing needs concrete injury, traceability, and redressability; generalized grievances fail. Trap: treating statutory authorization as a substitute for constitutional injury.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-conlaw-009","Constitutional Law","multi2of6","barforge","After being sued, a city repeals the challenged ordinance but states it may reenact it next year. Which statements are correct?",["Repeal automatically moots every challenge.","Standing and mootness are identical inquiries at filing.","A case capable of repetition yet evading review can survive mootness.","Voluntary cessation does not moot a case unless it is absolutely clear the conduct cannot reasonably be expected to recur.","The defendant's promise alone always satisfies its heavy burden.","Mootness applies only to criminal cases."],[2,3],"The defendant bears a heavy burden to show recurrence is not reasonably expected; short-lived disputes may fit capable-of-repetition. Trap: treating repeal as automatic mootness.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-conlaw-010","Constitutional Law","multi2of6","barforge","A federal safety standard expressly permits a design that state tort law would effectively require manufacturers to change. Which statements are correct?",["Preemption requires the state law to mention the federal law.","Express preemption clauses are read with a presumption against preemption in fields of traditional state regulation.","Field preemption applies whenever Congress legislates at all.","State law is preempted if compliance with both is impossible or state law stands as an obstacle to federal purposes.","Federal permission always preempts state damages actions.","The Supremacy Clause makes every state law in a regulated field invalid."],[1,3],"Conflict and obstacle preemption turn on federal purpose; traditional state fields get a presumption against preemption. Trap: equating federal regulation with total displacement.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-conlaw-011","Constitutional Law","multi2of6","barforge","A regulation permanently destroys all economically beneficial use of a landowner's parcel, though title remains with the owner. Which statements are correct?",["A temporary moratorium is always a total taking.","Just compensation is required only for formal eminent-domain filings.","Any regulation reducing value by half is automatically a taking.","Physical occupation by the government is a per se taking, however small.","Investment-backed expectations are the sole test for every taking.","A total regulatory taking generally requires just compensation unless background principles of state law already barred the use."],[3,5],"Lucas total takings and Loretto physical occupations are categorical; partial diminutions use Penn Central balancing. Trap: applying a percentage-loss rule.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-contracts-001","Contracts","multi2of6","barforge","An offeror mails an offer. The offeree mails an acceptance on Monday; on Tuesday the offeror mails a revocation, which arrives Wednesday; the acceptance arrives Thursday. No option contract exists. Which statements are correct?",["The revocation wins because it was mailed before the acceptance arrived.","The offeror may revoke after acceptance if the goods have not shipped.","A revocation is effective only when received, so Tuesday's mailing did not revoke before acceptance.","The acceptance is effective on dispatch under the mailbox rule, so a contract formed Monday.","The mailbox rule applies equally to revocations.","Acceptance is effective only on receipt in all cases."],[2,3],"Acceptance is effective on dispatch; revocation on receipt — the contract formed before the revocation arrived. Trap: applying the mailbox rule to revocations.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-contracts-002","Contracts","multi2of6","barforge","A seller signs a writing promising to hold an offer to sell land open for 30 days in exchange for $100, which the buyer pays. On day 10 the seller revokes. Which statements are correct?",["The $100 must equal the land's fair value to support the option.","The paid option makes the offer irrevocable for the stated period.","Options are enforceable only if recorded.","Consideration is required at common law to make an offer irrevocable as an option.","A merchant's firm offer under the UCC needs no consideration if signed and in writing.","The seller may revoke because land offers are always revocable."],[1,3],"A paid option is a contract to keep the offer open; the UCC firm-offer rule is the no-consideration exception for merchants selling goods. Trap: importing the UCC rule into land.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-contracts-003","Contracts","multi2of6","barforge","After a neighbor voluntarily mowed a homeowner's lawn all summer, the homeowner promises $500 'for the mowing you already did.' Which statements are correct?",["The promise is enforceable because $500 is a fair price.","Consideration requires the exchange to be economically equal.","Past consideration is generally not valid consideration for a new promise.","A signed writing can make a past-consideration promise enforceable in New York if it expressly states the past consideration.","Voluntary services can never support any later obligation.","Moral obligation alone always supplies consideration."],[2,3],"Past consideration fails at common law; New York's signed-writing exception for past consideration is the flagged distinction. Trap: treating fairness or gratitude as consideration.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-contracts-004","Contracts","multi2of6","barforge","Two merchants orally agree on the sale of $2,000 of goods. The buyer later denies the contract. Which statements are correct?",["A confirmatory memorandum between merchants can satisfy the writing requirement if not timely objected to.","The UCC Statute of Frauds generally requires a writing for goods of $500 or more, with exceptions such as specially manufactured goods or part performance.","Oral contracts for goods are never enforceable at any price.","The writing must contain every term to be enforceable.","A signature by the party seeking enforcement is what matters.","Payment of any part of the price makes the whole contract enforceable for all goods."],[0,1],"UCC § 2-201 (Article 2 — Sales) requires a signed writing at $500+, subject to merchant-confirmation, specially-manufactured, admission, and part-performance exceptions. Trap: overstating part performance beyond goods paid for or received.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-contracts-005","Contracts","multi2of6","barforge","A fully integrated written contract is unambiguous. One party offers prior oral statements to add a contradictory term. Which statements are correct?",["The parol evidence rule bars prior or contemporaneous terms that contradict a complete integration.","A merger clause is conclusive proof of complete integration in every jurisdiction.","Course of performance can never interpret a contract.","Parol evidence may still explain ambiguity or prove a condition precedent to effectiveness.","Extrinsic evidence is admissible to contradict any writing.","Fraud in the inducement can never be shown with parol evidence."],[0,3],"Complete integration bars contradictory prior terms; interpretation, conditions, and fraud remain open. Trap: treating the rule as barring all extrinsic evidence for all purposes.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-contracts-006","Contracts","multi2of6","barforge","A builder substantially completes a house with minor, easily cured defects. The owner refuses all payment, citing strict performance. Which statements are correct?",["Substantial performance applies only to sale of goods.","A material breach by one party excuses the other's remaining performance.","Substantial performance entitles the builder to the contract price minus damages for defects.","The owner must pay in full with no offset for defects.","The builder forfeits all payment unless performance is perfect.","Any deviation, however minor, is a material breach."],[1,2],"Constructive conditions require substantial, not perfect, performance; material breach excuses counter-performance. Trap: importing the UCC perfect-tender rule into services.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-contracts-007","Contracts","multi2of6","barforge","Before performance is due, a supplier unequivocally states it will not deliver. The buyer immediately buys cover goods. Which statements are correct?",["Words of doubt about ability always amount to repudiation.","Cover is unavailable until the delivery date passes.","Anticipatory breach applies only to land contracts.","The buyer must wait until the delivery date to sue in all cases.","An unequivocal repudiation before performance is due is an anticipatory breach the buyer may treat as total.","The repudiating party may retract the repudiation before the other party materially changes position or treats it as final."],[4,5],"Clear repudiation accelerates the claim and permits cover; retraction is possible until reliance or election. Trap: treating mere doubt or insecurity as repudiation.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-contracts-008","Contracts","multi2of6","barforge","A contract requires the promisor to pay $10,000 to the promisee's daughter, intending to benefit her. The daughter learns of it and relies. Which statements are correct?",["An incidental beneficiary has no enforcement rights.","Beneficiary rights vest on assent, reliance, or suit, limiting later modification.","An intended third-party beneficiary may enforce the contract.","The promisor may assert defenses against the beneficiary that it had against the promisee only if the beneficiary consents.","Any person who benefits economically may sue.","Third-party beneficiaries must sign the contract."],[0,2],"Intended beneficiaries enforce; incidental ones do not; vesting cuts off modification. Trap: giving every economic beneficiary a claim.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-contracts-009","Contracts","multi2of6","barforge","A contractor delegates painting work to a competent subcontractor. The owner objects that she hired the contractor personally. Which statements are correct?",["Delegation automatically releases the delegator.","Assignment of rights and delegation of duties are the same act.","Delegation is generally permitted unless the contract prohibits it or the obligee has a substantial interest in personal performance.","A delegate's performance can never satisfy the contract.","The delegating party remains liable unless the obligee agrees to a novation releasing it.","Anti-assignment clauses bar delegation in all cases."],[2,4],"Duties are delegable absent personal-services or prohibition concerns; the delegator stays liable without a novation. Trap: assuming delegation equals release.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-contracts-010","Contracts","multi2of6","barforge","A mill shaft breaks. The carrier delays delivery of a replacement shaft; the mill loses profits the carrier had no reason to know about. Which statements are correct?",["Foreseeability is judged at the time of breach.","Consequential damages must have been foreseeable to the breaching party at contract formation.","Expectation damages aim to punish the breacher.","The injured party must take reasonable steps to mitigate avoidable losses.","All lost profits are recoverable however unforeseeable.","Mitigation requires accepting any substitute, however inferior."],[1,3],"Hadley foreseeability is measured at formation, and avoidable losses are not recoverable. Trap: judging foreseeability with hindsight at breach.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-contracts-011","Contracts","multi2of6","barforge","Two merchants exchange forms for goods; the acceptance adds an arbitration clause that materially alters the offer. Goods ship and are accepted. Which statements are correct?",["Arbitration clauses are never material alterations.","The last form sent always controls between merchants.","Any different term automatically destroys the contract at common-law mirror-image rules for goods.","Shipment always adopts the seller's form entirely.","A materially altering term does not become part of the contract under the battle-of-the-forms rule.","Between merchants, additional terms can enter the contract unless they materially alter it, the offer limits acceptance, or objection was made."],[4,5],"UCC § 2-207 (Article 2 — Sales) replaces mirror image for goods; material alterations are excluded between merchants. Trap: applying common-law last-shot reasoning.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-criminal-001","Criminal Law & Procedure","multi2of6","barforge","A defendant takes an umbrella from a stand honestly believing it is his identical umbrella. He is charged with larceny requiring intent to deprive another. Which statements are correct?",["Mistake of fact is never a defense to any crime.","Reasonableness is required for mistake to negate specific intent in most jurisdictions.","The belief must be correct to be a defense.","Larceny is a strict-liability offense.","Mistake of law about whether taking is illegal is generally not a defense.","An honest mistake of fact that negates the required intent is a defense to a specific-intent crime."],[4,5],"Mistake of fact negating mens rea defends specific-intent crimes, even if unreasonable in most jurisdictions; mistake of law generally does not. Trap: requiring the mistake to be reasonable for specific intent.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-criminal-002","Criminal Law & Procedure","multi2of6","barforge","A lookout agrees to help a burglary and warns the burglar when police approach. The burglar assaults a guard inside. Which statements are correct?",["Mere presence at the scene, without encouragement or aid, is enough for accomplice liability.","Accomplices are liable only for misdemeanors.","The accomplice must personally commit every element.","An accomplice who aids with intent to facilitate the crime is liable for the principal offense.","Withdrawal after the crime is complete erases liability.","Accomplice liability can extend to foreseeable crimes committed in furtherance of the target offense in many jurisdictions."],[3,5],"Aid plus intent makes an accomplice; natural-and-probable-consequences liability varies by jurisdiction. Trap: treating presence alone as aiding.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-criminal-003","Criminal Law & Procedure","multi2of6","barforge","A defendant buys a gun, writes a robbery note, and drives to the bank, then is arrested in the parking lot with mask and note. Which statements are correct?",["Attempt merges into the completed offense if the crime is completed.","Renunciation after a substantial step is a complete defense everywhere.","Impossibility of success is always a defense to attempt.","Attempt requires intent plus a substantial step strongly corroborative of criminal purpose.","Attempt requires the last act before completion in all jurisdictions.","Mere preparation, without a substantial step, is not attempt."],[3,5],"Model Penal Code substantial-step test separates preparation from attempt; factual impossibility is no defense. Trap: requiring the last proximate act.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-criminal-004","Criminal Law & Procedure","multi2of6","barforge","Two people agree to commit arson and one buys gasoline. Which statements are correct?",["The agreement must be in writing.","Conspirators are never liable for co-conspirators' foreseeable acts.","Conspiracy requires an agreement and intent; many jurisdictions also require an overt act.","One person alone can conspire with an undercover officer who feigns agreement in all jurisdictions.","Withdrawal erases conspiracy liability retroactively.","Conspiracy does not merge with the completed target offense."],[2,5],"Agreement plus intent (and often an overt act) completes conspiracy, which does not merge. Trap: assuming feigned agreement always suffices — bilateral versus unilateral approaches differ.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-criminal-005","Criminal Law & Procedure","multi2of6","barforge","During an armed robbery, a guard is killed by a robber's accomplice. The defendant waited outside as driver. Which statements are correct?",["Any death during any misdemeanor is felony murder.","Felony murder requires intent to kill.","New York has no affirmative defense for a non-killer accomplice in felony murder.","The driver can never be liable for a killing inside.","Felony murder can make a participant liable for a killing during an inherently dangerous felony, subject to jurisdictional limits.","Many jurisdictions limit felony murder where the killer is not a felon or the victim is a co-felon."],[4,5],"Felony murder imputes malice from the predicate felony, with agency/proximate-cause and New York affirmative-defense limits. Trap: requiring intent to kill.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-criminal-006","Criminal Law & Procedure","multi2of6","barforge","Police handcuff a suspect, place him in a patrol car, and question him about a burglary without warnings. Which statements are correct?",["A suspect in custody may waive Miranda rights knowingly and voluntarily.","Statements obtained in violation of Miranda are generally excluded from the prosecution's case-in-chief.","Miranda warnings are required before custodial interrogation.","Physical fruits of an unwarned but voluntary statement are always suppressed.","Miranda applies to every police-citizen encounter.","Volunteered statements not in response to interrogation are barred by Miranda."],[1,2],"Custody plus interrogation triggers Miranda; volunteered statements and valid waivers are admissible. Trap: extending Miranda to noncustodial encounters.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-criminal-007","Criminal Law & Procedure","multi2of6","barforge","An officer lawfully stops a car and sees contraband in plain view on the back seat. Which statements are correct?",["The automobile exception permits searching a home's garage as part of the car.","Police need a warrant to search any part of a car in all circumstances.","Plain view requires the officer to be lawfully present and the incriminating character to be immediately apparent.","Passengers have no standing to challenge a traffic stop.","Probable cause is unnecessary if the driver is arrested.","Probable cause to believe a vehicle contains contraband permits a warrantless search of the vehicle under the automobile exception."],[2,5],"Carroll automobile exception plus plain-view requirements; the home and its curtilage remain protected. Trap: extending the vehicle exception into the home.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-criminal-008","Criminal Law & Procedure","multi2of6","barforge","An officer observes a person casing a store, conferring with a companion, and fleeing when approached. The officer stops and frisks him, finding a weapon. Which statements are correct?",["Reasonable suspicion is a lower standard than probable cause, based on specific, articulable facts.","Flight alone in a high-crime area can contribute to reasonable suspicion.","The frisk may extend to searching closed containers for contraband.","A frisk is a full search for evidence.","A Terry stop requires reasonable suspicion of criminal activity; a frisk requires reasonable suspicion the person is armed and dangerous.","Officers may stop anyone who looks nervous."],[0,4],"Terry requires separate justifications for stop and frisk; the frisk is a limited pat-down for weapons. Trap: treating the frisk as an evidence search.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-criminal-009","Criminal Law & Procedure","multi2of6","barforge","After indictment, police deliberately elicit incriminating statements from the defendant without counsel present and without a waiver. Which statements are correct?",["Police may deliberately elicit statements about the charged offense if they give Miranda warnings alone in every case.","The Sixth Amendment right to counsel attaches at the initiation of adversarial judicial proceedings.","Indictment has no effect on interrogation rules.","Deliberate elicitation after indictment without counsel or valid waiver violates the right to counsel.","The right to counsel is offense-specific.","The Sixth Amendment right attaches at arrest in all cases."],[1,3],"Massiah: after formal charge, deliberate elicitation without counsel or waiver is barred; the right is offense-specific. Trap: confusing attachment with arrest or Miranda custody.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-criminal-010","Criminal Law & Procedure","multi2of6","barforge","A defendant is acquitted of robbery. The state reindicts him for the same robbery, citing new evidence. Which statements are correct?",["The same-elements test asks whether each offense requires proof of an element the other does not.","A hung jury generally permits retrial.","Double jeopardy bars prosecution by a different sovereign for the same act.","New evidence permits retrial after acquittal.","Jeopardy attaches when the complaint is filed.","Double jeopardy bars a second prosecution for the same offense after acquittal."],[0,5],"Acquittal is final; separate sovereigns may still prosecute, and hung juries permit retrial. Trap: treating new evidence as an exception to acquittal finality.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-criminal-011","Criminal Law & Procedure","multi2of6","barforge","Officers reasonably rely on a warrant later found unsupported by probable cause because of a magistrate's error. Evidence is seized. Which statements are correct?",["Evidence from an unconstitutional search is admissible if it is reliable.","The good-faith exception applies to warrantless home entries in all cases.","The exclusionary rule's purpose is deterring police misconduct, so culpability matters.","Any warrant defect automatically requires suppression.","Good faith applies even if officers lied in the affidavit.","The good-faith exception can admit evidence obtained in objectively reasonable reliance on a warrant."],[2,5],"Leon good faith turns on objectively reasonable reliance; dishonest or facially deficient warrants do not qualify. Trap: treating reliability as the test.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-evidence-001","Evidence","multi2of6","barforge","A party offers graphic photos that add little beyond testimony already heard. Which statements are correct?",["Unfair prejudice means any evidence that hurts a party's case.","Evidence is relevant if it has any tendency to make a consequential fact more or less probable.","Relevant evidence may be excluded if its probative value is substantially outweighed by unfair prejudice, confusion, or waste of time.","The judge must admit all relevant evidence.","Rule 403 — Excluding Relevant Evidence for Prejudice, Confusion, or Waste of Time requires exclusion whenever prejudice exceeds probative value at all.","Irrelevant evidence is admissible if it is not prejudicial."],[1,2],"Relevance is a low threshold; exclusion requires probative value substantially outweighed by listed dangers. Trap: equating damaging evidence with unfairly prejudicial evidence.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-evidence-002","Evidence","multi2of6","barforge","In an assault trial, the prosecution offers the defendant's prior bar fights to show he is violent and likely started this fight. Which statements are correct?",["Prior acts may be admissible for a non-propensity purpose such as motive, intent, or identity.","Prior bad acts are always admissible if similar.","The prosecution may always lead with the defendant's character.","Character evidence to prove action in conformity with a trait is generally inadmissible in the prosecution's case-in-chief.","Character evidence is admissible in civil cases without restriction.","A defendant who offers pertinent good-character evidence opens the door to rebuttal."],[0,3],"Propensity is barred; non-propensity purposes and door-opening are the routes in. Trap: similarity alone does not defeat the propensity bar.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-evidence-003","Evidence","multi2of6","barforge","A witness was convicted of perjury eight years ago. The opponent offers the conviction to impeach. Which statements are correct?",["Perjury convictions are excluded as unfairly prejudicial in all cases.","The judge has no discretion over dishonesty convictions within the time limit.","Any prior arrest is admissible to impeach.","Impeachment by conviction requires the witness to be a party.","A conviction for a crime involving dishonesty or false statement is generally admissible to impeach, subject to time limits.","Convictions more than ten years old face a heightened admissibility standard with notice."],[4,5],"Crimen falsi convictions come in; stale convictions need probative value substantially outweighing prejudice plus notice. Trap: using arrests rather than convictions.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-evidence-004","Evidence","multi2of6","barforge","While watching a crash, a bystander says, 'The blue car just ran the red light!' Which statements are correct?",["Present sense impression requires the declarant to be unavailable.","A statement describing an event while perceiving it or immediately after can qualify as present sense impression.","An excited utterance requires a startling event and a statement relating to it made under its stress.","A statement hours later after reflection qualifies as excited utterance.","Present sense impression covers opinions about fault in all cases.","Hearsay exceptions require the declarant to testify."],[1,2],"Contemporaneity supports present sense impression; excitement plus relation supports excited utterance; neither needs unavailability. Trap: adding an unavailability requirement.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-evidence-005","Evidence","multi2of6","barforge","A business offers its regularly kept delivery logs, made at the time by employees with knowledge, through a custodian. Which statements are correct?",["Personal notes never qualify under any circumstances.","The opponent may show the source or circumstances indicate a lack of trustworthiness.","Hearsay within the record needs no separate exception.","Records of a regularly conducted activity can qualify as a hearsay exception with proper foundation.","Business records are admissible without any foundation witness or certification.","The record must be made by the testifying custodian personally."],[1,3],"Business records need regular practice, contemporaneity, knowledge, and foundation; trustworthiness can still defeat them, and inner hearsay needs its own basis. Trap: skipping foundation.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-evidence-006","Evidence","multi2of6","barforge","A laboratory certificate stating a substance is cocaine is offered without the analyst testifying, and the defendant had no prior chance to cross-examine. Which statements are correct?",["The Confrontation Clause applies in civil cases identically.","Testimonial hearsay against a criminal defendant generally requires unavailability plus a prior opportunity for cross-examination under the Confrontation Clause.","Any hearsay exception automatically satisfies confrontation.","Business-record status always makes a forensic certificate nontestimonial.","Reliability alone satisfies confrontation for testimonial statements.","Nontestimonial statements are governed by hearsay rules rather than confrontation doctrine."],[1,5],"Crawford: testimonial statements need confrontation, not just reliability or a hearsay exception. Trap: treating forensic certificates as ordinary business records.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-evidence-007","Evidence","multi2of6","barforge","A party offers an expert using a novel technique with no testing, peer review, or known error rate. Which statements are correct?",["The judge acts as gatekeeper for expert reliability.","An expert's credentials alone guarantee admissibility.","Expert testimony must rest on sufficient facts, reliable principles and methods, and reliable application to the case.","Experts may testify to any opinion if the jury can weigh it.","Expert testimony is exempt from relevance rules.","Daubert factors are a mandatory checklist in every case."],[0,2],"Rule 702 — Testimony by Expert Witnesses requires reliability and fit, screened by the judge; Daubert factors are flexible. Trap: credentials as a substitute for method.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-evidence-008","Evidence","multi2of6","barforge","A client discloses a privileged communication to a friend at dinner, then claims privilege when the friend is subpoenaed. Which statements are correct?",["Attorney-client privilege covers all communications with a lawyer, even business advice.","Only the lawyer may assert or waive the privilege.","Privilege survives any disclosure if the client intended secrecy.","The crime-fraud exception can defeat privilege for communications in furtherance of wrongdoing.","Voluntary disclosure to a third party generally waives attorney-client privilege.","The privilege belongs to the client, who may waive it."],[4,5],"Confidentiality is essential; voluntary disclosure waives, and crime-fraud communications are unprivileged. Trap: assuming intent to keep secret preserves privilege after disclosure.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-evidence-009","Evidence","multi2of6","barforge","After a fall, a store installs a handrail. The plaintiff offers the installation to prove negligence. Which statements are correct?",["The jury must be told about the repair in all cases.","Remedial measures are admissible to prove negligence if they occurred quickly.","Subsequent remedial measures are inadmissible to prove negligence or culpable conduct.","Ownership or control can never be proved with remedial measures.","The rule applies only to product recalls.","Such measures may be admissible for another purpose, such as feasibility if disputed, or impeachment."],[2,5],"Rule 407 — Subsequent Remedial Measures bars culpability use to encourage safety, while allowing disputed feasibility and impeachment. Trap: treating the bar as absolute for all purposes.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-evidence-010","Evidence","multi2of6","barforge","During settlement talks, a defendant offers $50,000 and says, 'I was probably at fault.' The plaintiff offers both at trial to prove liability. Which statements are correct?",["Compromise offers and statements during compromise negotiations are generally inadmissible to prove liability for a disputed claim.","Settlement offers are admissible to prove the amount of damages.","The rule applies even when no claim was disputed.","Such evidence may be admissible for another purpose, such as proving bias or negating undue delay.","Admissions of fact during settlement talks are always admissible.","A completed settlement agreement can never be proved."],[0,3],"Rule 408 — Compromise Offers and Negotiations excludes liability use for disputed claims, including accompanying statements, with other-purpose exceptions. Trap: severing factual admissions from the negotiation.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-evidence-011","Evidence","multi2of6","barforge","A witness testifies inconsistently with a prior sworn statement from a deposition. Which statements are correct?",["Prior consistent statements are always admissible to bolster.","The witness need not be given a chance to explain or deny extrinsic impeachment evidence in any case.","A prior inconsistent statement given under penalty of perjury at a trial, hearing, or deposition can be non-hearsay and used substantively.","Every prior inconsistent statement is substantive evidence.","Prior inconsistent statements can impeach even when not admissible substantively.","Impeachment requires the witness to be hostile."],[2,4],"Sworn prior inconsistent statements are substantive non-hearsay; unsworn ones generally impeach only. Trap: treating all prior inconsistencies as substantive.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-property-001","Real Property","multi2of6","barforge","A neighbor openly farms a strip of another's land, excluding others, continuously for the statutory period, believing it is hers. Which statements are correct?",["Permission from the owner strengthens hostility.","The possessor must record a deed to begin the period.","Adverse possession requires actual, open and notorious, exclusive, hostile, and continuous possession for the statutory period.","Mistaken belief of ownership always defeats hostility.","Occasional use satisfies exclusivity.","Tacking can combine periods of successive possessors in privity."],[2,5],"The elements plus tacking through privity; permission defeats hostility. Trap: treating permissive use as adverse.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-property-002","Real Property","multi2of6","barforge","For the statutory period, a landowner openly drives across a neighbor's field to reach a road, without permission. Which statements are correct?",["Permission makes the use hostile.","Use must be secret to be notorious.","An easement by prescription transfers fee title.","Prescriptive easements require a writing.","Unlike adverse possession, prescriptive use need not be exclusive in the possessory sense.","A prescriptive easement can arise from open, notorious, continuous, hostile use for the statutory period."],[4,5],"Prescription mirrors adverse possession for use rights, without exclusive possession or title transfer. Trap: confusing easement with fee ownership.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-property-003","Real Property","multi2of6","barforge","A deed covenant restricts lots to residential use and is intended to run with the land. A successor with notice builds a store. Which statements are correct?",["Only the original parties can ever enforce a covenant.","Covenants restricting use never touch and concern land.","An equitable servitude can be enforced by injunction against a successor with notice even without horizontal privity.","A covenant must be re-recorded by each successor.","Notice is irrelevant to servitude enforcement.","A real covenant's burden runs if there is writing, intent, touch and concern, notice, and privity requirements are met."],[2,5],"Real covenants need privity elements for damages; equitable servitudes need intent, touch and concern, and notice for injunctions. Trap: collapsing the two doctrines.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-property-004","Real Property","multi2of6","barforge","In a race-notice jurisdiction, an owner conveys to Buyer One, who does not record. The owner then conveys to Buyer Two, who pays value without notice and records first. Which statements are correct?",["Buyer One wins because first in time always controls.","Buyer Two, a bona fide purchaser who records first, generally prevails in a race-notice system.","A donee who records first defeats a prior unrecorded conveyance.","Recording is irrelevant in race-notice states.","A purchaser with notice of the prior conveyance is not protected as a bona fide purchaser.","Inquiry notice can never arise from possession by another."],[1,4],"Race-notice protects a subsequent bona fide purchaser without notice who records first. Trap: ignoring notice or value requirements.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-property-005","Real Property","multi2of6","barforge","A borrower defaults on a mortgage. Before any foreclosure sale, she tenders the full amount due plus costs. Which statements are correct?",["The equity of redemption generally allows the mortgagor to redeem by paying the debt before foreclosure sale.","Redemption requires paying only missed installments after acceleration in all cases.","The mortgagee automatically owns the property on default in a lien-theory state.","Statutory redemption, where it exists, can allow redemption after sale for a set period.","Foreclosure extinguishes junior liens if junior lienholders are properly joined.","A clause in the mortgage waiving redemption in advance is generally enforceable as written."],[0,3],"Equity of redemption cannot be clogged by advance waiver; statutory post-sale redemption varies. Trap: enforcing a clog on redemption.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-property-006","Real Property","multi2of6","barforge","A New York residential tenant's apartment loses heat in winter and the landlord refuses repair. Which statements are correct?",["Habitability applies only to commercial leases.","A tenant may have remedies including rent abatement or repair-and-deduct in some circumstances, following required procedures.","Lease clauses waiving habitability are enforceable if signed.","New York's warranty of habitability is non-waivable in residential leases.","Landlords have no duty regarding heat in New York.","The tenant must vacate before any remedy exists."],[1,3],"RPL 235-b — Warranty of Habitability cannot be waived residentially; remedies require following statutory and lease procedures. Trap: treating a signed waiver as effective.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-property-007","Real Property","multi2of6","barforge","A grantor conveys 'to A for life, then to A's children who reach age 30.' A is alive with no children. Which statements are correct?",["Perpetuities is judged by what actually happens, not possibilities at creation, at common law.","A vested remainder subject to open is analyzed by whether the class must close in time.","Any future interest in children is automatically valid.","The remainder may violate the Rule Against Perpetuities if it might vest more than 21 years after a life in being.","The Rule Against Perpetuities applies to the grantor's reversion.","Charitable trusts are subject to the rule in the same way as private trusts."],[1,3],"Common-law perpetuities judges possibilities at creation: vesting must be certain within lives in being plus 21 years. Trap: waiting to see what happens.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-property-008","Real Property","multi2of6","barforge","Two siblings hold land as joint tenants with right of survivorship. One conveys her interest to a third party. Which statements are correct?",["Severance requires consent of all joint tenants.","The conveyance severs the joint tenancy as to that share, creating a tenancy in common.","Survivorship applies to tenancy in common.","A lease by one joint tenant always severs in every jurisdiction.","Joint tenants must hold equal shares.","A joint tenant's interest passes through her will despite survivorship."],[1,5],"Conveyance destroys unities and severs; survivorship bypasses the will. Trap: devising a joint-tenancy interest.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-property-009","Real Property","multi2of6","barforge","A landowner seeks a variance because zoning makes her oddly shaped lot nearly unusable, though neighbors object. Which statements are correct?",["An area variance typically requires showing practical difficulty, balancing benefit against neighborhood detriment.","Variances are granted whenever the owner prefers a different use.","A use variance generally requires unnecessary hardship, including inability to realize a reasonable return.","Zoning boards may grant variances without findings.","A variance rezones the parcel for all owners.","Self-created hardship is irrelevant to use variances."],[0,2],"Area variances use practical-difficulty balancing; use variances demand unnecessary hardship. Trap: applying the easier standard to a prohibited use.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-property-010","Real Property","multi2of6","barforge","A city condemns a home to build a road and offers fair market value. The owner demands sentimental value and moving costs as constitutional compensation. Which statements are correct?",["Compensation is measured by value to the government.","The owner may veto a taking by refusing the offer.","Only physical seizure counts as a taking.","Public use is broadly interpreted, including economic development in some circumstances.","Just compensation is generally fair market value at the time of taking.","Sentimental value is a required component of just compensation."],[3,4],"Fair market value is the constitutional measure; public use is deferentially reviewed. Trap: pricing subjective value to the owner.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-property-011","Real Property","multi2of6","barforge","A grantor signs a deed and hands it to her lawyer with instructions to deliver it to the grantee only when the grantor dies, retaining power to recall it. Which statements are correct?",["Recording is required for a deed to be valid between grantor and grantee.","A deed delivered in escrow to a third party on conditions can be effective when conditions occur.","Delivery requires present intent to transfer an interest; retaining recall power undermines present delivery.","Signing a deed alone transfers title.","A deed effective only at death is a valid substitute for a will without will formalities.","Acceptance by the grantee is never presumed for a beneficial conveyance."],[1,2],"Present intent to convey is essential; a revocable death-only handover is testamentary and needs will formalities. Trap: equating signing or recording with delivery.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-torts-001","Torts","multi2of6","barforge","A store owner knows a step is broken and does nothing. A customer falls. Which statements are correct?",["Duty, breach, causation, and damages are the elements of negligence.","A business owner owes invitees reasonable care to discover and remedy or warn of dangerous conditions.","Notice of the defect is irrelevant to breach.","Landowners owe trespassers the same duty as invitees in all cases.","Comparative fault is a complete bar in New York.","Res ipsa loquitur eliminates the need to prove duty."],[0,1],"Invitees get reasonable care including inspection; New York pure comparative negligence reduces but does not bar recovery. Trap: importing contributory-negligence bars.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-torts-002","Torts","multi2of6","barforge","A barrel falls from a warehouse window onto a pedestrian. Barrels do not ordinarily fall without negligence, and the warehouse controlled the premises. Which statements are correct?",["Defendant control is irrelevant.","Res ipsa loquitur can permit an inference of negligence when the event ordinarily occurs only through negligence and the instrumentality was in the defendant's control.","The plaintiff must identify the exact negligent act to use res ipsa.","The inference is mandatory for the jury.","Res ipsa applies only to medical malpractice.","Res ipsa shifts the burden of persuasion to the defendant in most jurisdictions."],[1,5],"Res ipsa permits, not compels, an inference; exact-act proof is unnecessary. Trap: treating it as strict liability or a persuasion shift.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-torts-003","Torts","multi2of6","barforge","A company stores large quantities of explosives in a residential area. An explosion injures neighbors despite careful storage. Which statements are correct?",["The reasonableness of the activity's location is a factor in abnormal-danger analysis.","Contributory conduct of the plaintiff is never relevant to strict liability.","Abnormally dangerous activities can impose strict liability for resulting harm.","Strict liability requires proof the defendant was careless.","Strict liability covers every business activity.","Only governments can be strictly liable."],[2,3],"Strict liability for abnormally dangerous activities does not require negligence; location and common usage matter. Trap: demanding fault proof.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-torts-004","Torts","multi2of6","barforge","A manufacturer sells a saw without a feasible guard and with no warning of a nonobvious kickback risk. A user is injured. Which statements are correct?",["Strict products liability generally requires the product to be defective and unreasonably dangerous when it left the seller's control.","Only the immediate buyer may sue in strict liability.","Misuse that is unforeseeable can break the causal chain.","Warnings cure every design defect automatically.","A product can be defective by design or by inadequate warnings.","Privity of contract is required for strict products liability."],[0,4],"Design and warning defects are distinct; privity is not required and foreseeable users are protected. Trap: letting a warning automatically cure a feasible safer design.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-torts-005","Torts","multi2of6","barforge","A newspaper falsely reports a mayor took bribes, publishing despite serious doubts about truth. Which statements are correct?",["Negligence suffices for a public official's defamation claim.","Truth is a complete defense to defamation.","Private plaintiffs on matters of public concern never need fault.","Opinion is always immune however false its implied facts.","Actual malice means ill will toward the plaintiff.","A public official must prove actual malice: knowledge of falsity or reckless disregard for truth."],[1,5],"Actual malice is a subjective fault standard about truth, not spite. Trap: equating malice with hostility.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-torts-006","Torts","multi2of6","barforge","A debt collector repeatedly calls a debtor's employer and family with threats, intending distress, causing severe emotional harm. Which statements are correct?",["Physical injury is always required for intentional infliction claims.","Truthful debt collection can never be outrageous in manner.","Intentional infliction of emotional distress requires extreme and outrageous conduct, intent or recklessness, causation, and severe distress.","Mere insults or petty oppression generally do not meet the outrageousness threshold.","The distress need not be severe.","Only public figures may bring the claim."],[2,3],"Outrageousness plus severe distress are the gates; physical injury is not universally required. Trap: treating rudeness as outrage.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-torts-007","Torts","multi2of6","barforge","A throws a stone intending to hit B, misses, and hits C. Which statements are correct?",["Consent is presumed for all recreational contact.","Mistake about identity negates intent in all cases.","Transferred intent can supply battery intent as to C.","Battery requires intent to make contact, not necessarily intent to harm.","Battery requires physical injury beyond offensive contact.","A is liable only if he intended to injure C specifically."],[2,3],"Intent to contact transfers between victims and among the classic intentional torts; harmful or offensive contact suffices. Trap: requiring intent to harm the actual plaintiff.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-torts-008","Torts","multi2of6","barforge","A store guard locks a suspected shoplifter in a room for six hours without calling police and without reasonable grounds. Which statements are correct?",["False imprisonment requires intent to confine, actual confinement, and the plaintiff's awareness or harm.","Words alone can never effect confinement.","Shopkeepers may detain suspected shoplifters in a reasonable manner for a reasonable time on reasonable grounds.","Any detention by a merchant is privileged however long.","Reasonable grounds are irrelevant to merchant privilege.","The plaintiff must attempt escape to recover."],[0,2],"Merchant privilege is bounded by grounds, manner, and time; six hours without police exceeds it. Trap: treating the privilege as absolute.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-torts-009","Torts","multi2of6","barforge","A plaintiff is 80% at fault and the defendant 20% in a New York negligence case with $100,000 damages. Which statements are correct?",["New York pure comparative negligence permits recovery reduced by the plaintiff's share of fault.","Joint tortfeasors' shares are ignored in apportionment.","Comparative fault applies to intentional torts in the same way.","A plaintiff more at fault than the defendant recovers nothing in New York.","Assumption of risk always bars recovery in New York.","The plaintiff recovers $20,000 on these figures before other adjustments."],[0,5],"Pure comparative fault: 80% fault leaves 20% recovery. Trap: applying modified comparative-negligence bars in New York.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-torts-010","Torts","multi2of6","barforge","Two negligent drivers combine to injure a pedestrian. One pays the full judgment. Which statements are correct?",["A tortfeasor who pays more than its equitable share may seek contribution from joint tortfeasors.","Apportionment is based solely on ability to pay.","Joint and several liability can make each liable for the full indivisible harm, subject to statutory limits such as New York's.","Contribution requires the paying tortfeasor to be fault-free.","Indemnity and contribution are identical.","Settlement with one tortfeasor always releases all others."],[0,2],"Contribution apportions among joint tortfeasors; indemnity shifts the whole loss in special relationships. Trap: conflating contribution with indemnity.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-torts-011","Torts","multi2of6","barforge","A factory's lawful operations emit odors that substantially and unreasonably interfere with neighbors' use of their homes. Which statements are correct?",["Injunctions are unavailable for nuisance.","Private nuisance requires substantial and unreasonable interference with use and enjoyment of land.","Only intentional interferences can be nuisances.","Any annoyance, however slight, is a nuisance.","Nuisance requires physical invasion by a tangible object in all cases.","Compliance with zoning or permits is a factor but not always a complete defense."],[1,5],"Substantial, unreasonable interference is the test; regulatory compliance informs but does not end reasonableness. Trap: treating permits as immunity.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-business-001","Business Associations","multi2of6","barforge","A company gives its sales manager a title, office, and business cards. She signs a supply contract beyond her actual authority, and the supplier reasonably relies on her position. Which statements are correct?",["An undisclosed internal limit does not defeat apparent authority as to a relying third party without notice.","Actual authority is the only basis for binding a principal.","Apparent authority arises from the principal's manifestations causing a third party reasonably to believe the agent is authorized.","Ratification requires a signed writing in all cases.","A principal is never liable for an agent's unauthorized contract.","The agent's own statements alone create apparent authority."],[0,2],"Apparent authority traces to the principal's manifestations, not the agent's claims. Trap: letting the agent bootstrap authority by assertion.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-business-002","Business Associations","multi2of6","barforge","Two people co-own a business for profit, sharing profits, with no written agreement and no entity filing. Which statements are correct?",["Sharing profits is conclusive proof of partnership in every case.","General partners are generally personally liable for partnership obligations.","A general partnership can arise by conduct without a written agreement or filing.","A partnership requires at least three partners.","Partners have no fiduciary duties to one another.","Limited liability is automatic for general partners."],[1,2],"Profit-sharing co-ownership can form a general partnership by default, with personal liability and fiduciary duties. Trap: assuming a filing is required.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-business-003","Business Associations","multi2of6","barforge","An LLC member manages the company and diverts a company opportunity to herself without disclosure. Which statements are correct?",["Disclosure and informed consent can matter to loyalty claims.","LLC members are personally liable for all company debts by default.","LLC members and managers may owe fiduciary duties as provided by statute and the operating agreement.","Corporate opportunity doctrine never applies outside corporations.","An LLC must have a board of directors.","An operating agreement can modify some duties within statutory limits."],[2,5],"LLC duties are statute-and-agreement shaped; limited liability is the default. Trap: importing corporate formalities wholesale.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-business-004","Business Associations","multi2of6","barforge","A sole shareholder commingles funds, ignores formalities, undercapitalizes the corporation, and uses it to evade a debt. Which statements are correct?",["Limited liability protects shareholders who respect separateness in ordinary cases.","Only creditors with judgments may seek piercing.","Veil piercing makes the corporation liable for the shareholder's personal debts in the same analysis.","Courts may pierce the corporate veil where unity of interest and inequitable result are shown.","Undercapitalization alone always requires piercing.","Formalities are irrelevant to piercing."],[3,4],"Piercing needs domination/unity plus injustice; no single factor is automatic. Trap: treating undercapitalization alone as dispositive.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-business-005","Business Associations","multi2of6","barforge","A director approves a transaction with her own company without disclosing her interest. Which statements are correct?",["The business judgment rule protects undisclosed self-dealing.","Disclosure is optional if the price seems fair to the director.","An interested-director transaction may be voidable unless cleansed by informed disinterested approval or shown entirely fair.","Directors owe duties of loyalty and care to the corporation.","Directors owe fiduciary duties only to majority shareholders.","Care duties require directors to guarantee profitable outcomes."],[2,3],"Loyalty requires disclosure and cleansing or fairness; business judgment does not protect self-dealing. Trap: invoking business judgment for conflicted transactions.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-business-006","Business Associations","multi2of6","barforge","A shareholder sues derivatively alleging directors wasted corporate assets. She made no demand on the board. Which statements are correct?",["Recovery in a derivative suit generally goes to the corporation.","The board's litigation decisions receive no deference.","Any shareholder may sue derivatively without owning stock at the time of the wrong.","Demand is never required.","Derivative suits generally require demand on the board or pleading demand futility with particularity.","Derivative and direct claims are identical."],[0,4],"Demand or particularized futility, contemporaneous ownership, and corporate recovery define derivative suits. Trap: treating derivative recovery as personal.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-business-007","Business Associations","multi2of6","barforge","A corporate officer sells shares while knowing undisclosed material merger negotiations, in breach of a duty of trust. Which statements are correct?",["Insider trading is purely a state-law claim.","Tippee liability never requires personal benefit to the tipper.","Materiality asks whether there is a substantial likelihood a reasonable investor would consider the information important.","Insider trading liability under federal securities law generally requires a duty and scienter.","Any trading on nonpublic information is illegal regardless of duty.","Negligence suffices for a private damages claim under the main antifraud rule."],[2,3],"Duty, material nonpublic information, and scienter anchor insider-trading liability. Trap: criminalizing mere informational advantage without duty.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-business-008","Business Associations","multi2of6","barforge","A lender takes a security interest in equipment, gives value, and the debtor has rights in the equipment. The lender files a financing statement. Which statements are correct?",["Perfection and attachment are the same event in all cases.","An unperfected security interest beats a later lien creditor.","Security interests in equipment can be perfected only by possession.","Attachment generally requires value, debtor rights in collateral, and an authenticated security agreement or another basis.","A purchase-money security interest in equipment can have priority if perfected timely.","Filing a financing statement is a common method of perfection for equipment."],[3,5],"Attachment makes the interest enforceable; perfection (often filing) establishes priority against third parties. Trap: conflating attachment with perfection.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-business-009","Business Associations","multi2of6","barforge","A holder takes a negotiable note for value, in good faith, without notice of defenses, before it is overdue. Which statements are correct?",["A holder in due course takes free of personal defenses, subject to real defenses.","Value requires cash payment in full.","Fraud in the factum is a real defense effective even against a holder in due course.","A holder in due course takes subject to all contract defenses.","Holder-in-due-course status requires the holder to be the original payee.","Notice of a claim to the instrument is irrelevant."],[0,2],"Holder-in-due-course status cuts off personal defenses, not real ones like fraud in the factum or infancy. Trap: treating all fraud alike.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-business-010","Business Associations","multi2of6","barforge","A shareholder meeting is called with notice. Less than a quorum of shares is represented, but those present vote unanimously. Which statements are correct?",["Shareholders may often act by written consent in lieu of a meeting if authorized.","Corporate action at a meeting generally requires a quorum as set by statute, charter, or bylaws.","Directors are elected by the board in all corporations.","Unanimity of those present cures lack of quorum automatically.","Notice defects can never be waived.","Cumulative voting is mandatory in every state."],[0,1],"Quorum and notice rules validate meeting action; written consent is the common alternative. Trap: letting unanimity of a minority substitute for quorum.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-business-011","Business Associations","multi2of6","barforge","An agent contracts for a disclosed principal within authority. The third party later sues the agent personally. Which statements are correct?",["An agent for an undisclosed principal is generally liable, as is the principal when discovered.","Ratification can bind a principal to an unauthorized act if the principal affirms with knowledge.","Agents are always liable on contracts they sign.","An agent's authority can never be implied.","An agent for a disclosed principal is generally not a party to the contract absent agreement otherwise.","Disclosure of the principal's existence but not identity is treated identically to full disclosure in all rules."],[0,4],"Disclosed-principal agents drop out; undisclosed-principal agents remain liable. Trap: suing the agent when the principal was fully disclosed.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-family-001","Family Law","multi2of6","barforge","A couple lives together in New York for twenty years, holds themselves out as married, but never obtained a license or ceremony. Which statements are correct?",["New York recognizes common-law marriage for couples together over ten years.","Putative-spouse doctrines create a valid marriage in all cases.","Holding out as married substitutes for a license in New York.","A common-law marriage validly contracted in a state recognizing it is generally recognized in New York.","Cohabitation alone creates a marriage in New York.","New York does not recognize common-law marriage contracted within the state."],[3,5],"New York requires formal marriage but recognizes valid out-of-state common-law marriages. Trap: importing common-law marriage into New York.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-family-002","Family Law","multi2of6","barforge","A New York spouse seeks divorce alleging the marriage has irretrievably broken down for at least six months. Which statements are correct?",["Residency requirements never apply to divorce.","Fault must always be proved in New York.","Ancillary issues such as equitable distribution and custody must be resolved or incorporated before judgment in the usual course.","A spouse may veto a no-fault divorce by denying breakdown.","Six years of separation is required for no-fault divorce.","New York permits no-fault divorce on irretrievable breakdown for at least six months, sworn by a party."],[2,5],"DRL 170 — Grounds for Divorce includes six-month irretrievable breakdown; ancillary relief still must be addressed. Trap: requiring fault or a veto.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-family-003","Family Law","multi2of6","barforge","During marriage, one spouse's separate inheritance is deposited into a joint account and used for the marital home. Which statements are correct?",["Separate property can become marital property by commingling or transmutation depending on tracing and intent.","Fault is the dominant factor in every distribution.","Professional licenses can never be marital property in New York.","All property owned by either spouse is marital property.","Equitable distribution means a strict 50-50 split.","New York equitable distribution divides marital property equitably, not necessarily equally."],[0,5],"Equitable is not equal; commingling can transmute separate property, and New York historically treated enhanced earning capacity specially. Trap: assuming 50-50.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-family-004","Family Law","multi2of6","barforge","A spouse who left the workforce to raise children seeks maintenance after a long marriage. Which statements are correct?",["Maintenance considers factors such as earning capacity, duration of marriage, contributions, and standard of living.","New York guidelines provide formulas for temporary and post-divorce maintenance subject to statutory factors and caps.","Maintenance is punitive for marital fault in all cases.","Maintenance always ends after one year.","Child support and maintenance are the same award.","A spouse who can work at any job is barred from maintenance."],[0,1],"Maintenance is needs-and-contributions based with guideline formulas; it is not punishment. Trap: treating employability as an absolute bar.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-family-005","Family Law","multi2of6","barforge","Parents dispute custody of their eight-year-old. Each is fit; one has been the primary caregiver. Which statements are correct?",["Domestic violence is irrelevant to custody.","The child's preference is always controlling at any age.","Joint custody requires parents to agree on everything.","Mothers automatically receive custody of young children.","A fit parent is preferred over a nonparent absent extraordinary circumstances in New York.","Custody turns on the best interests of the child, considering factors such as caregiving history, stability, and each parent's ability to foster the other relationship."],[4,5],"Best interests govern between parents; New York's extraordinary-circumstances test protects fit parents against nonparents. Trap: tender-years presumptions.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-family-006","Family Law","multi2of6","barforge","A court calculates child support under New York guidelines. The combined parental income exceeds the statutory cap. Which statements are correct?",["Child support is calculated solely from the custodial parent's income.","Parents may waive child support entirely by agreement binding the court.","New York child support uses a percentage-of-income model with a statutory cap, above which courts consider statutory factors.","Support always ends at age 18 in New York regardless of circumstances.","Add-on expenses such as childcare and health insurance are never considered.","Courts may deviate from the guideline amount where it would be unjust or inappropriate, stating reasons."],[2,5],"Income-shares percentage model with cap, add-ons, and reasoned deviation; support generally runs to 21 in New York. Trap: importing an age-18 cutoff.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-family-007","Family Law","multi2of6","barforge","A man signed an acknowledgment of paternity at a child's birth. Years later DNA excludes him. Which statements are correct?",["Support obligations vanish retroactively upon any DNA exclusion.","Equitable estoppel can bar a paternity challenge where a parent-child relationship has formed and it serves the child's interests.","A presumed father during marriage can never be challenged.","A voluntary acknowledgment of paternity has legal effect and can be challenged only within statutory limits and grounds.","Paternity can never be established without genetic testing.","DNA results automatically void every acknowledgment at any time."],[1,3],"Acknowledgments are binding judgments subject to limited rescission/challenge; estoppel protects established bonds. Trap: treating DNA as automatically dispositive years later.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-family-008","Family Law","multi2of6","barforge","A stepparent seeks to adopt a child whose biological father has had no contact or support for years but never consented. Which statements are correct?",["Adoption creates a legal parent-child relationship and generally terminates the prior parent's rights.","Adoption records are public by default.","A stepparent adoption automatically terminates the custodial parent's rights.","The child's consent is required at any age.","Adoption generally requires consent of biological parents unless grounds to dispense with consent, such as abandonment, are proved.","Consent is never required from a noncustodial parent."],[0,4],"Consent or a statutory ground to dispense with it is required; stepparent adoption preserves the spouse-parent's rights. Trap: assuming noncontact alone ends rights without a proceeding.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-family-009","Family Law","multi2of6","barforge","Before marriage, a couple signs a prenuptial agreement with full financial disclosure, independent counsel, and no coercion. Which statements are correct?",["A prenup cannot determine child custody or waive child support to the child's detriment.","Oral prenups are as enforceable as written ones in New York.","Prenuptial agreements are generally enforceable if voluntary, with fair disclosure, and not unconscionable under governing standards.","Prenups are unenforceable as against public policy in all cases.","Independent counsel is legally required in every state for validity.","A prenup may encourage divorce without affecting enforceability analysis anywhere."],[0,2],"Voluntariness, disclosure, and conscionability govern; custody and child support remain for the court. Trap: letting a prenup bind the child's rights.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-family-010","Family Law","multi2of6","barforge","Grandparents seek visitation over a fit parent's objection after the other parent's death. Which statements are correct?",["The state may override any parental visitation decision it deems unwise.","Fit parents' decisions about third-party visitation receive special weight under constitutional parental-rights doctrine.","Standing for grandparent visitation is unlimited in New York.","Best interests alone, with no deference to fit parents, is the constitutional test.","New York permits grandparent visitation petitions in specified circumstances, decided by the child's best interests.","Grandparents have an absolute right to visitation."],[1,4],"Troxel requires special weight for fit parents; New York's grandparent statute supplies standing in defined situations. Trap: pure best-interests override.","Combined 100 · Dec 23, 2026 · BarForge-created"],
+["zzz-c100-family-011","Family Law","multi2of6","barforge","Spouses sign a separation agreement, live apart for a year in compliance, and one seeks divorce in New York. Which statements are correct?",["A separation agreement is the same as a divorce judgment.","Reconciliation has no effect on a separation-based claim.","Living separate and apart under a written separation agreement for the statutory period can ground a New York conversion divorce.","Any informal separation for a month grounds conversion divorce.","Separation agreements must be properly executed and acknowledged to support conversion divorce in New York.","Separation agreements cannot address property division."],[2,4],"DRL 170 — Grounds for Divorce conversion requires a duly executed agreement and one year of compliance. Trap: informal separation as a conversion ground.","Combined 100 · Dec 23, 2026 · BarForge-created"]
+];
+var ALL_QUESTIONS = D.q.concat(BF_COMBINED100).map(function (r) { var stem = r[4]; if (r[2] === "multi2of6" && !/select two/i.test(stem)) stem += "\n\nWhich statements are correct? Select two."; return { id: r[0], subject: r[1], type: r[2], badge: r[3], stem: stem, options: r[5], correct: r[6], explanation: r[7], setLabel: r[8] }; });
 /* Audit Dec 15, 2026: essay/writing (reveal) tasks live in Essays, never in Multiple Choice. */
 var WRITING_TASKS = ALL_QUESTIONS.filter(function (q) { return q.type === "reveal"; });
 var QUESTIONS = ALL_QUESTIONS.filter(function (q) { return q.type !== "reveal"; });
@@ -373,18 +480,26 @@ function renderQuiz() {
     if (S.phase === "checked") html += '<button type="button" class="goldbtn full mt" data-act="next">' + (S.index + 1 === S.questions.length ? "Finish" : "Next question") + "</button>";
     html += "</div>";
   } else {
-    html += '<p class="prompt">' + (isMulti ? "Select the two correct answers" : "Select one answer") + '</p><div class="stack">';
+    html += '<p class="prompt">' + (isMulti ? "Select the two correct answers" : "Select one answer") +
+      (S.phase === "answering" ? ' <span class="dim small">— tap ✕ to strike an option you eliminated</span>' : "") + '</p><div class="stack">';
     q.options.forEach(function (opt, i) {
       var picked = S.selected.indexOf(i) >= 0;
       var isAnswer = q.correct.indexOf(i) >= 0;
+      var struck = (S.struck || []).indexOf(i) >= 0;
       var cls = "opt";
       if (S.phase === "checked") cls += isAnswer ? " right" : picked ? " wrong" : "";
       else if (picked) cls += " picked";
       if (S.phase === "checked" && isAnswer && !picked) cls += " picked";
-      html += '<button type="button" class="' + cls + '" data-act="option" data-i="' + i + '" aria-pressed="' + picked + '">' +
+      if (struck) cls += " struck";
+      html += '<div class="optrow"><button type="button" class="' + cls + '" data-act="option" data-i="' + i + '" aria-pressed="' + picked + '"' +
+        (struck && S.phase === "answering" ? ' aria-label="Option ' + LETTERS[i] + ' struck out — restore it with the strike button to select it"' : "") + '>' +
         '<span class="letter">' + LETTERS[i] + "</span><span>" + esc(opt) + "</span>" +
         (S.phase === "checked" && isAnswer ? '<span class="mark ok">✓</span>' : S.phase === "checked" && picked ? '<span class="mark bad">✗</span>' : "") +
-        "</button>";
+        "</button>" +
+        (S.phase === "answering"
+          ? '<button type="button" class="strikebtn' + (struck ? " on" : "") + '" data-act="bfStrike" data-i="' + i +
+            '" aria-pressed="' + struck + '" aria-label="' + (struck ? "Restore option " : "Strike option ") + LETTERS[i] + '">✕</button>'
+          : "") + "</div>";
     });
     html += "</div>";
     if (S.phase === "answering") {
@@ -394,6 +509,7 @@ function renderQuiz() {
       var wasCorrect = isCorrectSel(q, S.selected);
       html += '<div class="mt"><p class="verdict ' + (wasCorrect ? "ok" : "bad") + '" role="status">' + (wasCorrect ? "Correct" : "Incorrect") + "</p>" +
         '<div class="expl"><h3>Explanation</h3>' + stemHtml(bfExpl(q)) + "</div>" +
+        bfAutopsyHtml(q) +
         (S.mistakesMode ? notebookEntryHtml(q, true) : "") +
         '<button type="button" class="goldbtn full mt" data-act="next">' + (S.index + 1 === S.questions.length ? "Finish" : "Next question") + "</button></div>";
     }
@@ -1021,6 +1137,8 @@ function renderTestsSetup() {
   var effective = Math.min(S.length, available);
   var html = backHead("Tests") +
     '<p class="small dim mb" style="margin-top:0;line-height:1.6">Full practice tests under exam conditions: 2 minutes per question, no feedback or explanations until you submit. Flag questions, move back and forth, and review everything at the end. Wrong answers go to your Mistakes list.</p>' +
+    '<div class="card mb"><h2>Combined 100 — Mixed Test (new Dec 23)</h2><p class="small" style="line-height:1.6;margin:0 0 .5rem">100 new BarForge-created select-two questions covering every subject (Civil Procedure 12, each other subject 11), distinct from the website lecture bank. One fixed mixed test, 2:00 per question, score and resume saved.</p>' +
+    '<button type="button" class="goldbtn full" data-act="bfCombined100">Start Combined 100 mixed test</button></div>' +
     '<h2>Subject</h2><div class="stack mb">' + ["Mixed"].concat(SUBJECTS).map(function (s) { var avail = availFor(s); return '<button type="button" class="rowbtn' + (S.subject === s ? " chosen" : "") + '" data-act="testSubject" data-subject="' + esc(s) + '"><span class="grow"><span class="t">' + (s === "Mixed" ? "Mixed full practice test — all subjects mixed" : esc(s)) + '</span><span class="s">' + avail + ' questions · ' + fixedTestsFor(s).length + ' fixed tests of 50</span></span>' + (S.subject === s ? '<span class="gold">●</span>' : "") + '</button>'; }).join("") + '</div>' +
     renderFixedTests(S.subject) +
     '<h2 class="mt2">Practice test (random questions)</h2><h2>Test length</h2><div class="grid3 mb" role="group" aria-label="Test length">';
@@ -1064,11 +1182,19 @@ function renderTest() {
   var html = backHead(S.title, '<span class="timerpill' + (S.timeLeft <= 300 ? " low" : "") + '" id="test-timer" aria-label="Time remaining">' + fmtClock(S.timeLeft) + "</span>");
   html += '<div class="small dim" style="display:flex;justify-content:space-between;gap:.75rem;margin-bottom:.75rem"><span class="num">Question ' + (S.index + 1) + " of " + qs.length + '</span><span class="num">' + answered + " answered · " + (qs.length - answered) + " left" + (S.flagged.length ? " · " + S.flagged.length + " flagged" : "") + "</span></div>" +
     '<div class="progress" role="progressbar" aria-valuenow="' + answered + '" aria-valuemin="0" aria-valuemax="' + qs.length + '" aria-label="Questions answered"><div style="width:' + (answered / Math.max(1, qs.length) * 100) + '%"></div></div>' +
+    (function () { var used = totalTime - S.timeLeft, paceQ = Math.floor(used / SEC_PER_Q), diff = answered - paceQ;
+      return '<p class="small num" style="margin:0 0 .75rem;color:' + (diff < 0 ? "#fca5a5" : "#6ee7b7") + '">Exam pace: ' +
+        fmtClock(used) + " used · at 2:00/question you should have answered " + Math.min(qs.length, paceQ) +
+        " — you are " + (diff === 0 ? "exactly on pace" : Math.abs(diff) + (diff > 0 ? " ahead" : " behind")) + "</p>"; })() +
     '<div class="card">' + qMeta(q) + stemHtml(q.stem) +
     '<p class="prompt">' + (isMulti ? "Select the two correct answers" : "Select one answer") + '</p><div class="stack">';
   q.options.forEach(function (opt, oi) {
     var picked = sel.indexOf(oi) >= 0;
-    html += '<button type="button" class="opt' + (picked ? " picked" : "") + '" data-act="testOption" data-i="' + oi + '" aria-pressed="' + picked + '"><span class="letter">' + LETTERS[oi] + "</span><span>" + esc(opt) + "</span></button>";
+    var struckT = ((S.struckSet || {})[S.index] || []).indexOf(oi) >= 0;
+    html += '<div class="optrow"><button type="button" class="opt' + (picked ? " picked" : "") + (struckT ? " struck" : "") +
+      '" data-act="testOption" data-i="' + oi + '" aria-pressed="' + picked + '"><span class="letter">' + LETTERS[oi] + "</span><span>" + esc(opt) + "</span></button>" +
+      '<button type="button" class="strikebtn' + (struckT ? " on" : "") + '" data-act="bfStrikeTest" data-i="' + oi +
+      '" aria-pressed="' + struckT + '" aria-label="' + (struckT ? "Restore option " : "Strike option ") + LETTERS[oi] + '">✕</button></div>';
   });
   html += "</div>";
   if (isMulti && sel.length === 1) html += '<p class="small dim">One more selection needed — this question counts as answered only with exactly two.</p>';
@@ -1587,7 +1713,7 @@ app.addEventListener("click", function (ev) {
       break;
     case "next":
       S.recorded = null; S.selected = []; S.draft = ""; S.revealed = false;
-      S.conf = null; S.guess = false; S.secondUsed = false; S.secondHint = ""; S._elapsed = null; S.speakScore = null; S.bfNoteOpen = false;
+      S.conf = null; S.guess = false; S.secondUsed = false; S.secondHint = ""; S.struck = []; S._elapsed = null; S.speakScore = null; S.bfNoteOpen = false;
       S.phase = "answering"; S.transcript = ""; S.typed = ""; S.result = null; S.listening = false;
       S.index += 1; S.qStart = Date.now();
       render(); window.scrollTo(0, 0);
@@ -1897,7 +2023,7 @@ function bfOnAnswer(q, correct) {
   if (!q) return;
   var x = bfX();
   bfSrsGrade("q:" + q.id, correct ? 2 : 0);
-  var conf = (S && S.screen === "quiz" && S.questions && S.questions[S.index] && S.questions[S.index].id === q.id) ? (S.conf || null) : null;
+  var conf = (S && S.screen === "quiz" && S.questions && S.questions[S.index] && S.questions[S.index].id === q.id) ? (S.conf || null) : (S && S.screen === "test" && S.confSet && S.questions) ? (S.confSet[S.questions.indexOf(q)] || null) : null;
   var guess = !!(S && ((S.screen === "quiz" && S.guess) || (S.screen === "test" && S.guessSet && S.questions && S.guessSet[S.questions.indexOf(q)])));
   var picked = (S && S.screen === "quiz" && S.selected) ? S.selected.slice() : [];
   x.hist.push({ id: q.id, subj: q.subject, ok: !!correct, ts: Date.now(),
@@ -2801,6 +2927,7 @@ function bfRenderHub(hub) {
     html = backHead("Practice") + '<div class="stack">' + bfSection("Questions & Tests — by subject") +
       bfRow("quizSetup", "Multiple Choice", "One subject or Compilation — timed, explanations, confidence + guess markers", QUESTIONS.length) +
       bfRow("testsSetup", "Tests", "Fixed numbered tests by subject + Mixed all-subjects tests, exam conditions", ["Mixed"].concat(SUBJECTS).reduce(function(a,x){return a+fixedTestsFor(x).length;},0)) +
+      bfRow("bfCombined100", "Combined 100 — Mixed Test (new)", "100 new BarForge-created select-two questions, every subject, one timed mixed test — distinct from the website bank", 100) +
       bfScreenRow("simulator", "NextGen Simulator", "Mixed single, select-two and short-answer set under one clock (simulator-lite, not the official exam)", "") +
       bfSection("Targeted Drills") + bfRow("bfStart", "Adaptive Practice — Targets Your Weak Topics", bfAdaptStatusLine(), "20", ' data-kind="adaptive"') +
       bfRow("bfStart", "Weak-Topic Drill", weak ? "Weakest now: " + weak.subject + (weak.acc == null ? "" : " · " + Math.round(weak.acc * 100) + "%") + " — 20 questions from your weakest subjects + mistakes" : "Answer questions first; then this targets your weakest subjects", "", ' data-kind="weak"') +
@@ -2849,6 +2976,7 @@ function bfRenderHub(hub) {
       (P.mc.length ? bfRow("mistakesCards", "Mistakes Cards", "Cards you marked Don't know", P.mc.length) : "") +
       bfRow("bfStart", "Spaced Repetition — Due Cards", dueC ? dueC + " cards due now" : "No cards due right now", dueC, ' data-kind="srsC"') +
       bfRow("bfStart", "Spaced Repetition — Due Questions", dueQ ? dueQ + " questions due now" : "No questions due right now", dueQ, ' data-kind="srsQ"') +
+      bfSection("Study Smarter") + bfScreenRow("top10", "Study Smarter — Top 10 + 10 More", "Mistake notebook · spaced repetition · weak drill · mistake flashcards · audio recap · NY vs federal · confidence · exam timer · explanation search · heat map · elimination strikes · distractor autopsy · mixed sprint · lecture chapters · teach-back · second-chance · highlight cards · transcript search · shortcuts · offline", "") +
       bfSection("Progress") + bfScreenRow("analytics", "Analytics", "Mastery %, heatmap, time, slow list, trap report, confidence calibration" +
         (pred.ready ? " · practice estimate " + pred.low + "–" + pred.high + "%" : ""), "") +
       bfScreenRow("traps", "Trap Library", (bfSub().traps || []).length + " exam traps — read the ones for your weakest subject", (bfSub().traps || []).length || "") +
@@ -2863,7 +2991,7 @@ function bfRenderHub(hub) {
       bfScreenRow("irac", "IRAC Builder", "Issue · Rule (number + name) · Application · Conclusion, with word count and rubric", "") +
       bfScreenRow("issue", "Issue-Spotting Drill", "List every issue in a fact pattern, then grade against the questions asked", "") +
       bfScreenRow("pt", "Performance Tasks", bfPtAll().length + " BarForge-created tasks, timed writing and self-grade rubric, plus official NCBE sample links", bfPtAll().length) +
-      bfSection("Speaking") + bfScreenRow("teach", "Teach-Back Recording", "Record yourself teaching a card, then score your explanation against the rule", "") +
+      bfSection("Speaking") + bfRow("bfStart", "Teach-Back Recording", "Record yourself teaching a card, then score your explanation against the rule and save it to your notes", "", ' data-kind="teach"') +
       bfRow("speakSetup", "Speak the Answer", "Voice answers scored by key terms, missing terms listed", "") +
       "</div>";
   } else {
@@ -3393,6 +3521,8 @@ function bfRenderTeach() {
     '<textarea id="bf-teach-text" class="field" rows="6" placeholder="Explain the rule, an example, and the trap…" data-bind="bfTeachText">' + esc(S.teachText || "") + "</textarea>" +
     '<div class="grid2 mt"><button type="button" class="goldbtn" data-act="bfTeachGrade">Score my teach-back</button>' +
     '<button type="button" class="ghostbtn" data-act="bfStart" data-kind="teach">New card</button></div>' +
+    '<button type="button" class="ghostbtn full mt" data-act="bfTeachSaveNote">Save teach-back to my notes</button>' +
+    (S.teachSaved ? '<p class="small gold" role="status" style="margin:.5rem 0 0">Saved — find it in Bookmarks, Flags, Notes &amp; Highlights.</p>' : "") +
     (S.teachResult ? '<div class="expl mt"><h3>Teach-back score: ' + S.teachResult.pct + '% of key terms</h3>' +
       '<p class="small" style="line-height:1.65">Covered: ' + esc(S.teachResult.hit.join(", ") || "—") +
       '<br>Missing: ' + esc(S.teachResult.missing.join(", ") || "nothing — full coverage") + "</p>" +
@@ -3435,7 +3565,7 @@ function bfRenderBackup() {
     (S.msg ? '<p class="small gold mt">' + esc(S.msg) + "</p>" : "") + "</div>" +
     '<div class="card mt"><h2>Offline cache</h2><p class="small" style="line-height:1.65;margin:0">' +
     "Cache the app assets (questions, cards, essays, podcasts text, code) in the browser Cache Storage so a loaded shell can reopen them without a connection, where the browser and host allow it. " +
-    "Honest limit: BarForge ships as assets only, with no service-worker file, so a fully cold offline launch depends on the host shell — keep the home-screen icon and test once in airplane mode.</p>" +
+    "Honest limit: a fully cold offline launch depends on the host shell — the newer shell registers a service worker, the older progress shell relies on this cache. Keep the home-screen icon and test once in airplane mode.</p>" +
     '<button type="button" class="goldbtn full mt" data-act="bfCache">Cache app assets for offline</button>' +
     (S.cacheMsg ? '<p class="small gold mt">' + esc(S.cacheMsg) + "</p>" : "") + "</div>";
 }
@@ -3478,6 +3608,9 @@ function bfRenderChecklists() {
 function bfRenderShortcuts() {
   var rows = [
     ["1 – 6", "Pick answer A–F in Multiple Choice, Tests and 1-Minute Drill"],
+    ["Shift + 1 – 6", "Strike / restore answer A–F (elimination mode)"],
+    ["→ / ←", "Next question / previous question in Tests"],
+    ["?", "Open this shortcuts screen"],
     ["Enter", "Check answer, then Next question"],
     ["F", "Flip flashcard"],
     ["K / J", "Know / Don't know on a flipped card"],
@@ -3517,6 +3650,7 @@ function bfRender(screen) {
   switch (screen) {
     case "hub": return bfRenderHub(S.hub || "practice");
     case "analytics": return bfRenderAnalytics();
+    case "top10": return bfRenderTop10();
     case "patterns": return bfRenderPatterns();
     case "audioCards": return bfRenderAudioCards();
     case "rules": return bfRenderRules();
@@ -3565,7 +3699,7 @@ function bfBack() {
   var hubScreens = ["quizSetup", "speakSetup", "cardsSetup", "testsSetup", "podcasts", "essays", "browse",
     "alarm", "transfer", "notebook", "mistakesEmpty", "analytics", "rules", "cases", "glossary", "diagrams",
     "mnemonics", "youtube", "mpre", "nyle", "searchAll", "saved", "simulator", "issue", "irac", "pt",
-    "teach", "pomodoro", "backup", "settings", "checklists", "shortcuts", "bfMsg", "drill", "patterns", "audioCards",
+    "teach", "pomodoro", "backup", "settings", "checklists", "shortcuts", "bfMsg", "drill", "patterns", "audioCards", "top10",
     "outlines", "blackletter", "nydist", "traps", "subjChecklists", "lectures", "essayRubric"];
   if (bfHub && hubScreens.indexOf(S.screen) >= 0) {
     if (S.screen === "notebook") nbStopAudio();
@@ -3607,11 +3741,12 @@ function bfToolbar() {
   var x = bfX(), id = key.slice(2);
   var isQ = key.indexOf("q:") === 0;
   var html = '<div class="bf-toolbar" role="group" aria-label="Study tools">';
-  if (S.screen === "quiz" && S.phase === "answering") {
+  if ((S.screen === "quiz" && S.phase === "answering") || (S.screen === "test" && !S.submitted)) {
+    var curConf = S.screen === "test" ? ((S.confSet || {})[S.index] || null) : S.conf;
     html += '<span class="small dim">Confidence:</span>' +
       [["low", "Low"], ["med", "Med"], ["high", "High"]].map(function (c) {
-        return '<button type="button" class="bf-tool' + (S.conf === c[0] ? " on" : "") +
-          '" data-act="bfConf" data-v="' + c[0] + '" aria-pressed="' + (S.conf === c[0]) + '">' + c[1] + "</button>";
+        return '<button type="button" class="bf-tool' + (curConf === c[0] ? " on" : "") +
+          '" data-act="bfConf" data-v="' + c[0] + '" aria-pressed="' + (curConf === c[0]) + '">' + c[1] + "</button>";
       }).join("");
   }
   if (S.screen === "quiz" || S.screen === "test") {
@@ -3894,6 +4029,25 @@ function bfStartKind(kind, el) {
     var pr = CARDS.filter(function (c) { return c.subject === "PR & NYLE"; });
     if (!pr.length) { bfMsg("MPRE Module", "No PR & NYLE cards are loaded in this bank."); return; }
     go({ screen: "cardsRun", title: "PR & NYLE Cards", cards: shuffle(pr), index: 0, flipped: false, knownCount: 0, mistakesMode: false });
+  } else if (kind === "sprint10") {
+    var sprintQs = [], usedIds = {};
+    shuffle(SUBJECTS.slice()).forEach(function (subj) {
+      var pool = QUESTIONS.filter(function (q) { return q.subject === subj && q.type !== "reveal" && !usedIds[q.id]; });
+      if (pool.length) { var pick = pool[Math.floor(Math.random() * pool.length)]; usedIds[pick.id] = 1; sprintQs.push(pick); }
+    });
+    while (sprintQs.length < 10) {
+      var rest = QUESTIONS.filter(function (q) { return q.type !== "reveal" && !usedIds[q.id]; });
+      if (!rest.length) break;
+      var extra = rest[Math.floor(Math.random() * rest.length)];
+      usedIds[extra.id] = 1; sprintQs.push(extra);
+    }
+    var sprintSess = newSession("quiz", "Mixed Sprint — 10 questions, all subjects", shuffle(sprintQs).slice(0, 10), false);
+    sprintSess.simEndsAt = Date.now() + sprintSess.questions.length * 108000;
+    go(sprintSess);
+    every(function () {
+      var t = document.getElementById("bf-sim-timer");
+      if (t && S.screen === "quiz") t.textContent = "Sprint time left " + fmtClock(Math.max(0, Math.ceil((S.simEndsAt - Date.now()) / 1000))) + " · 1.8 min/question pace";
+    }, 1000);
   } else if (kind === "savedQuiz") {
     var ids = x.flags.concat(x.bookmarks).filter(function (id, i, arr) { return arr.indexOf(id) === i; });
     var sqs = ids.map(function (id) { return QBYID[id]; }).filter(Boolean);
@@ -3913,6 +4067,7 @@ function bfClick(act, el) {
       (act === "bfSearchOpen" && el.getAttribute("data-kind") === "hl")) return bfHlClick(act, el);
   switch (act) {
     case "bfHub": go({ screen: "hub", hub: el.getAttribute("data-hub") }); return true;
+    case "bfTop10MqCards": return bfTop10Click(act, el);
     case "bfScreen": {
       var scr = el.getAttribute("data-screen");
       go({ screen: scr, term: "", ptIdx: null, msg: "", cacheMsg: "" });
@@ -3982,6 +4137,75 @@ function bfClick(act, el) {
       S.auto = !S.auto;
       bfAudioPrefs().auto = S.auto; save(); render(); return true;
     }
+    case "bfStrike": {
+      var si = Number(el.getAttribute("data-i"));
+      S.struck = S.struck || [];
+      if (S.struck.indexOf(si) >= 0) S.struck = S.struck.filter(function (v) { return v !== si; });
+      else {
+        S.struck.push(si);
+        S.selected = (S.selected || []).filter(function (v) { return v !== si; });
+      }
+      render(); return true;
+    }
+    case "bfStrikeTest": {
+      var ti = Number(el.getAttribute("data-i"));
+      S.struckSet = S.struckSet || {};
+      var cur = S.struckSet[S.index] || [];
+      if (cur.indexOf(ti) >= 0) cur = cur.filter(function (v) { return v !== ti; });
+      else {
+        cur.push(ti);
+        S.answers[S.index] = (S.answers[S.index] || []).filter(function (v) { return v !== ti; });
+      }
+      S.struckSet[S.index] = cur;
+      render(); return true;
+    }
+    case "option":
+      /* struck options cannot be selected until restored */
+      if ((S.struck || []).indexOf(Number(el.getAttribute("data-i"))) >= 0) return true;
+      return false;
+    case "testOption":
+      if (((S.struckSet || {})[S.index] || []).indexOf(Number(el.getAttribute("data-i"))) >= 0) return true;
+      return false;
+    case "bfChapterJump": {
+      var target = document.getElementById("bf-lec-sec-" + el.getAttribute("data-i"));
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      return true;
+    }
+    case "bfTeachSaveNote": {
+      var teachText = (S.teachText || "").trim();
+      if (!teachText) { S.teachSaved = false; }
+      else if (S.card) {
+        var tkey = "c:" + S.card.id;
+        x.notes[tkey] = ((x.notes[tkey] || "") + "\nTeach-back (" + localDateStr() + "): " + teachText).trim();
+        x.voiceNotes[tkey] = teachText;
+        S.teachSaved = true;
+        save();
+      }
+      render(); return true;
+    }
+    case "bfCombined100": {
+      var bySubj = {};
+      BF_COMBINED100.forEach(function (r) { (bySubj[r[1]] = bySubj[r[1]] || []).push(QBYID[r[0]]); });
+      var mixedQs = [], addedQ = true;
+      while (addedQ) { addedQ = false; SUBJECTS.forEach(function (s) {
+        if (bySubj[s] && bySubj[s].length) { mixedQs.push(bySubj[s].shift()); addedQ = true; } }); }
+      var cKey = "Combined 100 — Mixed Test", cSaved = P.fixedResume[cKey];
+      go({ screen: "test", title: cKey, fixedKey: cKey, questions: mixedQs,
+        index: cSaved ? Math.min(cSaved.index || 0, mixedQs.length - 1) : 0,
+        answers: cSaved && cSaved.answers && cSaved.answers.length === mixedQs.length ? cSaved.answers : mixedQs.map(function () { return []; }),
+        flagged: cSaved ? (cSaved.flagged || []) : [],
+        timeLeft: cSaved && cSaved.timeLeft > 0 ? cSaved.timeLeft : mixedQs.length * SEC_PER_Q,
+        submitted: false, timeUsed: 0, confirmSubmit: false, confirmLeave: false, reviewFilter: "all", expanded: [] });
+      every(function () {
+        if (S.screen !== "test" || S.submitted) return;
+        S.timeLeft = Math.max(0, S.timeLeft - 1);
+        var pill = document.getElementById("test-timer");
+        if (pill) { pill.textContent = fmtClock(S.timeLeft); pill.className = "timerpill" + (S.timeLeft <= 300 ? " low" : ""); }
+        if (S.timeLeft % 10 === 0) saveFixedResume();
+        if (S.timeLeft <= 0) submitTest(true);
+      }, 1000);
+      return true;
+    }
     case "bfToggle": {
       var k = el.getAttribute("data-key");
       x.settings[k] = !x.settings[k];
@@ -4001,7 +4225,7 @@ function bfClick(act, el) {
           var elim = q.options.map(function (_, i) { return i; }).filter(function (i) {
             return q.correct.indexOf(i) < 0 && S.selected.indexOf(i) < 0;
           })[0];
-          S.secondHint = "Second chance: not quite — one pick states the rule too broadly or on the wrong trigger." +
+          S.secondHint = "Second chance: not quite — focus on " + bfTopicOf(q).topic + ": one pick states the rule too broadly, on the wrong trigger, or for the wrong party." +
             (elim != null ? " You can eliminate " + LETTERS[elim] + "." : "") +
             " Change your answer and check again; this attempt now counts.";
           render();
@@ -4010,7 +4234,7 @@ function bfClick(act, el) {
       }
       return false;
     }
-    case "bfConf": S.conf = S.conf === el.getAttribute("data-v") ? null : el.getAttribute("data-v"); render(); return true;
+    case "bfConf": { var cv = el.getAttribute("data-v"); if (S.screen === "test") { S.confSet = S.confSet || {}; S.confSet[S.index] = S.confSet[S.index] === cv ? null : cv; } else S.conf = S.conf === cv ? null : cv; render(); return true; }
     case "bfGuess":
       if (S.screen === "test") { S.guessSet = S.guessSet || {}; S.guessSet[S.index] = !S.guessSet[S.index]; }
       else S.guess = !S.guess;
@@ -4288,7 +4512,7 @@ function bfClick(act, el) {
       var assets = ["assets/bf-init.js", "assets/bf-q1.js", "assets/bf-q2.js", "assets/bf-q3.js", "assets/bf-q4.js",
         "assets/bf-q5.js", "assets/bf-q6.js", "assets/bf-q7.js", "assets/bf-c.js", "assets/bf-e1.js",
         "assets/bf-e2.js", "assets/bf-e3.js", "assets/bf-p.js", "assets/bf-sub1.js", "assets/bf-sub2.js",
-        "assets/bf-sub3.js", "assets/bf-sub4.js", "assets/bf-sub5.js", "assets/bf-app.js", "assets/bf-app.css"];
+        "assets/bf-sub3.js", "assets/bf-sub4.js", "assets/bf-sub5.js", "assets/bf-sub6.js", "assets/bf-app.js", "assets/bf-app.css"];
       if (!window.caches) { S.cacheMsg = "Cache Storage is not available in this browser."; render(); return true; }
       window.caches.open("barforge-assets-v1").then(function (cache) {
         var done = 0, failed = 0;
@@ -4329,6 +4553,8 @@ function bfInput(bind, el) {
   }
   switch (bind) {
     case "bfSearch": return searchBind("bf-search-all");
+    case "bfTranscriptSearch": { S.transcriptTerm = el.value; var tpos = el.selectionStart; render(); var tin = document.getElementById("bf-transcript-search"); if (tin) { tin.focus(); try { tin.setSelectionRange(tpos, tpos); } catch (err) {} } return true; }
+    case "bfExplSearch": { S.explTerm = el.value; var epos = el.selectionStart; render(); var ein = document.getElementById("bf-expl-search"); if (ein) { ein.focus(); try { ein.setSelectionRange(epos, epos); } catch (err) {} } return true; }
     case "bfRule": return searchBind("bf-rule-search");
     case "bfGloss": return searchBind("bf-gloss-search");
     case "bfBl": return searchBind("bf-bl-search");
@@ -4367,6 +4593,17 @@ function bfKeydown(ev) {
     if (k === " ") { if (!clickAct("bfAudioPauseToggle")) clickAct("bfAudioPlay"); }
     else if (k === "k" || k === "K") clickAct("bfAudioGrade", '[data-known="1"]');
     else clickAct("bfAudioGrade", '[data-known="0"]');
+  } else if (ev.shiftKey && /^Digit[1-6]$/.test(ev.code || "")) {
+    var si2 = Number(ev.code.slice(5)) - 1;
+    ev.preventDefault();
+    if (S.screen === "quiz") clickAct("bfStrike", '[data-i="' + si2 + '"]');
+    else if (S.screen === "test") clickAct("bfStrikeTest", '[data-i="' + si2 + '"]');
+  } else if (k === "ArrowRight") {
+    if (!clickAct("next")) clickAct("testNext");
+  } else if (k === "ArrowLeft") {
+    clickAct("testPrev");
+  } else if (k === "?") {
+    go({ screen: "shortcuts" });
   } else if (/^[1-6]$/.test(k)) {
     var i = Number(k) - 1;
     if (S.screen === "quiz") clickAct("option", '[data-i="' + i + '"]');
@@ -4994,8 +5231,8 @@ function bfRenderNyDist() {
     rows.map(function (r) {
       return '<div class="card" style="padding:.875rem"><p class="kicker">' + esc(r.flag || "NY DISTINCTION") + " · " + esc(r.subject) + "</p>" +
         (r.title ? '<p class="small" style="margin:.375rem 0 0;line-height:1.65"><strong>' + esc(r.title) + "</strong></p>" : "") +
-        '<p class="small" style="margin:.375rem 0 0;line-height:1.65"><strong class="gold">New York:</strong> ' + esc(r.nyRule || r.distinction || "") + "</p>" +
-        (r.federalOrGeneral ? '<p class="small" style="margin:.375rem 0 0;line-height:1.65"><strong class="gold">Federal / general:</strong> ' + esc(r.federalOrGeneral) + "</p>" : "") +
+        '<div class="bf-nycompare"><div class="bf-nycol bf-nycol-ny"><p class="small" style="margin:0;line-height:1.65"><strong class="gold">New York</strong><br>' + esc(r.nyRule || r.distinction || "") + '</p></div>' +
+        '<div class="bf-nycol"><p class="small" style="margin:0;line-height:1.65"><strong class="gold">Federal / general</strong><br>' + esc(r.federalOrGeneral || "Same as the general rule — the New York point is the flagged trap below.") + "</p></div></div>" +
         '<p class="small" style="margin:.375rem 0 0;line-height:1.65"><strong class="gold">Trap:</strong> ' + esc(r.trap) + "</p>" +
         (r.example ? '<p class="small" style="margin:.375rem 0 0;line-height:1.65"><strong class="gold">Example:</strong> ' + esc(r.example) + "</p>" : "") + "</div>";
     }).join("") + "</div>" +
@@ -5050,11 +5287,12 @@ function bfRenderLectures() {
       ((lec.simplified && lec.simplified.keyRulesAndTraps) || []).map(function (t) {
         return '<p class="small" style="line-height:1.65;margin:.5rem 0 0">' + esc(t) + "</p>";
       }).join("") + "</div>" +
+      bfLectureChaptersHtml(lec) +
       bfDeepPageHtml(lec) +
       (Array.isArray(deep) && deep.length ?
         '<div class="card mb"><h2>Deep dive</h2>' +
-        deep.map(function (sec) {
-          return (sec.heading ? '<h3 style="margin:1rem 0 .375rem">' + esc(sec.heading) + "</h3>" : "") +
+        deep.map(function (sec, secI) {
+          return (sec.heading ? '<h3 id="bf-lec-sec-' + secI + '" style="margin:1rem 0 .375rem">' + esc(sec.heading) + "</h3>" : "") +
             '<p class="preline" style="line-height:1.7;margin:0">' + esc(sec.text || "") + "</p>";
         }).join("") + "</div>" : "") +
       '<div class="grid2"><button type="button" class="goldbtn" data-act="bfHearText" data-text="' +
@@ -5708,6 +5946,362 @@ function bfHlInit() {
     window.addEventListener("scroll", function () { if (!BF_HL.sheetOpen) bfHlHideBar(); }, { passive: true });
     window.addEventListener("resize", function () { if (!BF_HL.sheetOpen) bfHlHideBar(); });
   }
+}
+
+
+/* ============================================================
+   Top-10 improvements (Dec 23, 2026 — Gio order, app copy)
+   1 Mistake notebook grouped by subject/topic (rule + trap)
+   2 Spaced repetition due queue (questions + cards + mistake cards)
+   3 Weak drill — subjects under 70% first
+   4 Flashcards auto-created from mistakes
+   5 Audio recap — shortest Essentials podcast per subject
+   6 NY vs federal side-by-side compare
+   7 Confidence rating (quiz + tests, calibration summary)
+   8 Exam timer with pace check (tests)
+   9 Search inside explanations only
+   10 Progress heat map (subject + topic, red = weak)
+   Additive only: LS_KEY and all existing progress keys untouched;
+   new state reuses P.x.srs / P.x.hist / P.x.conf. No new tabs —
+   one screen inside the Review hub.
+   ============================================================ */
+function bfTop10MistakeCards() {
+  return notebookQuestions().map(function (q) {
+    var e = nbEntry(q), t = bfTopicOf(q);
+    return { id: "mqcard-" + q.id, subject: q.subject, topic: t.topic,
+      front: "From your mistake — " + q.subject + " · " + t.topic + ": state the black-letter rule and the trap.",
+      back: "**Rule:** " + e.rule + "\n**Trap:** " + e.trap + "\n**Hook:** " + e.hook,
+      source: "Auto-created from your Mistake Notebook" };
+  });
+}
+function bfTop10DueMistakeCards() {
+  var due = {};
+  bfDueKeys("c:").forEach(function (k) { due[k.slice(2)] = 1; });
+  return bfTop10MistakeCards().filter(function (c) { return due[c.id]; });
+}
+function bfTop10WeakRows() {
+  return bfSubjectStats().filter(function (r) { return r.answered >= 5 && r.acc != null && r.acc < 0.7; })
+    .sort(function (a, b) { return a.acc - b.acc; });
+}
+function bfTop10TopicHeat() {
+  var agg = {};
+  bfX().hist.forEach(function (h) {
+    var q = QBYID[h.id]; if (!q) return;
+    var key = q.subject + " · " + bfTopicOf(q).topic;
+    var a = agg[key] || { key: key, n: 0, ok: 0 };
+    a.n += 1; if (h.ok) a.ok += 1; agg[key] = a;
+  });
+  return Object.keys(agg).map(function (k) { return agg[k]; })
+    .filter(function (a) { return a.n >= 3; })
+    .sort(function (a, b) { return (a.ok / a.n) - (b.ok / b.n); }).slice(0, 18);
+}
+function bfTop10ExplSearch(term) {
+  var t = String(term || "").trim().toLowerCase();
+  if (t.length < 3) return [];
+  var out = [];
+  for (var i = 0; i < QUESTIONS.length && out.length < 30; i++) {
+    var q = QUESTIONS[i], expl = bfExpl(q) || "";
+    var at = expl.toLowerCase().indexOf(t);
+    if (at >= 0) out.push({ q: q, snippet: expl.slice(Math.max(0, at - 60), at + 140) });
+  }
+  return out;
+}
+function bfTop10Section(n, title, body) {
+  return '<h2 class="mt2">' + n + ". " + esc(title) + '</h2><div class="card">' + body + "</div>";
+}
+function bfRenderTop10() {
+  var x = bfX();
+  var nb = notebookQuestions();
+  var dueQ = bfDueKeys("q:").length, dueC = bfDueKeys("c:").length;
+  var dueMq = bfTop10DueMistakeCards().length;
+  var weak = bfTop10WeakRows();
+  var rows = bfSubjectStats();
+  var html = backHead("Study Smarter — Top 10 + 10 More");
+  html += '<p class="small dim" style="margin-top:0;line-height:1.6">Mistake notebook, spaced repetition, weak drill, mistake flashcards, audio recap, New York vs federal, confidence, exam timer, explanation search and progress heat map — all from your own progress on this link. Nothing resets.</p>';
+
+  /* 1 — mistake notebook by subject/topic */
+  var groups = {};
+  nb.forEach(function (q) {
+    var key = q.subject + " · " + bfTopicOf(q).topic;
+    groups[key] = (groups[key] || 0) + 1;
+  });
+  var gkeys = Object.keys(groups).sort(function (a, b) { return groups[b] - groups[a]; }).slice(0, 12);
+  html += bfTop10Section(1, "Mistake Notebook — by subject & topic",
+    nb.length
+      ? '<p class="small" style="margin:0 0 .5rem;line-height:1.6">' + nb.length + " entries (" + P.mq.length +
+        " still active). Biggest groups first — every entry carries the black-letter rule, the trap and a memory hook.</p>" +
+        gkeys.map(function (k) {
+          return '<div class="statrow"><span class="small">' + esc(k) + '</span><span class="small gold num">' + groups[k] + "</span></div>";
+        }).join("") +
+        '<button type="button" class="goldbtn full mt" data-act="notebook">Open Mistake Notebook</button>'
+      : '<p class="small dim" style="margin:0;line-height:1.6">No mistakes yet. Miss a question in Multiple Choice or Tests and it lands here automatically, grouped by subject and topic with rule + trap.</p>');
+
+  /* 2 — spaced repetition */
+  var nextDue = null;
+  Object.keys(x.srs).forEach(function (k) {
+    if (x.srs[k].due > Date.now() && (nextDue == null || x.srs[k].due < nextDue)) nextDue = x.srs[k].due;
+  });
+  html += bfTop10Section(2, "Spaced Repetition — due now",
+    '<p class="small" style="margin:0 0 .5rem;line-height:1.6">' + dueQ + " questions · " + dueC +
+    " cards due" + (dueMq ? " (including " + dueMq + " mistake flashcards)" : "") +
+    (nextDue ? ". Next review lands " + esc(new Date(nextDue).toLocaleString()) + "." : ".") +
+    " Wrong answers return in 10 minutes; correct answers push review out 1 → 3 → 7+ days until mastered.</p>" +
+    '<div class="grid2"><button type="button" class="goldbtn" data-act="bfStart" data-kind="srsQ"' + (dueQ ? "" : " disabled") +
+    '>Review due questions</button><button type="button" class="ghostbtn" data-act="bfStart" data-kind="srsC"' + (dueC ? "" : " disabled") +
+    ">Review due cards</button></div>");
+
+  /* 3 — weak drill under 70% */
+  html += bfTop10Section(3, "Weak Drill — under 70%",
+    weak.length
+      ? weak.map(function (r) {
+          return '<div class="statrow"><span class="small">' + esc(r.subject) + '</span><span class="small num" style="color:#fca5a5">' +
+            Math.round(r.acc * 100) + "% of " + r.answered + " · " + r.mistakes + " mistakes</span></div>";
+        }).join("") +
+        '<button type="button" class="goldbtn full mt" data-act="bfStart" data-kind="weak">One-tap weak drill (20 questions)</button>'
+      : '<p class="small dim" style="margin:0;line-height:1.6">No subject under 70% yet (needs 5+ answers in a subject). The weak drill targets your two weakest subjects plus mistake variants — never the same question twice.</p>' +
+        '<button type="button" class="goldbtn full mt" data-act="bfStart" data-kind="weak">Weak-topic drill</button>');
+
+  /* 4 — mistake flashcards */
+  html += bfTop10Section(4, "Flashcards from Your Mistakes",
+    nb.length
+      ? '<p class="small" style="margin:0 0 .5rem;line-height:1.6">' + nb.length +
+        " cards auto-created from your notebook — front asks for the rule + trap, back gives rule, trap and hook. Know / Don't know schedules them in spaced repetition.</p>" +
+        '<button type="button" class="goldbtn full" data-act="bfTop10MqCards">Flip mistake flashcards (' + nb.length + ")</button>"
+      : '<p class="small dim" style="margin:0;line-height:1.6">Miss a question and a flashcard is created from it automatically — rule on the back, trap and hook included.</p>');
+
+  /* 5 — audio recap per subject (existing Essentials podcasts) */
+  var recapRows = SUBJECTS.map(function (s) {
+    var eps = PODCASTS.filter(function (e) { return e.subject === s && !e.deep && e.audio; })
+      .sort(function (a, b) { return a.dur - b.dur; });
+    return eps.length ? { s: s, ep: eps[0], i: PODCASTS.indexOf(eps[0]) } : null;
+  }).filter(Boolean);
+  html += bfTop10Section(5, "Audio Recap — listen before you test",
+    '<p class="small dim" style="margin:0 0 .5rem;line-height:1.6">Shortest Essentials episode per subject — must-know rule + biggest trap, from your ' +
+    PODCASTS.length + " podcasts.</p><div class=\"stack\">" +
+    recapRows.map(function (r) {
+      return bfRow("podcastOpen", "🎧 " + r.s + " recap", r.ep.title + " · " + fmtClock(r.ep.dur), fmtClock(r.ep.dur),
+        ' data-i="' + r.i + '"');
+    }).join("") + "</div>");
+
+  /* 6 — NY vs federal */
+  var nyRows = bfSub().nyDistinctions || [];
+  html += bfTop10Section(6, "New York vs Federal — side by side",
+    '<p class="small" style="margin:0 0 .5rem;line-height:1.6">' + nyRows.length +
+    " flagged New York distinctions, each with the New York rule next to the federal/general rule, the trap and an example.</p>" +
+    '<button type="button" class="goldbtn full" data-act="bfScreen" data-screen="nydist">Compare NY vs federal (' + nyRows.length + ")</button>");
+
+  /* 7 — confidence */
+  var trap = bfTrapReport();
+  html += bfTop10Section(7, "Confidence Rating — sure or unsure?",
+    trap.confRows.map(function (r) {
+      return '<div class="statrow"><span class="small">Confidence: ' + esc(r.conf) + '</span><span class="small dim num">' +
+        (r.n ? r.acc + "% correct of " + r.n : "not used yet") + "</span></div>";
+    }).join("") +
+    '<p class="small dim" style="line-height:1.6;margin:.5rem 0 0">Rate Low / Med / High before checking in Multiple Choice and in Tests. High confidence with low accuracy is the hidden gap — those subjects need slow, careful reads.</p>');
+
+  /* 8 — exam timer */
+  html += bfTop10Section(8, "Exam Timer — real pace, no feedback",
+    '<p class="small" style="margin:0 0 .5rem;line-height:1.6">2:00 per question, one clock, answers hidden until you submit, auto-submit at zero — with a live pace check (ahead / behind) while you test.</p>' +
+    '<button type="button" class="goldbtn full" data-act="testsSetup">Start a timed test</button>');
+
+  /* 9 — search explanations */
+  var term = S.explTerm || "";
+  var hits = bfTop10ExplSearch(term);
+  html += bfTop10Section(9, "Search Inside Explanations",
+    '<label class="lbl small" for="bf-expl-search">Search explanation text only</label>' +
+    '<input id="bf-expl-search" class="field" placeholder="e.g. strict scrutiny, relation back, dead man…" data-bind="bfExplSearch" value="' + esc(term) + '" />' +
+    (term.trim().length < 3
+      ? '<p class="small dim" style="margin:.5rem 0 0">Type at least 3 characters — searches the explanation of every question, not the stem.</p>'
+      : '<p class="small dim" style="margin:.5rem 0">' + hits.length + " explanation matches" + (hits.length >= 30 ? " (first 30)" : "") + '</p><div class="stack">' +
+        hits.map(function (h) {
+          return bfRow("browseOpen", h.q.subject + " — explanation match", "…" + bfSnippet(h.snippet, 150) + "…", "",
+            ' data-id="' + esc(h.q.id) + '"');
+        }).join("") + "</div>"));
+
+  /* 10 — progress heat map */
+  var topicHeat = bfTop10TopicHeat();
+  html += bfTop10Section(10, "Progress Heat Map — red is weak",
+    '<div class="bf-heat">' + rows.map(function (r) {
+      return '<div class="bf-heatcell" style="background:' + bfHeatColor(r.acc) + '"><strong>' + esc(r.subject) +
+        "</strong><span>" + (r.acc == null ? "—" : Math.round(r.acc * 100) + "%") + '</span><span class="dim">' +
+        r.correct + "/" + r.answered + " · " + r.mastery + "% mastery</span></div>";
+    }).join("") + "</div>" +
+    (topicHeat.length
+      ? '<p class="small dim" style="margin:.75rem 0 .375rem">Weakest topics (3+ answers):</p>' +
+        topicHeat.map(function (a) {
+          var acc = a.ok / a.n;
+          return '<div class="statrow"><span class="small">' + esc(a.key) + '</span><span class="small num" style="color:' +
+            (acc < 0.5 ? "#fca5a5" : acc < 0.7 ? "#fdba74" : "#6ee7b7") + '">' + Math.round(acc * 100) + "% of " + a.n + "</span></div>";
+        }).join("")
+      : '<p class="small dim" style="margin:.5rem 0 0;line-height:1.6">Answer questions and your weakest topics light up here, reddest first.</p>'));
+  return html + bfNext10Sections();
+}
+function bfTop10Click(act, el) {
+  if (act === "bfTop10MqCards") {
+    var deck = bfTop10MistakeCards();
+    if (!deck.length) { bfMsg("Mistake Flashcards", "No notebook entries yet — miss a question first and its flashcard is created automatically."); return true; }
+    go({ screen: "cardsRun", title: "Flashcards from Your Mistakes", cards: shuffle(deck), index: 0, flipped: false, knownCount: 0, mistakesMode: false });
+    return true;
+  }
+  return false;
+}
+
+
+/* ============================================================
+   Next-10 improvements (Dec 23, 2026 — Gio order, app copy)
+   On top of the staged Top-10. Sections 11–20 on the same
+   Study Smarter screen (Review hub, no new tabs):
+   11 Elimination strike (quiz + tests, Shift+1–6)
+   12 Distractor autopsy (error-type label per wrong option)
+   13 Mixed 10-question sprint (all 9 subjects, 1.8 min/q)
+   14 Lecture chapters / topic jump (estimated timestamps)
+   15 Teach-back voice note (record + voice-to-text + save)
+   16 Second-chance hint (toggle surfaced, topic-aware hint)
+   17 Highlight → flashcard (verified existing, surfaced)
+   18 Podcast transcript search (approx. minute marker)
+   19 Keyboard shortcuts (verified existing + strike/arrows/?)
+   20 Offline cache (best effort, honest shell limit)
+   Additive only: LS_KEY and progress keys untouched.
+   ============================================================ */
+function bfAutopsyType(q, opt, i) {
+  if (q.correct.indexOf(i) >= 0) return "Correct — states the controlling rule on these facts";
+  var t = String(opt || "");
+  if (/\bnew york\b|\bcplr\b|\bny\b/i.test(t)) return "NY-vs-federal swap — applies the other jurisdiction's rule";
+  if (/\b(always|never|only|all|none|every|no one|in all cases|automatically)\b/i.test(t)) return "Overbroad / absolute — states the rule too broadly";
+  if (/\b(reasonable|strict scrutiny|preponderance|beyond a reasonable|clear and convincing|probable cause|substantial|de novo|abuse of discretion|rational basis|intermediate scrutiny)\b/i.test(t)) return "Wrong standard / burden of proof";
+  if (/\d/.test(t)) return "Wrong threshold / number — check the exact figure or period";
+  if (/\b(before|after|within|deadline|timely|untimely|prior to|subsequent|first|once|until)\b/i.test(t)) return "Wrong timing / trigger — right rule, wrong moment";
+  if (/\b(plaintiff|defendant|seller|buyer|landlord|tenant|prosecution|jury|judge|court)\b/i.test(t)) return "Wrong party / decision-maker — right rule, wrong actor";
+  return "Wrong rule element — misses an element, exception or defense";
+}
+function bfAutopsyHtml(q) {
+  if (!q || !q.options || q.type === "reveal") return "";
+  var trap = "";
+  try { trap = nbEntry(q).trap || ""; } catch (err) {}
+  return '<div class="expl mt"><h3>Distractor autopsy — why each option wins or traps</h3>' +
+    q.options.map(function (opt, i) {
+      var ok = q.correct.indexOf(i) >= 0;
+      return '<div class="bf-autopsy-row"><span class="letter">' + LETTERS[i] + '</span><span class="small" style="line-height:1.55">' +
+        '<strong style="color:' + (ok ? "#6ee7b7" : "#fca5a5") + '">' + esc(bfAutopsyType(q, opt, i)) + "</strong><br>" +
+        '<span class="dim">' + esc(bfSnippet(opt, 130)) + "</span></span></div>";
+    }).join("") +
+    (trap ? '<p class="small" style="line-height:1.6;margin:.5rem 0 0"><strong class="gold">The trap:</strong> ' + esc(bfSnippet(trap, 220)) + "</p>" : "") +
+    '<p class="small dim" style="line-height:1.6;margin:.375rem 0 0">Error-type labels are pattern guides — the explanation above controls.</p></div>';
+}
+function bfTranscriptSearch(term) {
+  var t = String(term || "").trim().toLowerCase();
+  if (t.length < 3) return [];
+  var out = [];
+  for (var i = 0; i < PODCASTS.length && out.length < 20; i++) {
+    var ep = PODCASTS[i], script = ep.script || "";
+    var at = script.toLowerCase().indexOf(t);
+    if (at < 0 && String(ep.topics || "").toLowerCase().indexOf(t) >= 0) at = 0;
+    if (at >= 0) {
+      out.push({ ep: ep, i: i, snippet: script.slice(Math.max(0, at - 60), at + 150),
+        estSec: script.length ? Math.round((ep.dur || 0) * at / script.length) : 0 });
+    }
+  }
+  return out;
+}
+function bfLectureChapters(lec) {
+  var heads = (lec.deep || []).map(function (s) { return s.heading; }).filter(Boolean);
+  if (heads.length < 2) {
+    heads = ((lec.simplified && lec.simplified.keyRulesAndTraps) || []).map(function (t) { return bfSnippet(t, 70); });
+  }
+  if (!heads.length) heads = [lec.title];
+  var dur = lec.durationSec || 0;
+  return heads.map(function (h, i) {
+    return { title: h, estSec: heads.length ? Math.round(dur * i / heads.length) : 0, i: i };
+  });
+}
+function bfLectureChaptersHtml(lec) {
+  var chapters = bfLectureChapters(lec);
+  if (chapters.length < 2) return "";
+  return '<div class="card mb"><h2>Chapters — jump to a topic</h2>' +
+    '<p class="small dim" style="margin:0 0 .5rem;line-height:1.6">Estimated positions in this lecture (the app holds lecture text + podcast audio, not embedded video timestamps). Tap a chapter to jump to that section here, or open a topic video search.</p><div class="stack">' +
+    chapters.map(function (c) {
+      var url = "https://www.youtube.com/results?search_query=" +
+        encodeURIComponent(lec.subject + " " + c.title + " bar exam lecture");
+      return '<div class="bf-chapter-row"><button type="button" class="rowbtn" style="flex:1" data-act="bfChapterJump" data-i="' + c.i + '">' +
+        '<span class="grow"><span class="t">' + esc(c.title) + '</span><span class="s">≈ ' + fmtClock(c.estSec) + " in the lecture / podcast</span></span></button>" +
+        '<a class="ghostbtn bf-chapter-video" href="' + url + '" target="_blank" rel="noopener noreferrer" aria-label="Video search for ' + esc(c.title) + '">▶ Video</a></div>';
+    }).join("") + "</div></div>";
+}
+function bfNext10Sections() {
+  var x = bfX();
+  var nb = notebookQuestions();
+  var html = '<h2 class="mt2" style="font-size:1.25rem">10 More — elimination, autopsy, sprint &amp; search</h2>';
+  /* 11 — elimination strike */
+  html += bfTop10Section(11, "Elimination Mode — strike options",
+    '<p class="small" style="margin:0 0 .5rem;line-height:1.6">In Multiple Choice and Tests, tap the ✕ beside any option to strike it through before you pick your two. Struck options cannot be selected; tap ✕ again to restore. Desktop: Shift+1–6 strikes A–F.</p>' +
+    '<button type="button" class="goldbtn full" data-act="quizSetup">Practice with elimination strikes</button>');
+  /* 12 — distractor autopsy */
+  var demoQ = nb[0] || QUESTIONS.filter(function (q) { return q.type === "multi2of6"; })[0];
+  html += bfTop10Section(12, "Distractor Autopsy — name the trap pattern",
+    '<p class="small" style="margin:0;line-height:1.6">After you check an answer, every option is labeled by error type — wrong standard, wrong party, wrong timing, wrong threshold, overbroad, or NY-vs-federal swap — so you recognize the pattern next time.</p>' +
+    (demoQ ? '<p class="small dim" style="margin:.5rem 0 0">Example' + (nb[0] ? " from your mistakes" : "") + " — " +
+      esc(demoQ.subject) + " · " + esc(bfTopicOf(demoQ).topic) + ":</p>" + bfAutopsyHtml(demoQ) : ""));
+  /* 13 — mixed sprint */
+  html += bfTop10Section(13, "Mixed Sprint — 10 questions, all subjects",
+    '<p class="small" style="margin:0 0 .5rem;line-height:1.6">One question from every subject plus one extra, interleaved, at exam pace (1.8 minutes per question, 18:00 total). Switching subjects builds discrimination between similar doctrines.</p>' +
+    '<button type="button" class="goldbtn full" data-act="bfStart" data-kind="sprint10">Start mixed 10 sprint</button>');
+  /* 14 — lecture chapters */
+  var lectures = bfLectures();
+  html += bfTop10Section(14, "Lecture Chapters — jump to the topic",
+    '<p class="small" style="margin:0 0 .5rem;line-height:1.6">' + lectures.length +
+    ' lectures now open with a chapter list — estimated timestamp per topic, one tap jumps to that section, ▶ Video opens a topic video search. Honest limit: the app has no embedded videos with real timestamps, so positions are estimates from lecture length.</p>' +
+    '<div class="grid2"><button type="button" class="goldbtn" data-act="bfScreen" data-screen="lectures">Open lectures</button>' +
+    '<button type="button" class="ghostbtn" data-act="bfScreen" data-screen="youtube">YouTube by topic</button></div>');
+  /* 15 — teach-back voice note */
+  var teachCount = Object.keys(x.teach || {}).length;
+  var voiceCount = Object.keys(x.voiceNotes || {}).length;
+  html += bfTop10Section(15, "Teach-Back Voice Note — explain it out loud",
+    '<p class="small" style="margin:0 0 .5rem;line-height:1.6">Record 60 seconds teaching a card, listen back, score it against the rule, and save the teach-back to your notes. ' +
+    teachCount + " teach-back" + (teachCount === 1 ? "" : "s") + " scored · " + voiceCount + " voice note" +
+    (voiceCount === 1 ? "" : "s") + ' saved. Recording stays on this device; nothing uploads.</p>' +
+    '<button type="button" class="goldbtn full" data-act="bfStart" data-kind="teach">Record a teach-back</button>');
+  /* 16 — second-chance hint */
+  html += bfTop10Section(16, "Second-Chance Hint — retry before it counts",
+    '<p class="small" style="margin:0 0 .5rem;line-height:1.6">First wrong check in Multiple Choice shows a topic-aware trap hint and one option you can eliminate, then lets you retry — the retry is what counts. Currently <strong class="gold">' +
+    (x.settings.secondChance ? "ON" : "OFF") + '</strong>.</p>' +
+    '<button type="button" class="ghostbtn full" data-act="bfToggle" data-key="secondChance">Second-Chance Mode: ' +
+    (x.settings.secondChance ? "ON — tap to turn off" : "OFF — tap to turn on") + "</button>");
+  /* 17 — highlight to flashcard (existing, verified) */
+  var hlCount = bfHlEntries().length;
+  html += bfTop10Section(17, "Highlight → Flashcard",
+    '<p class="small" style="margin:0 0 .5rem;line-height:1.6">Select any text anywhere — lecture, outline, explanation, transcript — tap <strong>🖍 Highlight → Card</strong>, and it becomes a flashcard in My Highlight Cards plus a Notebook entry, marked in the text when you return. ' +
+    hlCount + " highlight card" + (hlCount === 1 ? "" : "s") + ' saved.</p>' +
+    '<button type="button" class="goldbtn full" data-act="bfHlDeck">Open My Highlight Cards (' + hlCount + ")</button>");
+  /* 18 — transcript search */
+  var term = S.transcriptTerm || "";
+  var hits = bfTranscriptSearch(term);
+  html += bfTop10Section(18, "Podcast Transcript Search — find the minute",
+    '<label class="lbl small" for="bf-transcript-search">Search all ' + PODCASTS.length + ' episode transcripts</label>' +
+    '<input id="bf-transcript-search" class="field" placeholder="e.g. hearsay exception, Erie, consideration…" data-bind="bfTranscriptSearch" value="' + esc(term) + '" />' +
+    (term.trim().length < 3
+      ? '<p class="small dim" style="margin:.5rem 0 0">Type at least 3 characters — results show the episode and the approximate minute the rule is explained.</p>'
+      : '<p class="small dim" style="margin:.5rem 0">' + hits.length + " transcript matches" + (hits.length >= 20 ? " (first 20)" : "") + '</p><div class="stack">' +
+        hits.map(function (h) {
+          return bfRow("podcastOpen", "🎧 " + h.ep.title + " · ≈ " + fmtClock(h.estSec),
+            "…" + bfSnippet(h.snippet, 150) + "…", fmtClock(h.estSec), ' data-i="' + h.i + '"');
+        }).join("") + "</div>"));
+  /* 19 — keyboard shortcuts */
+  html += bfTop10Section(19, "Keyboard Shortcuts — desktop speed",
+    '<p class="small" style="margin:0 0 .5rem;line-height:1.7"><strong class="gold">1–6</strong> pick A–F · <strong class="gold">Shift+1–6</strong> strike A–F · <strong class="gold">Enter</strong> check / next · <strong class="gold">→ / ←</strong> next / previous in Tests · <strong class="gold">F</strong> flip · <strong class="gold">K / J</strong> know / don\'t know · <strong class="gold">B</strong> bookmark · <strong class="gold">G</strong> guess · <strong class="gold">/</strong> search · <strong class="gold">?</strong> shortcuts · <strong class="gold">Esc</strong> back. Shortcuts pause while you type.</p>' +
+    '<button type="button" class="ghostbtn full" data-act="bfScreen" data-screen="shortcuts">All keyboard shortcuts</button>');
+  /* 20 — offline */
+  var online = typeof navigator === "undefined" || navigator.onLine !== false;
+  var hasCache = typeof window !== "undefined" && !!window.caches;
+  var hasSw = typeof navigator !== "undefined" && !!navigator.serviceWorker;
+  html += bfTop10Section(20, "Offline Mode — best effort",
+    '<p class="small" style="margin:0 0 .5rem;line-height:1.6">Cache the app assets (questions, cards, essays, podcast text, code) so a loaded shell reopens without a connection. Status: ' +
+    (online ? "online" : "offline") + " · Cache Storage " + (hasCache ? "available" : "unavailable") +
+    " · service worker " + (hasSw ? "supported by this browser" : "not supported here") +
+    '. Honest limit: a fully cold offline launch depends on the host shell — the newer shell registers a service worker, the older progress shell relies on this cache. Podcast recordings stream and are not cached; test once in airplane mode.</p>' +
+    (S.cacheMsg ? '<p class="small gold" style="margin:0 0 .5rem">' + esc(S.cacheMsg) + "</p>" : "") +
+    '<div class="grid2"><button type="button" class="goldbtn" data-act="bfCache">Cache app assets for offline</button>' +
+    '<button type="button" class="ghostbtn" data-act="bfScreen" data-screen="backup">Backup &amp; offline</button></div>');
+  return html;
 }
 
 bfInit();
