@@ -14,10 +14,10 @@ window.BFProgressRecordAnswer=function(k,num,qId,earned){var m=String(qId).match
 window.BFProgressStats=function(k,num,vidTotal,podTotal){var e=window.BFProgressGet(k,num);
  var v=Object.keys(e.videos).length,p=Object.keys(e.podcasts).length;
  var ans=Object.keys(e.answers).length,score=Object.values(e.answers).reduce(function(a,b){return a+b},0);
- var sets=[0,1,2,3,4,5].map(function(s){var lo=s*50+1,hi=s*50+50,a=0,sc=0;
+ var sets=[0,1,2,3,4,5,6].map(function(s){var lo=s*50+1,hi=s*50+50,a=0,sc=0;
   Object.keys(e.answers).forEach(function(i){i=+i;if(i>=lo&&i<=hi){a++;sc+=e.answers[i]}});
   return{set:s+1,answered:a,total:hi-lo+1,score:sc}});
- var pct=Math.round(100*((vidTotal?Math.min(v,vidTotal)/vidTotal:0)+(podTotal?Math.min(p,podTotal)/podTotal:0)+ans/300)/3);
+ var pct=Math.round(100*((vidTotal?Math.min(v,vidTotal)/vidTotal:0)+(podTotal?Math.min(p,podTotal)/podTotal:0)+ans/350)/3);
  return{videos:v,vidTotal:vidTotal||0,podcasts:p,podTotal:podTotal||0,answered:ans,score:score,sets:sets,pct:pct}};
 window.BFProgressHtml=function(k,num,vidTotal,podTotal){try{localStorage.setItem('bf-last-lecture',JSON.stringify({k:k,num:num}));window.__bfLastLecture={k:k,num:num};var rec=JSON.parse(localStorage.getItem('bf-recent-lectures')||'[]').filter(function(x){return !(x.k===k&&x.num===num)});rec.unshift({k:k,num:num});localStorage.setItem('bf-recent-lectures',JSON.stringify(rec.slice(0,8)))}catch(e){}var s=window.BFProgressStats(k,num,vidTotal,podTotal);
  window.__bfProgressRefresh=function(){var el=document.getElementById('bf-progress-card');
@@ -26,15 +26,15 @@ window.BFProgressHtml=function(k,num,vidTotal,podTotal){try{localStorage.setItem
  +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:14px;">'
  +'<span>▶ Videos watched <b>'+s.videos+'/'+s.vidTotal+'</b></span>'
  +'<span>🎧 Podcasts played <b>'+s.podcasts+'/'+s.podTotal+'</b></span>'
- +'<span>✎ Questions answered <b>'+s.answered+'/300</b></span>'
+ +'<span>✎ Questions answered <b>'+s.answered+'/350</b></span>'
  +'<span>Score <b>'+s.score+'/'+s.answered+'</b>'+(s.answered?' ('+Math.round(100*s.score/s.answered)+'%)':'')+'</span>'
  +s.sets.map(function(t){return '<span>Test '+t.set+': <b>'+t.answered+'/'+t.total+'</b> · '+t.score+' pts</span>'}).join('')
  +'</div><div style="height:10px;background:#0002;border-radius:99px;margin-top:10px;overflow:hidden">'
  +'<div style="height:100%;width:'+s.pct+'%;background:#c9a227"></div></div>'
  +'<div style="font-size:12px;margin-top:4px;">'+s.pct+'% of this lecture · saved on this device</div></div>'};
 window.BFProgressLectureLabel=function(k,num,vidTotal,podTotal){var s=window.BFProgressStats(k,num,vidTotal,podTotal);
- return s.pct+'% · ▶ '+s.videos+'/'+s.vidTotal+' · 🎧 '+s.podcasts+'/'+s.podTotal+' · ✎ '+s.answered+'/300 · '+s.score+' pts'};
-window.BFSubjectProgressLabel=function(k,chapters){var a=0,sc=0,tot=chapters.length*300;chapters.forEach(function(c){var s=window.BFProgressStats(k,c.num,c.videos.length,c.podcasts.length);a+=s.answered;sc+=s.score});return '✎ '+a+'/'+tot+' answered · '+sc+' pts'+(a?' · '+Math.round(100*sc/a)+'%':'')};
+ return s.pct+'% · ▶ '+s.videos+'/'+s.vidTotal+' · 🎧 '+s.podcasts+'/'+s.podTotal+' · ✎ '+s.answered+'/350 · '+s.score+' pts'};
+window.BFSubjectProgressLabel=function(k,chapters){var a=0,sc=0,tot=chapters.length*350;chapters.forEach(function(c){var s=window.BFProgressStats(k,c.num,c.videos.length,c.podcasts.length);a+=s.answered;sc+=s.score});return '✎ '+a+'/'+tot+' answered · '+sc+' pts'+(a?' · '+Math.round(100*sc/a)+'%':'')};
 })();
 (function(){var d=document;function el(t,c,h){var e=d.createElement(t);if(c)e.className=c;if(h)e.innerHTML=h;return e}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
@@ -59,7 +59,7 @@ window.BF28LoadLectureMC=function(k,cb){if(window.BF_LECTURE_MC&&window.BF_LECTU
  var t0=Date.now();(function poll(){if(window.BF_LECTURE_MC&&window.BF_LECTURE_MC[k])return cb(true);
   if(Date.now()-t0>20000)return cb(false);setTimeout(poll,150)})()};
 (function(){var prev=window.getLectureQuestionBank;window.getLectureQuestionBank=function(k,num,title){
- var b=bf28MapBank(k,num);if(b&&b.length===300)return b;
+ var b=bf28MapBank(k,num);if(b&&b.length===350)return b;
  return typeof prev==='function'?prev(k,num,title):[]}})();
 
 window.bfPlayPodcast=function(btn,series,num){var url=window.BF_PODCAST_AUDIO&&window.BF_PODCAST_AUDIO[series+'|'+num];
@@ -74,16 +74,16 @@ window.bfPlayPodcast=function(btn,series,num){var url=window.BF_PODCAST_AUDIO&&w
 var btn=el('button','bf28-btn','2028 Tests + Lectures');d.body.appendChild(btn);
 var ORDER=['civpro','contracts','torts','busassoc','crim','evidence','conlaw','property','family'];
 function openPanel(){var old=d.querySelector('.bf28');if(old)old.remove();
-var p=el('div','bf28');p.innerHTML='<button id="bf28x">Close</button><h1>BarForge 2028</h1><p>Grouped by <b>subject → group → lecture</b>. Every lecture has its own YouTube videos, podcasts, and 300 multiple-choice questions (select two of six, July 2028 NextGen style). Combined subject tests cover every lecture.</p><div id="bf28main"></div>';d.body.appendChild(p);
+var p=el('div','bf28');p.innerHTML='<button id="bf28x">Close</button><h1>BarForge 2028</h1><p>Grouped by <b>subject → group → lecture</b>. Every lecture has its own YouTube videos, podcasts, and 350 multiple-choice questions (select two of six, July 2028 NextGen style). Combined subject tests cover every lecture.</p><div id="bf28main"></div>';d.body.appendChild(p);
 p.querySelector('#bf28x').onclick=function(){p.remove()};var m=p.querySelector('#bf28main');
 var lp=window.BF_LECTURE_PARTNERS||{subjects:{}};
 function counts(v){var vid=0,pod=0;v.chapters.forEach(function(c){vid+=c.videos.length;pod+=c.podcasts.length});return{vid:vid,pod:pod}}
 function home(){
  var cards=ORDER.filter(function(k){return lp.subjects[k]}).map(function(k){var v=lp.subjects[k],c=counts(v);
-  return '<div class="card"><h3>'+esc(v.name)+'</h3><p><span class="pill">'+v.chapters.length+' lectures</span><span class="pill">▶ '+c.vid+' videos</span><span class="pill">🎧 '+c.pod+' podcasts</span><span class="pill">'+(v.chapters.length*300)+' MC</span></p>'
-  +'<p><span class="pill">60 topics / lecture</span><span class="pill">'+esc(window.BFSubjectProgressLabel(k,v.chapters))+'</span></p><button data-subj="'+k+'">Open lectures</button><button data-combined="'+k+'">Combined subject test</button><button data-comp="'+k+'">Subject comprehensive · 50 MC</button></div>'}).join('');
+  return '<div class="card"><h3>'+esc(v.name)+'</h3><p><span class="pill">'+v.chapters.length+' lectures</span><span class="pill">▶ '+c.vid+' videos</span><span class="pill">🎧 '+c.pod+' podcasts</span><span class="pill">'+(v.chapters.length*350)+' MC</span></p>'
+  +'<p><span class="pill">70 topics / lecture</span><span class="pill">'+esc(window.BFSubjectProgressLabel(k,v.chapters))+'</span></p><button data-subj="'+k+'">Open lectures</button><button data-combined="'+k+'">Combined subject test</button><button data-comp="'+k+'">Subject comprehensive · 50 MC</button></div>'}).join('');
  var tests=window.BF_SITE_TESTS_2028||[];
- m.innerHTML='<p><span class="pill">189 lectures</span><span class="pill">56,700 MC</span><span class="pill">+450 subject comprehensive</span><span class="pill">300 MC / lecture</span><span class="pill">60 topics / lecture</span></p><h2>Subjects</h2><div class="grid">'+cards+'</div>'
+ m.innerHTML='<p><span class="pill">189 lectures</span><span class="pill">66,150 MC</span><span class="pill">+450 subject comprehensive</span><span class="pill">350 MC / lecture</span><span class="pill">70 topics / lecture</span></p><h2>Subjects</h2><div class="grid">'+cards+'</div>'
  +'<h2>Whole-subject tests (100 per subject)</h2><div class="grid">'+[...new Set(tests.map(function(q){return q.subject}))].map(function(x){return '<div class="card"><h3>'+esc(x)+'</h3><p>'+tests.filter(function(q){return q.subject==x}).length+' questions</p><button data-s="'+esc(x)+'">Start</button></div>'}).join('')
  +'<div class="card"><h3>Combined — All Subjects</h3><p>'+tests.length+' questions</p><button data-s="__all">Start</button></div></div>'
  +'<h2>Resource Gaps Covered</h2><div class="grid">'+(window.BF_RESOURCE_GAPS_2028||[]).map(function(g){return '<div class="card"><h3>'+esc(g.subject)+': '+esc(g.topic)+'</h3><p><b>Rule:</b> '+esc(g.rule)+'</p><p><b>Trap:</b> '+esc(g.trap)+'</p><p>'+esc(g.example)+'</p></div>'}).join('')+'</div>';
@@ -98,10 +98,10 @@ function subject(k){var v=lp.subjects[k];var groups=[];v.chapters.forEach(functi
  +groups.map(function(g){return '<div class="group"><h2>'+esc(g)+'</h2><div class="grid">'
   +v.chapters.filter(function(c){return c.group===g}).map(function(c){
    return '<div class="card"><p class="kind">Lecture '+c.num+'</p><h3>'+esc(c.topic)+'</h3>'
-   +'<p><span class="pill">▶ '+c.videos.length+' videos</span><span class="pill">🎧 '+c.podcasts.length+' podcasts</span><span class="pill">300 MC</span><span class="pill">60 topics</span></p><p><span class="pill">'+esc(window.BFProgressLectureLabel(k,c.num,c.videos.length,c.podcasts.length))+'</span></p>'
+   +'<p><span class="pill">▶ '+c.videos.length+' videos</span><span class="pill">🎧 '+c.podcasts.length+' podcasts</span><span class="pill">350 MC</span><span class="pill">70 topics</span></p><p><span class="pill">'+esc(window.BFProgressLectureLabel(k,c.num,c.videos.length,c.podcasts.length))+'</span></p>'
    +c.videos.map(function(x){return '<p>▶ <span class="kind">'+esc(x.kind)+'</span><br><a target="_blank" rel="noopener" href="'+esc(x.url)+'">'+esc(x.title)+'</a></p>'}).join('')
    +c.podcasts.map(function(x){return '<p>🎧 <span class="kind">'+esc(x.series)+' '+x.num+'</span><br>'+esc(x.title)+'</p>'}).join('')
-   +'<button data-lecture="'+c.num+'">Start 300 MC — Lecture '+c.num+'</button><button onclick="BFBookmarkToggle(\''+k+':'+c.num+'\',this)">☆ Bookmark</button></div>'}).join('')
+   +'<button data-lecture="'+c.num+'">Start 350 MC — Lecture '+c.num+'</button><button onclick="BFBookmarkToggle(\''+k+':'+c.num+'\',this)">☆ Bookmark</button></div>'}).join('')
   +'</div></div>'}).join('');
  m.querySelector('#bf28home').onclick=home;
  m.querySelector('#bf28comb').onclick=function(){combined(k)};
@@ -132,7 +132,7 @@ function runQuiz(title,qs,back,meta){
   var q=qs[i],ny=/New York|\bNY\b|CPLR|Penal Law|\bDRL\b|EPTL|RPAPL|\bBCL\b/.test(q.stem+' '+q.explanation+' '+(q.topic||''));
   var setNo=meta?Math.floor(((q.qnum||i+1)-1)/50)+1:0;
   m.innerHTML='<button id="bf28back">Back</button><h2>'+esc(title)+'</h2>'+hook()
-  +'<p>Question '+(i+1)+' / '+qs.length+(setNo?' · Test set '+setNo+' (50/50/50/50/50/50)':'')+' · <b>Select exactly two</b>'+(q.topic?' · '+esc(q.topic):'')+(ny?' <span class="pill">NY distinction</span>':'')
+  +'<p>Question '+(i+1)+' / '+qs.length+(setNo?' · Test set '+setNo+' (50×7)':'')+' · <b>Select exactly two</b>'+(q.topic?' · '+esc(q.topic):'')+(ny?' <span class="pill">NY distinction</span>':'')
   +' <label style="display:inline;background:none;padding:0"><input type="checkbox" id="bf28timed" '+(timed?'checked':'')+'> Timed</label> <span id="bf28clock"></span></p>'
   +'<p style="line-height:1.6">'+esc(q.stem)+'</p>'
   +q.options.map(function(o,j){return '<label><input type="checkbox" value="'+j+'"> '+esc(o)+'</label>'}).join('')
@@ -162,19 +162,19 @@ function lectureQuiz(k,num){loadMC(k,function(bank){var raw=bank[String(num)]||[
  var h=window.BFMemoryHook?window.BFMemoryHook(c?c.topic:''):null;
  m.innerHTML='<button id="bf28back">← Lectures</button><h2>'+esc(lp.subjects[k].name)+' — Lecture '+num+'</h2>'
  +(c?'<p>'+esc(c.topic)+'</p>':'')+(h?'<div class="card"><b>🧠 Remember it — '+h.acronym+'</b><br>'+h.hook+'</div>':'')
- +'<p>300 MC · 60 topics · select two of six · answered '+st.answered+'/300 · '+st.score+' pts</p>'
+ +'<p>350 MC · 70 topics · select two of six · answered '+st.answered+'/350 · '+st.score+' pts</p>'
  +'<div class="grid">'
- +'<div class="card"><h3>All 300</h3><p>Full lecture test</p><button data-set="all">Start</button></div>'
+ +'<div class="card"><h3>All 350</h3><p>Full lecture test</p><button data-set="all">Start</button></div>'
  +st.sets.map(function(t){return '<div class="card"><h3>Test '+t.set+' · '+t.total+' questions</h3><p>'+t.answered+'/'+t.total+' answered · '+t.score+' pts</p><button data-set="'+t.set+'">Start / resume</button></div>'}).join('')
  +'<div class="card"><h3>Mistake-only</h3><p>'+miss.length+' missed questions</p><button data-set="miss" '+(miss.length?'':'disabled')+'>Re-drill misses</button></div>'
  +'</div>';
  m.querySelector('#bf28back').onclick=function(){subject(k)};
  m.querySelectorAll('[data-set]').forEach(function(b){b.onclick=function(){var v=b.dataset.set;
   var qs=v==='all'?all:v==='miss'?miss:all.slice((+v-1)*50,(+v)*50);
-  runQuiz(lp.subjects[k].name+' — Lecture '+num+(v==='all'?' (300 MC)':v==='miss'?' — mistakes only':' — Test '+v),qs,function(){lectureQuiz(k,num)},{k:k,num:num})}});
+  runQuiz(lp.subjects[k].name+' — Lecture '+num+(v==='all'?' (350 MC)':v==='miss'?' — mistakes only':' — Test '+v),qs,function(){lectureQuiz(k,num)},{k:k,num:num})}});
  p.scrollTop=0})}
 function combined(k){loadMC(k,function(bank){var lectures=Object.keys(bank).sort(function(a,b){return a-b});var qs=[];
- for(var r=0;r<6;r++)lectures.forEach(function(n){var q=bank[n][r*50%300];if(q)qs.push({stem:q[0],options:q[1],answer:q[2],explanation:q[3],topic:'Lecture '+n+' · '+q[4]})});
+ for(var r=0;r<7;r++)lectures.forEach(function(n){var q=bank[n][r*50%350];if(q)qs.push({stem:q[0],options:q[1],answer:q[2],explanation:q[3],topic:'Lecture '+n+' · '+q[4]})});
  runQuiz(lp.subjects[k].name+' — Combined (every lecture, '+qs.length+' MC)',qs,function(){subject(k)})})}
 function compTest(k){loadMC(k,function(){var raw=(window.BF_SUBJECT_COMP||{})[k]||[];
  var qs=raw.map(function(q,i){return{stem:q[0],options:q[1],answer:q[2],explanation:q[3],topic:q[4],qnum:i+1}});
@@ -199,9 +199,9 @@ var css='.bf-easy-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.bf-easy
 var st=d.createElement('style');st.textContent=css;d.head.appendChild(st);
 window.BF50_IMPROVEMENTS={
  Access:['One-tap Continue','Search lectures & topics','Bookmarks','Recently viewed','Subject jump cards','Lecture number jump','Keyboard / focuses search','Back-to-top in panel','Sticky one-tap actions','48px tap targets'],
- Memory:['Memory hook per lecture','Acronym from lecture title','Trap-first reminder','Review queue (weak lectures)','Hook shown before tests','Repeat podcast one-tap','Summary before script','Chunked 50/50/50/50/50 tests','Select-two always','Explanation every option'],
- Practice:['300 MC per lecture','Combined subject test','Whole-subject 100','Mistake-only review','Timed or untimed','Instant feedback','Partial credit shown','Score per test set','Resume answered state','Weak-lecture drill'],
- Progress:['Videos watched count','Podcasts played count','Questions answered /300','Score and %','Per-set progress','Lecture % bar','Subject progress pills','Saved on device','No account needed','Progress survives reopen'],
+ Memory:['Memory hook per lecture','Acronym from lecture title','Trap-first reminder','Review queue (weak lectures)','Hook shown before tests','Repeat podcast one-tap','Summary before script','Chunked 50×7 tests','Select-two always','Explanation every option'],
+ Practice:['350 MC per lecture','Combined subject test','Whole-subject 100','Mistake-only review','Timed or untimed','Instant feedback','Partial credit shown','Score per test set','Resume answered state','Weak-lecture drill'],
+ Progress:['Videos watched count','Podcasts played count','Questions answered /350','Score and %','Per-set progress','Lecture % bar','Subject progress pills','Saved on device','No account needed','Progress survives reopen'],
  Comfort:['No extra tabs','Grouped by subject','Large readable type','High contrast gold/navy','Mobile single column','Focus outlines','Collapsed script','Videos first','Podcasts with Play','One floating button']};
 window.BFMemoryHook=function(topic){
  var words=String(topic||'').replace(/[^A-Za-z ]/g,' ').split(/\s+/).filter(function(w){return w.length>2&&!/^(the|and|for|with|lecture|chapter)$/i.test(w)});
@@ -239,12 +239,12 @@ function enhancePanel(p){
    var s=window.BFProgressStats(k,c.num,c.videos.length,c.podcasts.length);
    if(s.answered>0&&s.score/Math.max(1,s.answered)<0.7)weak.push({k:k,num:c.num,topic:c.topic,pct:Math.round(100*s.score/s.answered)})})});
   main.innerHTML='<h2>↻ Review weak lectures (&lt;70%)</h2>'+(weak.length?'<div class="grid">'+weak.slice(0,24).map(function(w){
-   return '<div class="card"><h3>'+w.k+' Lecture '+w.num+' — '+w.pct+'%</h3><p>'+w.topic+'</p><button data-weak="'+w.k+':'+w.num+'">Drill 300 MC</button></div>'}).join('')+'</div>'
+   return '<div class="card"><h3>'+w.k+' Lecture '+w.num+' — '+w.pct+'%</h3><p>'+w.topic+'</p><button data-weak="'+w.k+':'+w.num+'">Drill 350 MC</button></div>'}).join('')+'</div>'
    :'<p>No weak lectures yet — answer questions and lectures under 70% queue here for targeted repair.</p>');
   main.querySelectorAll('[data-weak]').forEach(function(b){b.onclick=function(){var a=b.dataset.weak.split(':');BF28LectureQuiz(a[0],+a[1])}})};
  bar.querySelector('[data-easy="bm"]').onclick=function(){var list=ls('bf-bookmarks')||[];
   main.innerHTML='<h2>★ Bookmarks</h2>'+(list.length?'<div class="grid">'+list.map(function(id){
-   return '<div class="card"><h3>'+id+'</h3><button data-bm="'+id+'">Open 300 MC</button></div>'}).join('')+'</div>'
+   return '<div class="card"><h3>'+id+'</h3><button data-bm="'+id+'">Open 350 MC</button></div>'}).join('')+'</div>'
    :'<p>No bookmarks yet — tap ☆ Bookmark on a lecture.</p>');
   main.querySelectorAll('[data-bm]').forEach(function(b){b.onclick=function(){var a=b.dataset.bm.split(':');BF28LectureQuiz(a[0],+a[1])}})};
 }
@@ -256,7 +256,7 @@ function enhanceLecture(){
  el.innerHTML='🧠 <b>Remember it — '+hook.acronym+'</b><br>'+hook.hook
   +'<div class="bf-easy-bar"><button onclick="document.querySelector(\'.media-stage\')?.scrollIntoView({behavior:\'smooth\'})">▶ Videos</button>'
   +'<button onclick="window.scrollBy({top:900,behavior:\'smooth\'})">🎧 Podcasts</button>'
-  +'<button onclick="if(window.BF28LectureQuiz&&window.__bfLastLecture)BF28LectureQuiz(window.__bfLastLecture.k,window.__bfLastLecture.num)">✎ 300 MC</button>'
+  +'<button onclick="if(window.BF28LectureQuiz&&window.__bfLastLecture)BF28LectureQuiz(window.__bfLastLecture.k,window.__bfLastLecture.num)">✎ 350 MC</button>'
   +'<button onclick="BFBookmarkToggle((window.__bfLastLecture?window.__bfLastLecture.k+\':\'+window.__bfLastLecture.num:\'lecture\'),this)">☆ Bookmark</button></div>';
  card.parentNode.insertBefore(el,card.nextSibling);
 }
@@ -301,7 +301,7 @@ function panelMain(){var p=d.querySelector('.bf28');return p?p.querySelector('#b
 function openLecture(k,num){if(window.BF28LectureQuiz)window.BF28LectureQuiz(k,num)}
 /* 1. Mistake notebook per lecture */
 function notebook(){var main=panelMain();if(!main)return;var miss=mistakes();
- main.innerHTML='<h2>📓 Mistake notebook</h2><p>'+miss.length+' missed questions, grouped by lecture. Tap a lecture to re-drill its 300 MC.</p><div class="grid" id="bf-nb">Loading explanations…</div>';
+ main.innerHTML='<h2>📓 Mistake notebook</h2><p>'+miss.length+' missed questions, grouped by lecture. Tap a lecture to re-drill its 350 MC.</p><div class="grid" id="bf-nb">Loading explanations…</div>';
  loadAll(function(banks){var by={};miss.forEach(function(m){var id=m.k+' Lecture '+m.num;(by[id]=by[id]||[]).push(m)});
   var el=d.getElementById('bf-nb');if(!el)return;
   el.innerHTML=Object.keys(by).length?Object.keys(by).sort().map(function(id){
@@ -323,7 +323,7 @@ function weakDrill(){var main=panelMain();if(!main)return;var miss=mistakes(),by
  miss.forEach(function(m){var id=m.k+':'+m.num;by[id]=(by[id]||0)+1});
  var rows=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
  main.innerHTML='<h2>🎯 Weak-topic drill</h2>'+(rows.length?'<div class="grid">'+rows.slice(0,24).map(function(id){var p=id.split(':');
-  return '<div class="card"><h3>'+esc(p[0])+' Lecture '+p[1]+'</h3><p>'+by[id]+' missed questions</p><button data-wd="'+id+'">Drill 300 MC</button></div>'}).join('')+'</div>'
+  return '<div class="card"><h3>'+esc(p[0])+' Lecture '+p[1]+'</h3><p>'+by[id]+' missed questions</p><button data-wd="'+id+'">Drill 350 MC</button></div>'}).join('')+'</div>'
  :'<p>No weak topics yet — misses will rank lectures here, most-missed first.</p>');
  main.querySelectorAll('[data-wd]').forEach(function(b){b.onclick=function(){var a=b.dataset.wd.split(':');openLecture(a[0],+a[1])}})}
 /* 4. Mistake flashcards */
@@ -365,7 +365,7 @@ function nyDrill(){var main=panelMain();if(!main)return;
   el.querySelectorAll('[data-ny]').forEach(function(b){b.onclick=function(){var a=b.dataset.ny.split(':');openLecture(a[0],+a[1])}})})}
 /* 9. Search explanations */
 function searchExpl(){var main=panelMain();if(!main)return;
- main.innerHTML='<h2>🔎 Search explanations</h2><div class="bf-top10"><input id="bf-sx" type="search" placeholder="e.g. Erie, hearsay, CPLR 3211…" style="flex:1;min-height:48px;font-size:16px;border-radius:12px;padding:10px"><button id="bf-sxb">Search all 56,700</button></div><div id="bf-sxr"></div>';
+ main.innerHTML='<h2>🔎 Search explanations</h2><div class="bf-top10"><input id="bf-sx" type="search" placeholder="e.g. Erie, hearsay, CPLR 3211…" style="flex:1;min-height:48px;font-size:16px;border-radius:12px;padding:10px"><button id="bf-sxb">Search all 66,150</button></div><div id="bf-sxr"></div>';
  function go(){var q=d.getElementById('bf-sx').value.toLowerCase().trim();var el=d.getElementById('bf-sxr');
   if(!q){el.innerHTML='';return}el.innerHTML='Searching…';
   loadAll(function(banks){var rows=[];
@@ -386,7 +386,7 @@ function heatMap(){var main=panelMain();if(!main)return;var lp=window.BF_LECTURE
    var s=window.BFProgressStats(k,c.num,c.videos.length,c.podcasts.length);
    var pct=s.answered?Math.round(100*s.score/s.answered):null;
    var bg=pct===null?'#445':pct>=80?'#c9a227':pct>=60?'#b7791f':'#a33';
-   return '<button data-heat="'+k+':'+c.num+'" title="'+esc(c.topic)+' — '+(pct===null?'not started':pct+'%, '+s.answered+'/300')+'" style="background:'+bg+';color:#fff">'+c.num+'</button>'}).join('')+'</div>'}).join('');
+   return '<button data-heat="'+k+':'+c.num+'" title="'+esc(c.topic)+' — '+(pct===null?'not started':pct+'%, '+s.answered+'/350')+'" style="background:'+bg+';color:#fff">'+c.num+'</button>'}).join('')+'</div>'}).join('');
  main.querySelectorAll('[data-heat]').forEach(function(b){b.onclick=function(){var a=b.dataset.heat.split(':');openLecture(a[0],+a[1])}})}
 function enhanceTop10(p){if(!p||p.querySelector('.bf-top10-bar'))return;
  var main=p.querySelector('#bf28main');if(!main)return;
@@ -674,4 +674,397 @@ function enhance(p){if(!p||p.querySelector('[data-c100]'))return;var bar=p.query
  var b=d.createElement('button');b.setAttribute('data-c100','1');b.textContent='🌐 Combined 100 (all subjects)';
  b.onclick=run;bar.appendChild(b)}
 new MutationObserver(function(){enhance(d.querySelector('.bf28'))}).observe(d.body,{childList:true,subtree:true});
+})();
+
+/* Next-10 (2028 set): daily weak-topic queue, rule-map diagrams per lecture,
+   essay issue-spotting drill, flashcard audio quiz, trap-pattern report,
+   prerequisite arrows, print/PDF test, progress export/import,
+   mastery certificate per subject (80%+), exam simulation (timed, no feedback). */
+(function(){
+var d=document;
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+window.BF_NEXT10_V2=['Daily weak-topic queue','Rule-map diagrams per lecture','Essay issue-spotting drill','Flashcard audio quiz','Trap-pattern report','Prerequisite arrows','Print / PDF test','Progress export / import','Mastery certificate per subject (80%+)','Exam simulation (full, timed, no feedback until end)'];
+var ORDER=['civpro','contracts','torts','busassoc','crim','evidence','conlaw','property','family'];
+var css='.bf-n10v2{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.bf-n10v2 button{min-height:48px;font-size:15px}'
++'.bf-map-node{display:inline-block;background:#123a6e;border:2px solid #c9a22788;border-radius:10px;padding:8px 10px;margin:4px;max-width:230px;vertical-align:top;font-size:13px;line-height:1.35;cursor:pointer;color:#fff;text-align:left}'
++'.bf-map-node.weak{border-color:#ff7b72}.bf-map-node.strong{border-color:#3fb950}.bf-arrow{color:#ffd95e;font-weight:800;margin:0 2px}'
++'.bf-bar{height:12px;background:#0004;border-radius:99px;overflow:hidden}.bf-bar>div{height:100%;background:#c9a227}'
++'.bf-cert{background:#fff8dc;color:#0a1e3f;border:6px double #c9a227;border-radius:16px;padding:28px;text-align:center;margin:14px 0}'
++'.bf-n10v2 select,.bf-n10v2 input,.bf-n10v2 textarea{font-size:16px;border-radius:10px;padding:10px;margin:4px}'
++'@media print{body>*{display:none!important}.bf28{display:block!important;position:static!important;background:#fff!important;color:#000!important}.bf28 button,.bf-n10v2,.bf-top10,.bf-next10,.bf-easy-bar{display:none!important}.bf28 .card{background:#fff!important;color:#000!important;border:1px solid #999}}';
+var st=d.createElement('style');st.textContent=css;d.head.appendChild(st);
+function panelMain(){var p=d.querySelector('.bf28');return p?p.querySelector('#bf28main'):null}
+function subjects(){return (window.BF_LECTURE_PARTNERS||{subjects:{}}).subjects}
+function subjOptions(sel){return ORDER.filter(function(k){return subjects()[k]}).map(function(k){
+ return '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+esc(subjects()[k].name)+'</option>'}).join('')}
+function lastLecture(){return ls('bf-last-lecture')||{k:'civpro',num:1}}
+function loadOne(k,cb){window.BF28LoadLectureMC(k,function(){cb((window.BF_LECTURE_MC||{})[k]||{})})}
+function loadAll(cb){var keys=ORDER.filter(function(k){return subjects()[k]}),i=0;
+ (function next(){if(i>=keys.length)return cb(window.BF_LECTURE_MC||{});
+  window.BF28LoadLectureMC(keys[i++],function(){next()})})()}
+function progress(){return ls('bf-lecture-progress-v1')||{}}
+function lecturePicker(id,sel){var last=lastLecture();sel=sel||last;
+ return '<div class="bf-n10v2"><select id="'+id+'-subj" aria-label="Subject">'+subjOptions(sel.k)+'</select>'
+ +'<input id="'+id+'-num" type="number" min="1" max="29" value="'+sel.num+'" style="width:90px" aria-label="Lecture number">'
+ +'<button id="'+id+'-go">Open</button></div>'}
+function pickerVal(id){return{k:d.getElementById(id+'-subj').value,num:Math.max(1,+d.getElementById(id+'-num').value||1)}}
+function uniqueTopics(raw){var seen={},out=[];raw.forEach(function(q,i){if(!seen[q[4]]){seen[q[4]]=1;out.push({topic:q[4],q:q,qnum:i+1})}});return out}
+function topicStats(k,num,raw){var ans=(progress()[k+':'+num]||{}).answers||{},by={};
+ raw.forEach(function(q,i){var t=by[q[4]]=by[q[4]]||{topic:q[4],answered:0,score:0,misses:0};
+  if(ans[i+1]!==undefined){t.answered++;t.score+=ans[i+1];if(ans[i+1]<1)t.misses++}});return by}
+/* generic select-two quiz with immediate feedback (weak queue) */
+function runQs(title,qs,back){
+ var main=panelMain();if(!main)return;var i=0,score=0;
+ function show(){
+  if(i>=qs.length){main.innerHTML='<h2>Done — '+esc(title)+'</h2><p>Score '+score+' / '+qs.length+' ('+Math.round(100*score/Math.max(1,qs.length))+'%)</p><button id="bf-v2-back">Back</button>';
+   main.querySelector('#bf-v2-back').onclick=back;return}
+  var x=qs[i],q=x.q;
+  main.innerHTML='<button id="bf-v2-back">Back</button><h2>'+esc(title)+'</h2><p>Question '+(i+1)+' / '+qs.length+' · <b>Select exactly two</b> · '+esc(x.k)+' Lecture '+x.num+' · '+esc(q[4])+'</p>'
+  +'<p style="line-height:1.6">'+esc(q[0])+'</p>'
+  +q[1].map(function(o,j){return '<label><input type="checkbox" value="'+j+'"> '+esc(o)+'</label>'}).join('')
+  +'<button id="bf-v2-check" disabled>Check (pick 2)</button><div id="bf-v2-exp"></div>';
+  main.querySelector('#bf-v2-back').onclick=back;
+  var boxes=[].slice.call(main.querySelectorAll('input[type=checkbox][value]')),check=main.querySelector('#bf-v2-check');
+  boxes.forEach(function(b){b.onchange=function(){var n=boxes.filter(function(y){return y.checked}).length;
+   if(n>2)b.checked=false;n=boxes.filter(function(y){return y.checked}).length;check.disabled=n!==2}});
+  check.onclick=function(){var sel=boxes.filter(function(y){return y.checked}).map(function(y){return +y.value});
+   var hits=q[2].filter(function(a){return sel.indexOf(a)>=0}).length,earned=hits===2?1:hits===1?0.5:0;score+=earned;
+   if(window.BFProgressRecordAnswer)window.BFProgressRecordAnswer(x.k,x.num,'bf28-'+x.k+'-'+x.num+'-'+x.qnum,earned);
+   main.querySelector('#bf-v2-exp').innerHTML='<p><b>'+(earned===1?'Correct — 1 pt':earned===0.5?'Partial — 0.5 pt':'Not quite — 0 pts')+'</b></p><p style="line-height:1.6">'+esc(q[3])+'</p><button id="bf-v2-next">Next</button>';
+   check.disabled=true;main.querySelector('#bf-v2-next').onclick=function(){i++;show()}};}
+ show();}
+/* 1. Daily weak-topic queue */
+function weakQueue(){
+ var main=panelMain();if(!main)return;
+ var today=new Date().toISOString().slice(0,10);
+ main.innerHTML='<h2>📅 Daily weak-topic queue — '+today+'</h2><p>Your weakest topics first (misses and low scores), refreshed from your saved answers. Start today\'s 20-question queue or drill a topic\'s lecture.</p><div id="bf-wq">Loading all subjects…</div>';
+ loadAll(function(banks){var el=d.getElementById('bf-wq');if(!el)return;
+  var prog=progress(),rows=[],missQs=[];
+  ORDER.forEach(function(k){var bank=banks[k]||{};
+   Object.keys(bank).forEach(function(num){var raw=bank[num],by=topicStats(k,+num,raw),ans=(prog[k+':'+num]||{}).answers||{};
+    Object.keys(by).forEach(function(t){var s=by[t];
+     if(s.answered>0)rows.push({k:k,num:+num,topic:t,answered:s.answered,score:s.score,misses:s.misses,pct:Math.round(100*s.score/s.answered)})});
+    raw.forEach(function(q,i){if(ans[i+1]!==undefined&&ans[i+1]<1)missQs.push({k:k,num:+num,qnum:i+1,q:q,earned:ans[i+1]})})})});
+  rows.sort(function(a,b){return a.pct-b.pct||b.misses-a.misses});
+  var top=rows.slice(0,20);
+  if(!rows.length){el.innerHTML='<p>No answered questions yet — answer a lecture test first and your weak topics will queue here daily.</p>';return}
+  el.innerHTML='<p><button id="bf-wq-start">▶ Start today\'s queue ('+Math.min(20,missQs.length)+' missed questions)</button></p>'
+  +'<div class="grid">'+top.map(function(r){
+   return '<div class="card"><h3>'+esc(r.topic)+'</h3><p>'+esc(subjects()[r.k].name)+' · Lecture '+r.num+' · '+r.pct+'% ('+r.score+'/'+r.answered+') · '+r.misses+' misses</p>'
+   +'<div class="bf-bar"><div style="width:'+r.pct+'%"></div></div>'
+   +'<button data-wq="'+r.k+':'+r.num+'">Drill lecture</button></div>'}).join('')+'</div>';
+  el.querySelectorAll('[data-wq]').forEach(function(b){b.onclick=function(){var a=b.dataset.wq.split(':');
+   if(window.BF28LectureQuiz)window.BF28LectureQuiz(a[0],+a[1])}});
+  var sb=el.querySelector('#bf-wq-start');
+  if(sb)sb.onclick=function(){missQs.sort(function(a,b){return a.earned-b.earned});
+   runQs('Daily weak-topic queue — '+today,missQs.slice(0,20),weakQueue)};});}
+/* 2. Rule-map diagrams per lecture */
+function ruleMap(sel){
+ var main=panelMain();if(!main)return;sel=sel||lastLecture();
+ main.innerHTML='<h2>🗺️ Rule map — diagram per lecture</h2><p>70 topic nodes in doctrine order, grouped by test (50×7). '
+ +'Green = strong, red = weak, gold = not started. Tap a node to drill its lecture; hover/tap title shows the governing rule.</p>'
+ +lecturePicker('bf-rm',sel)+'<div id="bf-rm-body">Loading…</div>';
+ d.getElementById('bf-rm-go').onclick=function(){ruleMap(pickerVal('bf-rm'))};
+ loadOne(sel.k,function(bank){var el=d.getElementById('bf-rm-body');if(!el)return;
+  var raw=bank[String(sel.num)]||[];
+  if(!raw.length){el.innerHTML='<p>No questions found for that lecture — check the lecture number.</p>';return}
+  var topics=uniqueTopics(raw),by=topicStats(sel.k,sel.num,raw);
+  var chap=(subjects()[sel.k].chapters||[]).filter(function(c){return c.num===sel.num})[0];
+  var html='<h3>'+esc(subjects()[sel.k].name)+' — Lecture '+sel.num+(chap?': '+esc(chap.topic):'')+'</h3>';
+  for(var t=0;t<7;t++){
+   html+='<div class="group"><h3>Test '+(t+1)+' · topics '+(t*10+1)+'–'+(t*10+10)+'</h3><div>';
+   topics.slice(t*10,t*10+10).forEach(function(x,j){
+    var s=by[x.topic]||{answered:0,score:0};
+    var cls=s.answered?(s.score/s.answered>=0.8?'strong':s.score/s.answered<0.6?'weak':''):'';
+    var rule=(x.q[3].split('. Trap:')[0]||'').replace(/^Governing rule — /,'');
+    html+=(j?'<span class="bf-arrow">→</span>':'')
+     +'<button class="bf-map-node '+cls+'" data-rm-drill="1" title="'+esc(rule)+'"><b>'+(t*10+j+1)+'. '+esc(x.topic)+'</b>'
+     +(s.answered?'<br>'+Math.round(100*s.score/s.answered)+'% ('+s.score+'/'+s.answered+')':'<br>not started')+'</button>'});
+   html+='</div>'+(t<6?'<p class="bf-arrow">⬇ builds into Test '+(t+2)+'</p>':'')+'</div>';}
+  el.innerHTML=html;
+  el.querySelectorAll('[data-rm-drill]').forEach(function(b){b.onclick=function(){
+   if(window.BF28LectureQuiz)window.BF28LectureQuiz(sel.k,sel.num)}});});}
+/* 3. Essay issue-spotting drill */
+function essayDrill(sel){
+ var main=panelMain();if(!main)return;sel=sel||lastLecture();
+ main.innerHTML='<h2>✍️ Essay issue-spotting drill</h2><p>Read the prompt, list every issue you spot (one per line), then reveal the checklist and self-grade. BarForge-created drill — not an official essay.</p>'
+ +lecturePicker('bf-es',sel)+'<div id="bf-es-body">Loading…</div>';
+ d.getElementById('bf-es-go').onclick=function(){essayDrill(pickerVal('bf-es'))};
+ loadOne(sel.k,function(bank){var el=d.getElementById('bf-es-body');if(!el)return;
+  var raw=bank[String(sel.num)]||[];if(!raw.length){el.innerHTML='<p>No lecture found — check the number.</p>';return}
+  var topics=uniqueTopics(raw),chap=(subjects()[sel.k].chapters||[]).filter(function(c){return c.num===sel.num})[0];
+  var daySeed=+new Date().toISOString().slice(0,10).replace(/-/g,'');
+  var issues=[];for(var j=0;j<6;j++)issues.push(topics[(daySeed+j*11)%topics.length]);
+  el.innerHTML='<div class="card"><h3>Prompt — '+esc(subjects()[sel.k].name)+' Lecture '+sel.num+'</h3>'
+  +'<p style="line-height:1.6">A dispute arises in New York touching <b>'+esc(chap?chap.topic:'this lecture')+'</b>. '
+  +'Counsel must advise on every doctrine this lecture covers that the facts could raise — elements, standards, '
+  +'exceptions, New York distinctions, procedure, and remedies. You have 15 minutes. List the issues before revealing the checklist.</p>'
+  +'<textarea id="bf-es-text" rows="8" style="width:100%" placeholder="One issue per line…"></textarea>'
+  +'<p><button id="bf-es-reveal">Reveal issue checklist</button> <span id="bf-es-timer"></span></p><div id="bf-es-list"></div></div>';
+  var t0=Date.now(),timer=setInterval(function(){var e=d.getElementById('bf-es-timer');
+   if(!e){clearInterval(timer);return}
+   var sec=Math.floor((Date.now()-t0)/1000);e.textContent='⏱ '+Math.floor(sec/60)+':'+('0'+sec%60).slice(-2)+' / 15:00'},500);
+  d.getElementById('bf-es-reveal').onclick=function(){
+   var list=d.getElementById('bf-es-list');
+   list.innerHTML='<h3>Issue checklist — tick each issue you spotted</h3>'
+   +issues.map(function(x,j){var rule=(x.q[3].split('. Trap:')[0]||'').replace(/^Governing rule — /,'');
+    return '<label><input type="checkbox" class="bf-es-hit"> <b>'+esc(x.topic)+'</b> — '+esc(rule)+'</label>'}).join('')
+   +'<p><button id="bf-es-grade">Grade my spotting</button> <span id="bf-es-score"></span></p>';
+   d.getElementById('bf-es-grade').onclick=function(){
+    var hits=[].slice.call(list.querySelectorAll('.bf-es-hit')).filter(function(x){return x.checked}).length;
+    d.getElementById('bf-es-score').textContent='Spotted '+hits+' / '+issues.length+' issues ('+Math.round(100*hits/issues.length)+'%)'
+     +(hits>=5?' — exam-ready spotting.':hits>=3?' — re-drill the missed topics in the rule map.':' — review this lecture, then retry.');};};});}
+/* 4. Flashcard audio quiz */
+function flashAudio(sel){
+ var main=panelMain();if(!main)return;sel=sel||lastLecture();
+ main.innerHTML='<h2>🎧 Flashcard audio quiz</h2><p>Listen to the question, say the two correct statements out loud, then flip the card.</p>'
+ +lecturePicker('bf-fa',sel)+'<div id="bf-fa-body">Loading…</div>';
+ d.getElementById('bf-fa-go').onclick=function(){flashAudio(pickerVal('bf-fa'))};
+ loadOne(sel.k,function(bank){var el=d.getElementById('bf-fa-body');if(!el)return;
+  var raw=bank[String(sel.num)]||[];if(!raw.length){el.innerHTML='<p>No lecture found — check the number.</p>';return}
+  var topics=uniqueTopics(raw),i=0,known=0,seen=0;
+  function speak(text){try{if(window.speechSynthesis){speechSynthesis.cancel();
+   var u=new SpeechSynthesisUtterance(text);u.rate=0.95;speechSynthesis.speak(u)}}catch(e){}}
+  function show(){var x=topics[i%topics.length],q=x.q;
+   el.innerHTML='<div class="card"><p class="kind">Card '+(i+1)+' / '+topics.length+' · known '+known+' / '+seen+'</p>'
+   +'<h3>'+esc(x.topic)+'</h3><p style="line-height:1.6">'+esc(q[0])+'</p>'
+   +q[1].map(function(o,j){return '<p>'+'ABCDEF'[j]+'. '+esc(o)+'</p>'}).join('')
+   +'<p><button id="bf-fa-listen">🔊 Listen</button><button id="bf-fa-flip">Flip card</button></p><div id="bf-fa-back"></div></div>';
+   d.getElementById('bf-fa-listen').onclick=function(){speak(x.topic+'. '+q[0]+' Options: '+q[1].join('. '))};
+   d.getElementById('bf-fa-flip').onclick=function(){
+    d.getElementById('bf-fa-back').innerHTML='<p><b>Correct: '+q[2].map(function(a){return 'ABCDEF'[a]}).join(' and ')+'</b></p>'
+    +'<p style="line-height:1.6">'+esc(q[3])+'</p>'
+    +'<p><button id="bf-fa-know">✓ I knew it</button><button id="bf-fa-learn">↻ Still learning</button></p>';
+    d.getElementById('bf-fa-know').onclick=function(){known++;seen++;i++;show()};
+    d.getElementById('bf-fa-learn').onclick=function(){seen++;i++;show()};};}
+  show();});}
+/* 5. Trap-pattern report */
+function trapType(q){
+ var t=(q[3]+' '+q[4]+' '+q[1].join(' ')).toLowerCase();
+ if(/new york|\bny\b|cplr|penal law|\bdrl\b|eptl|rpapl|\bbcl\b|\brpl\b/.test(t)&&/federal|\bfre\b|fr\.|u\.s\.c|constitution/.test(t))return 'NY-vs-federal swap';
+ if(/\b(days|months|years|deadline|timely|limitations|notice period|within \d)/.test(t))return 'Timing / deadline trap';
+ if(/\b(always|never|only|every|none|automatically|conclusively|regardless)\b/.test(t))return 'Absolute-word / overbreadth trap';
+ if(/\b(standard|scrutiny|reasonable|preponderance|clear and convincing|beyond a reasonable|strict|intermediate)\b/.test(t))return 'Wrong standard / scrutiny';
+ if(/\b(exception|unless|except|exempt|defense|privilege|waiver|consent)\b/.test(t))return 'Missed exception / defense';
+ if(/\b(plaintiff|defendant|movant|nonmovant|proponent|opponent|buyer|seller|landlord|tenant|grantor|grantee)\b/.test(t))return 'Wrong party / burden';
+ if(/\b(remedy|damages|injunction|specific performance|rescission|restitution)\b/.test(t))return 'Wrong remedy';
+ return 'Rule misstatement'}
+function trapReport(){
+ var main=panelMain();if(!main)return;
+ main.innerHTML='<h2>🪤 Trap-pattern report</h2><p>Your misses grouped by trap pattern — fix the pattern, not just the topic.</p><div id="bf-tr">Loading all subjects…</div>';
+ loadAll(function(banks){var el=d.getElementById('bf-tr');if(!el)return;
+  var prog=progress(),by={},total=0,topicMiss={};
+  ORDER.forEach(function(k){var bank=banks[k]||{};
+   Object.keys(bank).forEach(function(num){var ans=(prog[k+':'+num]||{}).answers||{};
+    bank[num].forEach(function(q,i){if(ans[i+1]!==undefined&&ans[i+1]<1){total++;
+     var ty=trapType(q);by[ty]=(by[ty]||0)+1;
+     var tk=k+' L'+num+' · '+q[4];topicMiss[tk]=(topicMiss[tk]||0)+1}})})});
+  if(!total){el.innerHTML='<p>No misses yet — your trap patterns will be reported here once you have some.</p>';return}
+  var types=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
+  var topTopics=Object.keys(topicMiss).sort(function(a,b){return topicMiss[b]-topicMiss[a]}).slice(0,10);
+  el.innerHTML='<p><b>'+total+' missed questions</b> · biggest trap: <b>'+esc(types[0])+'</b> ('+Math.round(100*by[types[0]]/total)+'% of misses)</p>'
+  +types.map(function(ty){var pct=Math.round(100*by[ty]/total);
+   return '<div class="card"><h3>'+esc(ty)+' — '+by[ty]+' ('+pct+'%)</h3><div class="bf-bar"><div style="width:'+pct+'%"></div></div></div>'}).join('')
+  +'<h3>Most-missed topics</h3><div class="grid">'+topTopics.map(function(t){
+   return '<div class="card"><p><b>'+esc(t)+'</b><br>'+topicMiss[t]+' misses</p></div>'}).join('')+'</div>'
+  +'<p><button id="bf-tr-queue">▶ Drill today\'s weak-topic queue</button></p>';
+  el.querySelector('#bf-tr-queue').onclick=weakQueue;});}
+/* 6. Prerequisite arrows */
+var CROSS_PREREQ={busassoc:'contracts',evidence:'civpro',family:'contracts',property:'contracts',crim:'conlaw',conlaw:'civpro'};
+function prereq(selK){
+ var main=panelMain();if(!main)return;selK=selK||lastLecture().k;
+ var v=subjects()[selK];if(!v)return;
+ main.innerHTML='<h2>➡️ Prerequisite arrows</h2><p>Lecture order is the prerequisite chain — each lecture builds on the one before it. '
+ +'Tap a lecture to open its 350 MC. Color shows your progress.</p>'
+ +'<div class="bf-n10v2"><select id="bf-pr-subj" aria-label="Subject">'+subjOptions(selK)+'</select><button id="bf-pr-go">Open</button></div>'
+ +(CROSS_PREREQ[selK]?'<p>Cross-subject prerequisite: <b>'+esc(subjects()[CROSS_PREREQ[selK]].name)+'</b> <span class="bf-arrow">➜</span> <b>'+esc(v.name)+'</b></p>':'')
+ +'<div>'+v.chapters.map(function(c,j){
+   var s=window.BFProgressStats?window.BFProgressStats(selK,c.num,c.videos.length,c.podcasts.length):{pct:0,answered:0};
+   var cls=s.answered?(s.pct>=60?'strong':s.pct<30?'weak':''):'';
+   return (j?'<span class="bf-arrow">➜</span>':'')
+   +'<button class="bf-map-node '+cls+'" data-pr="'+c.num+'"><b>L'+c.num+'</b> '+esc(c.topic)+'<br>'+s.pct+'% · '+s.answered+'/350 answered</button>'}).join('')
+ +'</div>';
+ d.getElementById('bf-pr-go').onclick=function(){prereq(d.getElementById('bf-pr-subj').value)};
+ main.querySelectorAll('[data-pr]').forEach(function(b){b.onclick=function(){
+  if(window.BF28LectureQuiz)window.BF28LectureQuiz(selK,+b.dataset.pr)}});}
+/* 7. Print / PDF test */
+function printTest(sel){
+ var main=panelMain();if(!main)return;sel=sel||lastLecture();
+ main.innerHTML='<h2>🖨️ Print / PDF test</h2><p>Pick a lecture and test set, generate a printable test with a separate answer key, then Print → Save as PDF.</p>'
+ +lecturePicker('bf-pt',sel)
+ +'<div class="bf-n10v2"><select id="bf-pt-set" aria-label="Test set">'
+ +[1,2,3,4,5,6,7].map(function(n){return '<option value="'+n+'">Test '+n+' (50 questions)</option>'}).join('')
+ +'<option value="all">All 350 questions</option></select><button id="bf-pt-gen">Generate printable test</button></div>'
+ +'<div id="bf-pt-body"></div>';
+ d.getElementById('bf-pt-go').onclick=function(){printTest(pickerVal('bf-pt'))};
+ d.getElementById('bf-pt-gen').onclick=function(){
+  var v=pickerVal('bf-pt'),set=d.getElementById('bf-pt-set').value;
+  loadOne(v.k,function(bank){var el=d.getElementById('bf-pt-body');if(!el)return;
+   var raw=bank[String(v.num)]||[];if(!raw.length){el.innerHTML='<p>No lecture found — check the number.</p>';return}
+   var qs=set==='all'?raw:raw.slice((+set-1)*50,(+set)*50);
+   var name=subjects()[v.k].name+' — Lecture '+v.num+(set==='all'?' (all 350 MC)':' — Test '+set+' (50 MC)');
+   el.innerHTML='<p><button id="bf-pt-print">🖨️ Print / Save as PDF</button></p>'
+   +'<div class="card"><h3>'+esc(name)+'</h3><p>Select exactly two of six. BarForge-created, July 2028 NextGen style — not official.</p>'
+   +qs.map(function(q,i){return '<p style="line-height:1.55"><b>'+(i+1)+'.</b> '+esc(q[0])+'<br>'
+     +q[1].map(function(o,j){return 'ABCDEF'[j]+'. '+esc(o)}).join('<br>')+'</p>'}).join('')
+   +'<h3 style="page-break-before:always">Answer key — '+esc(name)+'</h3>'
+   +qs.map(function(q,i){return '<p><b>'+(i+1)+': '+q[2].map(function(a){return 'ABCDEF'[a]}).join(', ')+'</b> · '+esc(q[4])+'<br>'+esc(q[3])+'</p>'}).join('')
+   +'</div>';
+   d.getElementById('bf-pt-print').onclick=function(){window.print()};});};}
+/* 8. Progress export / import */
+var EXPORT_KEYS=['bf-lecture-progress-v1','bf-bookmarks','bf-recent-lectures','bf-last-lecture','bf-highlight-cards','bf-spaced-repetition'];
+function exportImport(){
+ var main=panelMain();if(!main)return;
+ var data={app:'BarForge website',version:2,exportedAt:new Date().toISOString(),data:{}};
+ EXPORT_KEYS.forEach(function(k){var v=ls(k);if(v!==null&&v!==undefined)data.data[k]=v});
+ var text=JSON.stringify(data);
+ main.innerHTML='<h2>💾 Progress export / import</h2><p>Export saves your answers, bookmarks, and recent lectures from this device. '
+ +'Import restores them on another device or browser — it replaces the saved progress listed below.</p>'
+ +'<div class="card"><h3>Export</h3><textarea id="bf-ex-text" rows="6" style="width:100%">'+esc(text)+'</textarea>'
+ +'<p><button id="bf-ex-dl">⬇ Download progress file</button><button id="bf-ex-copy">Copy export text</button> <span id="bf-ex-msg"></span></p></div>'
+ +'<div class="card"><h3>Import</h3><textarea id="bf-im-text" rows="6" style="width:100%" placeholder="Paste exported progress text here…"></textarea>'
+ +'<p><input type="file" id="bf-im-file" accept=".json,application/json,text/plain">'
+ +'<button id="bf-im-go">Import progress</button> <span id="bf-im-msg"></span></p></div>';
+ d.getElementById('bf-ex-dl').onclick=function(){
+  var blob=new Blob([text],{type:'application/json'}),a=d.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='barforge-progress-'+new Date().toISOString().slice(0,10)+'.json';
+  d.body.appendChild(a);a.click();a.remove();};
+ d.getElementById('bf-ex-copy').onclick=function(){
+  var ta=d.getElementById('bf-ex-text');ta.select();
+  try{navigator.clipboard.writeText(ta.value)}catch(e){try{d.execCommand('copy')}catch(e2){}}
+  d.getElementById('bf-ex-msg').textContent='Copied.';};
+ var file=d.getElementById('bf-im-file');
+ file.onchange=function(){var f=file.files&&file.files[0];if(!f)return;
+  var r=new FileReader();r.onload=function(){d.getElementById('bf-im-text').value=String(r.result||'')};r.readAsText(f)};
+ d.getElementById('bf-im-go').onclick=function(){
+  var msg=d.getElementById('bf-im-msg'),parsed;
+  try{parsed=JSON.parse(d.getElementById('bf-im-text').value)}catch(e){msg.textContent='That text is not valid export JSON.';return}
+  var payload=parsed&&parsed.data?parsed.data:parsed;
+  if(!payload||typeof payload!=='object'||!payload['bf-lecture-progress-v1']){
+   msg.textContent='No BarForge progress found in that text.';return}
+  var n=0;EXPORT_KEYS.forEach(function(k){if(payload[k]!==undefined){ls(k,payload[k]);n++}});
+  msg.textContent='Imported '+n+' progress records — reopen the panel to see your restored progress.';};}
+/* 9. Mastery certificate per subject (80%+) */
+function certificates(){
+ var main=panelMain();if(!main)return;
+ var prog=progress();
+ var rows=ORDER.filter(function(k){return subjects()[k]}).map(function(k){
+  var answered=0,score=0;
+  subjects()[k].chapters.forEach(function(c){var a=(prog[k+':'+c.num]||{}).answers||{};
+   Object.keys(a).forEach(function(q){answered++;score+=a[q]})});
+  var pct=answered?Math.round(100*score/answered):0;
+  return{k:k,name:subjects()[k].name,answered:answered,score:score,pct:pct,earned:answered>=50&&pct>=80}});
+ main.innerHTML='<h2>🏆 Mastery certificates</h2><p>A subject certificate unlocks at <b>80% or higher</b> across at least 50 answered questions in that subject.</p>'
+ +'<div class="bf-n10v2"><input id="bf-cert-name" placeholder="Your name for the certificate" style="min-width:240px"></div>'
+ +rows.map(function(r){
+  return '<div class="card"><h3>'+esc(r.name)+' — '+r.pct+'%</h3><p>'+r.score+' pts / '+r.answered+' answered'
+  +(r.earned?' · <b>Certificate earned</b>':' · '+(r.answered<50?('answer '+(50-r.answered)+' more questions and hold 80%+'):'reach 80% to unlock'))+'</p>'
+  +'<div class="bf-bar"><div style="width:'+Math.min(100,r.pct)+'%"></div></div>'
+  +(r.earned?'<p><button data-cert="'+r.k+'">🏆 View / print certificate</button></p>':'')+'</div>'}).join('')
+ +'<div id="bf-cert-body"></div>';
+ main.querySelectorAll('[data-cert]').forEach(function(b){b.onclick=function(){
+  var r=rows.filter(function(x){return x.k===b.dataset.cert})[0];
+  var name=(d.getElementById('bf-cert-name').value||'').trim()||'BarForge Student';
+  d.getElementById('bf-cert-body').innerHTML='<div class="bf-cert"><p>🏆</p><h2>Certificate of Mastery</h2>'
+  +'<p>This certifies that</p><h3>'+esc(name)+'</h3>'
+  +'<p>has achieved <b>'+r.pct+'% mastery</b> in <b>'+esc(r.name)+'</b><br>'+r.score+' points across '+r.answered+' answered questions</p>'
+  +'<p>BarForge 2028 · '+new Date().toISOString().slice(0,10)+'</p>'
+  +'<p><button id="bf-cert-print">🖨️ Print / Save as PDF</button></p></div>';
+  d.getElementById('bf-cert-print').onclick=function(){window.print()};}});}
+/* 10. Exam simulation: full, timed, no feedback until end */
+function examSim(){
+ var main=panelMain();if(!main)return;
+ main.innerHTML='<h2>⏱️ Exam simulation</h2><p>Full timed simulation across every lecture of a subject. '
+ +'<b>No feedback until you submit</b> — answers, flags, and the clock only. 1.8 minutes per question.</p>'
+ +'<div class="bf-n10v2"><select id="bf-exam-subj" aria-label="Subject">'+subjOptions(lastLecture().k)+'</select>'
+ +'<select id="bf-exam-len" aria-label="Length"><option value="50">50 questions · 90 minutes</option>'
+ +'<option value="100">100 questions · 180 minutes</option></select>'
+ +'<button id="bf-exam-start">Start simulation</button></div><div id="bf-exam-body"></div>';
+ d.getElementById('bf-exam-start').onclick=function(){
+  var k=d.getElementById('bf-exam-subj').value,len=+d.getElementById('bf-exam-len').value;
+  loadOne(k,function(bank){
+   var lectures=Object.keys(bank).sort(function(a,b){return a-b}),pool=[];
+   lectures.forEach(function(num){bank[num].forEach(function(q,i){pool.push({k:k,num:+num,qnum:i+1,q:q})})});
+   if(!pool.length)return;
+   /* deterministic spread across lectures and test sets, rotated by date */
+   var seed=+new Date().toISOString().slice(0,10).replace(/-/g,''),qs=[];
+   for(var j=0;j<len;j++){var idx=Math.floor((j+0.5)*pool.length/len)+seed%97;qs.push(pool[idx%pool.length])}
+   var answers=qs.map(function(){return[]}),flags=qs.map(function(){return false}),i=0,done=false;
+   var deadline=Date.now()+len*108*1000,timer=null;
+   function fmt(ms){var s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/3600)+':'+('0'+Math.floor(s%3600/60)).slice(-2)+':'+('0'+s%60).slice(-2)}
+   function finish(){
+    if(done)return;done=true;clearInterval(timer);
+    var score=0,rows=qs.map(function(x,j){
+     var hits=x.q[2].filter(function(a){return answers[j].indexOf(a)>=0}).length;
+     var earned=hits===2?1:hits===1?0.5:0;score+=earned;
+     if(window.BFProgressRecordAnswer)window.BFProgressRecordAnswer(x.k,x.num,'bf28-'+x.k+'-'+x.num+'-'+x.qnum,earned);
+     return{x:x,sel:answers[j],earned:earned}});
+    main.innerHTML='<h2>Exam simulation complete — '+esc(subjects()[k].name)+'</h2>'
+    +'<p><b>Score '+score+' / '+len+' ('+Math.round(100*score/len)+'%)</b> · partial credit: one of two correct = 0.5 · answers saved to your progress.</p>'
+    +rows.map(function(r,j){
+     return '<div class="card"><p><b>'+(j+1)+'. Lecture '+r.x.num+' · '+esc(r.x.q[4])+' — '
+     +(r.earned===1?'Correct (1 pt)':r.earned===0.5?'Partial (0.5 pt)':'Incorrect (0 pts)')+'</b></p>'
+     +'<p style="line-height:1.55">'+esc(r.x.q[0])+'</p>'
+     +r.x.q[1].map(function(o,m){return '<p>'+(r.sel.indexOf(m)>=0?'☑':'☐')+' '+'ABCDEF'[m]+'. '+esc(o)
+       +(r.x.q[2].indexOf(m)>=0?' <b>✓ correct</b>':'')+'</p>'}).join('')
+     +'<p style="line-height:1.55">'+esc(r.x.q[3])+'</p></div>'}).join('')
+    +'<p><button id="bf-exam-again">New simulation</button></p>';
+    main.querySelector('#bf-exam-again').onclick=examSim;}
+   function show(){
+    var x=qs[i],q=x.q,answered=answers.filter(function(a){return a.length===2}).length;
+    main.innerHTML='<h2>⏱️ Exam simulation — '+esc(subjects()[k].name)+'</h2>'
+    +'<p>Question '+(i+1)+' / '+len+' · answered '+answered+'/'+len+' · <b>time left <span id="bf-exam-clock">'+fmt(deadline-Date.now())+'</span></b> · no feedback until submit</p>'
+    +'<p>Lecture '+x.num+' · '+esc(q[4])+' · <b>Select exactly two</b></p>'
+    +'<p style="line-height:1.6">'+esc(q[0])+'</p>'
+    +q[1].map(function(o,j){return '<label><input type="checkbox" value="'+j+'"'+(answers[i].indexOf(j)>=0?' checked':'')+'> '+esc(o)+'</label>'}).join('')
+    +'<div class="bf-n10v2"><button id="bf-exam-prev"'+(i?'':' disabled')+'>← Prev</button>'
+    +'<button id="bf-exam-flag">'+(flags[i]?'🚩 Flagged':'⚐ Flag for review')+'</button>'
+    +'<button id="bf-exam-next"'+(i<len-1?'':' disabled')+'>Next →</button>'
+    +'<button id="bf-exam-submit">Submit exam</button></div>'
+    +'<div>'+qs.map(function(_,j){return '<button data-exam-jump="'+j+'" style="min-width:44px;min-height:44px;margin:2px;'
+      +(j===i?'outline:3px solid #ffd95e;':'')+'">'+(j+1)+(flags[j]?'🚩':answers[j].length===2?'✓':'')+'</button>'}).join('')+'</div>';
+    var boxes=[].slice.call(main.querySelectorAll('input[type=checkbox][value]'));
+    boxes.forEach(function(b){b.onchange=function(){
+     var sel=boxes.filter(function(y){return y.checked}).map(function(y){return +y.value});
+     if(sel.length>2){b.checked=false;sel=boxes.filter(function(y){return y.checked}).map(function(y){return +y.value})}
+     answers[i]=sel;};});
+    main.querySelector('#bf-exam-prev').onclick=function(){if(i>0){i--;show()}};
+    main.querySelector('#bf-exam-next').onclick=function(){if(i<len-1){i++;show()}};
+    main.querySelector('#bf-exam-flag').onclick=function(){flags[i]=!flags[i];show()};
+    main.querySelectorAll('[data-exam-jump]').forEach(function(b){b.onclick=function(){i=+b.dataset.examJump;show()}});
+    main.querySelector('#bf-exam-submit').onclick=function(){
+     var un=answers.filter(function(a){return a.length!==2}).length;
+     if(un&&!window.confirm(un+' question(s) do not have exactly two selections. Submit anyway?'))return;
+     finish();};
+    clearInterval(timer);
+    timer=setInterval(function(){var c=d.getElementById('bf-exam-clock');
+     if(!c){clearInterval(timer);return}
+     var left=deadline-Date.now();c.textContent=fmt(left);
+     if(left<=0)finish()},500);}
+   show();});};}
+function enhanceV2(p){
+ if(!p||p.querySelector('.bf-n10v2-bar'))return;
+ var main=p.querySelector('#bf28main');if(!main)return;
+ var bar=d.createElement('div');bar.className='bf-n10v2 bf-n10v2-bar';
+ bar.innerHTML='<button data-v2="weak">📅 Daily weak queue</button>'
+ +'<button data-v2="map">🗺️ Rule maps</button>'
+ +'<button data-v2="essay">✍️ Essay issue-spotting</button>'
+ +'<button data-v2="flash">🎧 Flashcard audio</button>'
+ +'<button data-v2="trap">🪤 Trap-pattern report</button>'
+ +'<button data-v2="prereq">➡️ Prerequisites</button>'
+ +'<button data-v2="print">🖨️ Print / PDF test</button>'
+ +'<button data-v2="export">💾 Export / import</button>'
+ +'<button data-v2="cert">🏆 Mastery certificates</button>'
+ +'<button data-v2="exam">⏱️ Exam simulation</button>';
+ main.parentNode.insertBefore(bar,main);
+ var fn={weak:weakQueue,map:function(){ruleMap()},essay:function(){essayDrill()},
+  flash:function(){flashAudio()},trap:trapReport,prereq:function(){prereq()},
+  print:function(){printTest()},export:exportImport,cert:certificates,exam:examSim};
+ bar.querySelectorAll('[data-v2]').forEach(function(b){b.onclick=function(){fn[b.dataset.v2]()}});}
+new MutationObserver(function(){enhanceV2(d.querySelector('.bf28'))})
+ .observe(d.body,{childList:true,subtree:true});
+window.BFNext10V2={weakQueue:weakQueue,ruleMap:ruleMap,essayDrill:essayDrill,flashAudio:flashAudio,
+ trapReport:trapReport,prereq:prereq,printTest:printTest,exportImport:exportImport,
+ certificates:certificates,examSim:examSim};
 })();
