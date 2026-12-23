@@ -872,7 +872,7 @@
       } else {
         const totalCases = bfCaseTotals().total;
         const doneCount = STATE.completedCases.size;
-        const pct = Math.round((doneCount / totalCases) * 100);
+        const pct = Math.round((doneCount / (totalCases || 938)) * 100) || 0;
         const streak = computeStudyStreak();
         title.textContent = "Study Progress";
         body.innerHTML = `
@@ -1033,7 +1033,7 @@ Estimated Runtime: 10:30
       // Right sidebar: Study Progress
       const totalCases = bfCaseTotals().total;
       const doneCount = STATE.completedCases.size;
-      const pct = Math.round((doneCount / totalCases) * 100);
+      const pct = Math.round((doneCount / (totalCases || 938)) * 100) || 0;
       document.getElementById("right-progress-pct").textContent = `${pct}%`;
       document.getElementById("right-progress-count").textContent = `${doneCount} of ${totalCases} assigned cases complete`;
       document.getElementById("right-progress-bar").style.width = `${Math.max(pct, doneCount > 0 ? 2 : 0)}%`;
@@ -1206,7 +1206,7 @@ Estimated Runtime: 10:30
 
     function renderDashboardView() {
       const doneCount = STATE.completedCases.size;
-      const pct = Math.round((doneCount / bfCaseTotals().total) * 100);
+      const pct = Math.round((doneCount / (bfCaseTotals().total || 938)) * 100) || 0;
       const scaledNext = bfScaleFromPercent(pct);
 
       // ---- LERNO ANALYTICS (every figure comes from real saved progress) ----
@@ -2526,17 +2526,24 @@ Estimated Runtime: 10:30
       }
     }
 
-    // Initialize app on load
-    window.addEventListener("DOMContentLoaded", () => {
-      loadSavedProgress();
-      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
-      renderAll();
-      // Close the search results panel when clicking anywhere outside it
-      document.addEventListener("click", (event) => {
-        const wrap = document.querySelector(".global-search");
-        if (wrap && !wrap.contains(event.target)) {
-          closeSearchResults();
-        }
-      });
-    });
+    // Initialize app on load. Render main immediately: this script sits at the
+    // end of <body> (DOM above is parsed), while DOMContentLoaded waits for
+    // every deferred script (~125 files) — one slow CDN asset left main blank.
+    let __bfInitDone = false;
+    function bfInitApp() {
+      try {
+        loadSavedProgress();
+        applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+        renderAll();
+      } catch (e) { /* late scripts may add helpers; DOMContentLoaded re-renders */ }
+      if (!__bfInitDone) {
+        __bfInitDone = true;
+        document.addEventListener("click", (event) => {
+          const wrap = document.querySelector(".global-search");
+          if (wrap && !wrap.contains(event.target)) closeSearchResults();
+        });
+      }
+    }
+    if (document.getElementById("main-center-container")) bfInitApp();
+    window.addEventListener("DOMContentLoaded", bfInitApp);
   
