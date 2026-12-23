@@ -1449,7 +1449,7 @@ Estimated Runtime: 10:30
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <a class="btn btn-sm" href="https://www.youtube.com/watch?v=${bfEsc(main.id)}" target="_blank" rel="noopener">Watch on YouTube &#8599;</a>
               <button class="btn btn-sm" onclick="if(window.BFProgressMarkVideo)BFProgressMarkVideo('${subj.id}',${ch.num},'${bfEsc(main.id)}',this)">Mark video watched</button>
-              <button class="btn btn-sm" onclick="if(window.BF28LectureQuiz)BF28LectureQuiz('${subj.id}',${ch.num})">Start 100 MC &rarr;</button>
+              <button class="btn btn-sm" onclick="if(window.BF28LectureQuiz)BF28LectureQuiz('${subj.id}',${ch.num})">Start 150 MC &rarr;</button>
             </div>
           </div>
         </div>` : `
@@ -1476,7 +1476,7 @@ Estimated Runtime: 10:30
           <div class="eyebrow">MULTIPLE CHOICE · THIS LECTURE</div>
           <h2 class="serif-h2" style="margin:6px 0;">100 Questions — Lecture ${ch.num}</h2>
           <p style="font-size:13.5px;color:var(--text-secondary);">Select two of six · July 2028 NextGen style · explanations for every option.</p>
-          <button class="btn btn-primary" style="font-size:16px;padding:12px 26px;" onclick="if(window.BF28LectureQuiz)BF28LectureQuiz('${subj.id}',${ch.num})">Start 100 MC — Lecture ${ch.num} &rarr;</button>
+          <button class="btn btn-primary" style="font-size:16px;padding:12px 26px;" onclick="if(window.BF28LectureQuiz)BF28LectureQuiz('${subj.id}',${ch.num})">Start 150 MC — Lecture ${ch.num} &rarr;</button>
         </div>`;
       const scriptText = ch.lectureScript || generateLectureScript(subj, ch);
       return `
@@ -1766,16 +1766,16 @@ Estimated Runtime: 10:30
       `;
     }
 
-    // ---- TAB 4: TESTS (WHOLE-LECTURE TEST / MISTAKE-ONLY REVIEW + THIS LECTURE'S OWN 100 QUESTIONS) ----
+    // ---- TAB 4: TESTS (WHOLE-LECTURE TEST / MISTAKE-ONLY REVIEW + THIS LECTURE'S OWN 150 QUESTIONS) ----
     function renderTab4Tests(subj, ch) {
       const lectureBank = (typeof window.BF28LectureBank === "function") ? window.BF28LectureBank(subj.id, ch.num) : null;
-      if ((!lectureBank || lectureBank.length !== 100) && window.BF_LECTURE_MC && window.BF_LECTURE_MC[subj.id]) {
+      if ((!lectureBank || lectureBank.length !== 150) && window.BF_LECTURE_MC && window.BF_LECTURE_MC[subj.id]) {
         return `<div class="card" style="text-align:center;padding:32px 24px;"><div class="eyebrow">TESTS · LECTURE ${ch.num}</div>
-          <h2 class="serif-h2">100 Multiple-Choice Questions</h2>
-          <p>Test 1 · 33 questions | Test 2 · 33 questions | Test 3 · 34 questions</p>
+          <h2 class="serif-h2">150 Multiple-Choice Questions</h2>
+          <p>Test 1 · 50 questions | Test 2 · 50 questions | Test 3 · 50 questions</p>
           <p>Questions for this lecture could not be matched — please report Lecture ${ch.num}.</p></div>`;
       }
-      if (!lectureBank || lectureBank.length !== 100) {
+      if (!lectureBank || lectureBank.length !== 150) {
         if (typeof window.BF28LoadLectureMC === "function" && !(window.__bf28TestsLoading||{})[subj.id]) {
           window.__bf28TestsLoading = window.__bf28TestsLoading || {}; window.__bf28TestsLoading[subj.id] = true;
           window.BF28LoadLectureMC(subj.id, function(){ window.__bf28TestsLoading[subj.id] = false; if (typeof renderAll === "function") renderAll(); });
@@ -1783,14 +1783,14 @@ Estimated Runtime: 10:30
         return `
           <div class="card" style="text-align:center;padding:32px 24px;">
             <div class="eyebrow">TESTS · LECTURE ${ch.num}</div>
-            <h2 class="serif-h2" style="margin:6px 0;">100 Multiple-Choice Questions</h2>
-            <p style="font-size:14px;color:var(--text-secondary);">Test 1 · 33 questions &nbsp;|&nbsp; Test 2 · 33 questions &nbsp;|&nbsp; Test 3 · 34 questions<br>Select two of six · July 2028 NextGen style.</p>
-            <p style="font-size:14px;font-weight:700;margin-top:12px;">Loading the 100 questions for this lecture…</p>
+            <h2 class="serif-h2" style="margin:6px 0;">150 Multiple-Choice Questions</h2>
+            <p style="font-size:14px;color:var(--text-secondary);">Test 1 · 50 questions &nbsp;|&nbsp; Test 2 · 50 questions &nbsp;|&nbsp; Test 3 · 50 questions<br>Select two of six · July 2028 NextGen style.</p>
+            <p style="font-size:14px;font-weight:700;margin-top:12px;">Loading the 150 questions for this lecture…</p>
           </div>`;
       }
       const cumulativeBank = [];
-      // The lecture's questions are three tests. A 100-question bank is
-      // 33 / 33 / 34. The cumulative test is the separate mixed bank.
+      // The lecture's questions are three tests. A 150-question bank is
+      // 50 / 50 / 50. The cumulative test is the separate mixed bank.
       const _bankLen = lectureBank.length;
       const _sb1 = Math.floor(_bankLen / 3), _sb2 = Math.floor((2 * _bankLen) / 3);
       const TEST_SET_RANGES = [[0, _sb1], [_sb1, _sb2], [_sb2, _bankLen]];
