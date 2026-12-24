@@ -14,10 +14,10 @@ window.BFProgressRecordAnswer=function(k,num,qId,earned){var m=String(qId).match
 window.BFProgressStats=function(k,num,vidTotal,podTotal){var e=window.BFProgressGet(k,num);
  var v=Object.keys(e.videos).length,p=Object.keys(e.podcasts).length;
  var ans=Object.keys(e.answers).length,score=Object.values(e.answers).reduce(function(a,b){return a+b},0);
- var sets=[0,1,2,3,4,5,6].map(function(s){var lo=s*50+1,hi=s*50+50,a=0,sc=0;
+ var sets=[0,1,2,3,4,5,6,7,8,9].map(function(s){var lo=s*50+1,hi=s*50+50,a=0,sc=0;
   Object.keys(e.answers).forEach(function(i){i=+i;if(i>=lo&&i<=hi){a++;sc+=e.answers[i]}});
   return{set:s+1,answered:a,total:hi-lo+1,score:sc}});
- var pct=Math.round(100*((vidTotal?Math.min(v,vidTotal)/vidTotal:0)+(podTotal?Math.min(p,podTotal)/podTotal:0)+ans/350)/3);
+ var pct=Math.round(100*((vidTotal?Math.min(v,vidTotal)/vidTotal:0)+(podTotal?Math.min(p,podTotal)/podTotal:0)+ans/500)/3);
  return{videos:v,vidTotal:vidTotal||0,podcasts:p,podTotal:podTotal||0,answered:ans,score:score,sets:sets,pct:pct}};
 window.BFProgressHtml=function(k,num,vidTotal,podTotal){try{localStorage.setItem('bf-last-lecture',JSON.stringify({k:k,num:num}));window.__bfLastLecture={k:k,num:num};var rec=JSON.parse(localStorage.getItem('bf-recent-lectures')||'[]').filter(function(x){return !(x.k===k&&x.num===num)});rec.unshift({k:k,num:num});localStorage.setItem('bf-recent-lectures',JSON.stringify(rec.slice(0,8)))}catch(e){}var s=window.BFProgressStats(k,num,vidTotal,podTotal);
  window.__bfProgressRefresh=function(){var el=document.getElementById('bf-progress-card');
@@ -26,15 +26,15 @@ window.BFProgressHtml=function(k,num,vidTotal,podTotal){try{localStorage.setItem
  +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:14px;">'
  +'<span>▶ Videos watched <b>'+s.videos+'/'+s.vidTotal+'</b></span>'
  +'<span>🎧 Podcasts played <b>'+s.podcasts+'/'+s.podTotal+'</b></span>'
- +'<span>✎ Questions answered <b>'+s.answered+'/350</b></span>'
+ +'<span>✎ Questions answered <b>'+s.answered+'/500</b></span>'
  +'<span>Score <b>'+s.score+'/'+s.answered+'</b>'+(s.answered?' ('+Math.round(100*s.score/s.answered)+'%)':'')+'</span>'
  +s.sets.map(function(t){return '<span>Test '+t.set+': <b>'+t.answered+'/'+t.total+'</b> · '+t.score+' pts</span>'}).join('')
  +'</div><div style="height:10px;background:#0002;border-radius:99px;margin-top:10px;overflow:hidden">'
  +'<div style="height:100%;width:'+s.pct+'%;background:#c9a227"></div></div>'
  +'<div style="font-size:12px;margin-top:4px;">'+s.pct+'% of this lecture · saved on this device</div></div>'};
 window.BFProgressLectureLabel=function(k,num,vidTotal,podTotal){var s=window.BFProgressStats(k,num,vidTotal,podTotal);
- return s.pct+'% · ▶ '+s.videos+'/'+s.vidTotal+' · 🎧 '+s.podcasts+'/'+s.podTotal+' · ✎ '+s.answered+'/350 · '+s.score+' pts'};
-window.BFSubjectProgressLabel=function(k,chapters){var a=0,sc=0,tot=chapters.length*350;chapters.forEach(function(c){var s=window.BFProgressStats(k,c.num,c.videos.length,c.podcasts.length);a+=s.answered;sc+=s.score});return '✎ '+a+'/'+tot+' answered · '+sc+' pts'+(a?' · '+Math.round(100*sc/a)+'%':'')};
+ return s.pct+'% · ▶ '+s.videos+'/'+s.vidTotal+' · 🎧 '+s.podcasts+'/'+s.podTotal+' · ✎ '+s.answered+'/500 · '+s.score+' pts'};
+window.BFSubjectProgressLabel=function(k,chapters){var a=0,sc=0,tot=chapters.length*500;chapters.forEach(function(c){var s=window.BFProgressStats(k,c.num,c.videos.length,c.podcasts.length);a+=s.answered;sc+=s.score});return '✎ '+a+'/'+tot+' answered · '+sc+' pts'+(a?' · '+Math.round(100*sc/a)+'%':'')};
 })();
 (function(){var d=document;function el(t,c,h){var e=d.createElement(t);if(c)e.className=c;if(h)e.innerHTML=h;return e}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
@@ -53,13 +53,20 @@ var s=el('style');s.textContent=css;d.head.appendChild(s);
 function bf28MapBank(k,num){var raw=window.BF_LECTURE_MC&&window.BF_LECTURE_MC[k]&&window.BF_LECTURE_MC[k][String(num)];if(!raw)return null;
  return raw.map(function(q,i){return{id:'bf28-'+k+'-'+num+'-'+(i+1),subjectId:k,stem:q[0],options:q[1],correctIndices:q[2],explanation:q[3],topic:q[4],type:'multi2of6'}})}
 window.BF28LectureBank=bf28MapBank;
-window.BF28LoadLectureMC=function(k,cb){if(window.BF_LECTURE_MC&&window.BF_LECTURE_MC[k])return setTimeout(function(){cb(true)},0);
+window.BF28_MC_SPLIT={civpro:1,contracts:1,crim:1,conlaw:1,family:1,busassoc:1};
+window.BF28LoadLectureMC=function(k,cb){var need=(window.BF_LECTURE_PARTNERS&&window.BF_LECTURE_PARTNERS.subjects[k])?window.BF_LECTURE_PARTNERS.subjects[k].chapters.length:0;
+ function ready(){var b=window.BF_LECTURE_MC&&window.BF_LECTURE_MC[k];return b&&(!need||Object.keys(b).length>=need)}
+ if(ready())return setTimeout(function(){cb(true)},0);
  if(!window.__bf28McLoading)window.__bf28McLoading={};
- if(!window.__bf28McLoading[k]){window.__bf28McLoading[k]=true;var sc=d.createElement('script');sc.src=(function(){var me=[...document.scripts].filter(function(x){return /site2028-ui\.js/.test(x.src)})[0];return me?me.src.replace(/site2028-ui\.js.*$/,'lecture-mc-'+k+'.js'):'assets/js/lecture-mc-'+k+'.js'})();d.head.appendChild(sc)}
- var t0=Date.now();(function poll(){if(window.BF_LECTURE_MC&&window.BF_LECTURE_MC[k])return cb(true);
+ if(!window.__bf28McLoading[k]){window.__bf28McLoading[k]=true;
+  var me=[...document.scripts].filter(function(x){return /site2028-ui\.js/.test(x.src)})[0];
+  var base=me?me.src.replace(/site2028-ui\.js.*$/,''):'assets/js/';
+  var files=['lecture-mc-'+k+'.js'];if(window.BF28_MC_SPLIT[k])files.push('lecture-mc-'+k+'2.js');
+  files.forEach(function(f){var sc=d.createElement('script');sc.src=base+f;d.head.appendChild(sc)})}
+ var t0=Date.now();(function poll(){if(ready())return cb(true);
   if(Date.now()-t0>20000)return cb(false);setTimeout(poll,150)})()};
 (function(){var prev=window.getLectureQuestionBank;window.getLectureQuestionBank=function(k,num,title){
- var b=bf28MapBank(k,num);if(b&&b.length===350)return b;
+ var b=bf28MapBank(k,num);if(b&&b.length===500)return b;
  return typeof prev==='function'?prev(k,num,title):[]}})();
 
 window.bfPlayPodcast=function(btn,series,num){var url=window.BF_PODCAST_AUDIO&&window.BF_PODCAST_AUDIO[series+'|'+num];
@@ -74,16 +81,16 @@ window.bfPlayPodcast=function(btn,series,num){var url=window.BF_PODCAST_AUDIO&&w
 var btn=el('button','bf28-btn','2028 Tests + Lectures');d.body.appendChild(btn);
 var ORDER=['civpro','contracts','torts','busassoc','crim','evidence','conlaw','property','family'];
 function openPanel(){var old=d.querySelector('.bf28');if(old)old.remove();
-var p=el('div','bf28');p.innerHTML='<button id="bf28x">Close</button><h1>BarForge 2028</h1><p>Grouped by <b>subject → group → lecture</b>. Every lecture has its own YouTube videos, podcasts, and 350 multiple-choice questions (select two of six, July 2028 NextGen style). Combined subject tests cover every lecture.</p><div id="bf28main"></div>';d.body.appendChild(p);
+var p=el('div','bf28');p.innerHTML='<button id="bf28x">Close</button><h1>BarForge 2028</h1><p>Grouped by <b>subject → group → lecture</b>. Every lecture has its own YouTube videos, podcasts, and 500 multiple-choice questions (select two of six, July 2028 NextGen style). Combined subject tests cover every lecture.</p><div id="bf28main"></div>';d.body.appendChild(p);
 p.querySelector('#bf28x').onclick=function(){p.remove()};var m=p.querySelector('#bf28main');
 var lp=window.BF_LECTURE_PARTNERS||{subjects:{}};
 function counts(v){var vid=0,pod=0;v.chapters.forEach(function(c){vid+=c.videos.length;pod+=c.podcasts.length});return{vid:vid,pod:pod}}
 function home(){
  var cards=ORDER.filter(function(k){return lp.subjects[k]}).map(function(k){var v=lp.subjects[k],c=counts(v);
-  return '<div class="card"><h3>'+esc(v.name)+'</h3><p><span class="pill">'+v.chapters.length+' lectures</span><span class="pill">▶ '+c.vid+' videos</span><span class="pill">🎧 '+c.pod+' podcasts</span><span class="pill">'+(v.chapters.length*350)+' MC</span></p>'
-  +'<p><span class="pill">70 topics / lecture</span><span class="pill">'+esc(window.BFSubjectProgressLabel(k,v.chapters))+'</span></p><button data-subj="'+k+'">Open lectures</button><button data-combined="'+k+'">Combined subject test</button><button data-comp="'+k+'">Subject comprehensive · 50 MC</button></div>'}).join('');
+  return '<div class="card"><h3>'+esc(v.name)+'</h3><p><span class="pill">'+v.chapters.length+' lectures</span><span class="pill">▶ '+c.vid+' videos</span><span class="pill">🎧 '+c.pod+' podcasts</span><span class="pill">'+(v.chapters.length*500)+' MC</span></p>'
+  +'<p><span class="pill">100 topics / lecture</span><span class="pill">'+esc(window.BFSubjectProgressLabel(k,v.chapters))+'</span></p><button data-subj="'+k+'">Open lectures</button><button data-combined="'+k+'">Combined subject test</button><button data-comp="'+k+'">Subject comprehensive · 50 MC</button></div>'}).join('');
  var tests=window.BF_SITE_TESTS_2028||[];
- m.innerHTML='<p><span class="pill">189 lectures</span><span class="pill">66,150 MC</span><span class="pill">+450 subject comprehensive</span><span class="pill">350 MC / lecture</span><span class="pill">70 topics / lecture</span></p><h2>Subjects</h2><div class="grid">'+cards+'</div>'
+ m.innerHTML='<p><span class="pill">189 lectures</span><span class="pill">94,500 MC</span><span class="pill">+450 subject comprehensive</span><span class="pill">500 MC / lecture</span><span class="pill">100 topics / lecture</span></p><h2>Subjects</h2><div class="grid">'+cards+'</div>'
  +'<h2>Whole-subject tests (100 per subject)</h2><div class="grid">'+[...new Set(tests.map(function(q){return q.subject}))].map(function(x){return '<div class="card"><h3>'+esc(x)+'</h3><p>'+tests.filter(function(q){return q.subject==x}).length+' questions</p><button data-s="'+esc(x)+'">Start</button></div>'}).join('')
  +'<div class="card"><h3>Combined — All Subjects</h3><p>'+tests.length+' questions</p><button data-s="__all">Start</button></div></div>'
  +'<h2>Resource Gaps Covered</h2><div class="grid">'+(window.BF_RESOURCE_GAPS_2028||[]).map(function(g){return '<div class="card"><h3>'+esc(g.subject)+': '+esc(g.topic)+'</h3><p><b>Rule:</b> '+esc(g.rule)+'</p><p><b>Trap:</b> '+esc(g.trap)+'</p><p>'+esc(g.example)+'</p></div>'}).join('')+'</div>';
@@ -98,10 +105,10 @@ function subject(k){var v=lp.subjects[k];var groups=[];v.chapters.forEach(functi
  +groups.map(function(g){return '<div class="group"><h2>'+esc(g)+'</h2><div class="grid">'
   +v.chapters.filter(function(c){return c.group===g}).map(function(c){
    return '<div class="card"><p class="kind">Lecture '+c.num+'</p><h3>'+esc(c.topic)+'</h3>'
-   +'<p><span class="pill">▶ '+c.videos.length+' videos</span><span class="pill">🎧 '+c.podcasts.length+' podcasts</span><span class="pill">350 MC</span><span class="pill">70 topics</span></p><p><span class="pill">'+esc(window.BFProgressLectureLabel(k,c.num,c.videos.length,c.podcasts.length))+'</span></p>'
+   +'<p><span class="pill">▶ '+c.videos.length+' videos</span><span class="pill">🎧 '+c.podcasts.length+' podcasts</span><span class="pill">500 MC</span><span class="pill">100 topics</span></p><p><span class="pill">'+esc(window.BFProgressLectureLabel(k,c.num,c.videos.length,c.podcasts.length))+'</span></p>'
    +c.videos.map(function(x){return '<p>▶ <span class="kind">'+esc(x.kind)+'</span><br><a target="_blank" rel="noopener" href="'+esc(x.url)+'">'+esc(x.title)+'</a></p>'}).join('')
    +c.podcasts.map(function(x){return '<p>🎧 <span class="kind">'+esc(x.series)+' '+x.num+'</span><br>'+esc(x.title)+'</p>'}).join('')
-   +'<button data-lecture="'+c.num+'">Start 350 MC — Lecture '+c.num+'</button><button onclick="BFBookmarkToggle(\''+k+':'+c.num+'\',this)">☆ Bookmark</button></div>'}).join('')
+   +'<button data-lecture="'+c.num+'">Start 500 MC — Lecture '+c.num+'</button><button onclick="BFBookmarkToggle(\''+k+':'+c.num+'\',this)">☆ Bookmark</button></div>'}).join('')
   +'</div></div>'}).join('');
  m.querySelector('#bf28home').onclick=home;
  m.querySelector('#bf28comb').onclick=function(){combined(k)};
@@ -132,7 +139,7 @@ function runQuiz(title,qs,back,meta){
   var q=qs[i],ny=/New York|\bNY\b|CPLR|Penal Law|\bDRL\b|EPTL|RPAPL|\bBCL\b/.test(q.stem+' '+q.explanation+' '+(q.topic||''));
   var setNo=meta?Math.floor(((q.qnum||i+1)-1)/50)+1:0;
   m.innerHTML='<button id="bf28back">Back</button><h2>'+esc(title)+'</h2>'+hook()
-  +'<p>Question '+(i+1)+' / '+qs.length+(setNo?' · Test set '+setNo+' (50×7)':'')+' · <b>Select exactly two</b>'+(q.topic?' · '+esc(q.topic):'')+(ny?' <span class="pill">NY distinction</span>':'')
+  +'<p>Question '+(i+1)+' / '+qs.length+(setNo?' · Test set '+setNo+' (50×10)':'')+' · <b>Select exactly two</b>'+(q.topic?' · '+esc(q.topic):'')+(ny?' <span class="pill">NY distinction</span>':'')
   +' <label style="display:inline;background:none;padding:0"><input type="checkbox" id="bf28timed" '+(timed?'checked':'')+'> Timed</label> <span id="bf28clock"></span></p>'
   +'<p style="line-height:1.6">'+esc(q.stem)+'</p>'
   +q.options.map(function(o,j){return '<label><input type="checkbox" value="'+j+'"> '+esc(o)+'</label>'}).join('')
@@ -162,19 +169,19 @@ function lectureQuiz(k,num){loadMC(k,function(bank){var raw=bank[String(num)]||[
  var h=window.BFMemoryHook?window.BFMemoryHook(c?c.topic:''):null;
  m.innerHTML='<button id="bf28back">← Lectures</button><h2>'+esc(lp.subjects[k].name)+' — Lecture '+num+'</h2>'
  +(c?'<p>'+esc(c.topic)+'</p>':'')+(h?'<div class="card"><b>🧠 Remember it — '+h.acronym+'</b><br>'+h.hook+'</div>':'')
- +'<p>350 MC · 70 topics · select two of six · answered '+st.answered+'/350 · '+st.score+' pts</p>'
+ +'<p>500 MC · 100 topics · select two of six · answered '+st.answered+'/500 · '+st.score+' pts</p>'
  +'<div class="grid">'
- +'<div class="card"><h3>All 350</h3><p>Full lecture test</p><button data-set="all">Start</button></div>'
+ +'<div class="card"><h3>All 500</h3><p>Full lecture test</p><button data-set="all">Start</button></div>'
  +st.sets.map(function(t){return '<div class="card"><h3>Test '+t.set+' · '+t.total+' questions</h3><p>'+t.answered+'/'+t.total+' answered · '+t.score+' pts</p><button data-set="'+t.set+'">Start / resume</button></div>'}).join('')
  +'<div class="card"><h3>Mistake-only</h3><p>'+miss.length+' missed questions</p><button data-set="miss" '+(miss.length?'':'disabled')+'>Re-drill misses</button></div>'
  +'</div>';
  m.querySelector('#bf28back').onclick=function(){subject(k)};
  m.querySelectorAll('[data-set]').forEach(function(b){b.onclick=function(){var v=b.dataset.set;
   var qs=v==='all'?all:v==='miss'?miss:all.slice((+v-1)*50,(+v)*50);
-  runQuiz(lp.subjects[k].name+' — Lecture '+num+(v==='all'?' (350 MC)':v==='miss'?' — mistakes only':' — Test '+v),qs,function(){lectureQuiz(k,num)},{k:k,num:num})}});
+  runQuiz(lp.subjects[k].name+' — Lecture '+num+(v==='all'?' (500 MC)':v==='miss'?' — mistakes only':' — Test '+v),qs,function(){lectureQuiz(k,num)},{k:k,num:num})}});
  p.scrollTop=0})}
 function combined(k){loadMC(k,function(bank){var lectures=Object.keys(bank).sort(function(a,b){return a-b});var qs=[];
- for(var r=0;r<7;r++)lectures.forEach(function(n){var q=bank[n][r*50%350];if(q)qs.push({stem:q[0],options:q[1],answer:q[2],explanation:q[3],topic:'Lecture '+n+' · '+q[4]})});
+ for(var r=0;r<10;r++)lectures.forEach(function(n){var q=bank[n][r*50%500];if(q)qs.push({stem:q[0],options:q[1],answer:q[2],explanation:q[3],topic:'Lecture '+n+' · '+q[4]})});
  runQuiz(lp.subjects[k].name+' — Combined (every lecture, '+qs.length+' MC)',qs,function(){subject(k)})})}
 function compTest(k){loadMC(k,function(){var raw=(window.BF_SUBJECT_COMP||{})[k]||[];
  var qs=raw.map(function(q,i){return{stem:q[0],options:q[1],answer:q[2],explanation:q[3],topic:q[4],qnum:i+1}});
@@ -199,9 +206,9 @@ var css='.bf-easy-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.bf-easy
 var st=d.createElement('style');st.textContent=css;d.head.appendChild(st);
 window.BF50_IMPROVEMENTS={
  Access:['One-tap Continue','Search lectures & topics','Bookmarks','Recently viewed','Subject jump cards','Lecture number jump','Keyboard / focuses search','Back-to-top in panel','Sticky one-tap actions','48px tap targets'],
- Memory:['Memory hook per lecture','Acronym from lecture title','Trap-first reminder','Review queue (weak lectures)','Hook shown before tests','Repeat podcast one-tap','Summary before script','Chunked 50×7 tests','Select-two always','Explanation every option'],
- Practice:['350 MC per lecture','Combined subject test','Whole-subject 100','Mistake-only review','Timed or untimed','Instant feedback','Partial credit shown','Score per test set','Resume answered state','Weak-lecture drill'],
- Progress:['Videos watched count','Podcasts played count','Questions answered /350','Score and %','Per-set progress','Lecture % bar','Subject progress pills','Saved on device','No account needed','Progress survives reopen'],
+ Memory:['Memory hook per lecture','Acronym from lecture title','Trap-first reminder','Review queue (weak lectures)','Hook shown before tests','Repeat podcast one-tap','Summary before script','Chunked 50×10 tests','Select-two always','Explanation every option'],
+ Practice:['500 MC per lecture','Combined subject test','Whole-subject 100','Mistake-only review','Timed or untimed','Instant feedback','Partial credit shown','Score per test set','Resume answered state','Weak-lecture drill'],
+ Progress:['Videos watched count','Podcasts played count','Questions answered /500','Score and %','Per-set progress','Lecture % bar','Subject progress pills','Saved on device','No account needed','Progress survives reopen'],
  Comfort:['No extra tabs','Grouped by subject','Large readable type','High contrast gold/navy','Mobile single column','Focus outlines','Collapsed script','Videos first','Podcasts with Play','One floating button']};
 window.BFMemoryHook=function(topic){
  var words=String(topic||'').replace(/[^A-Za-z ]/g,' ').split(/\s+/).filter(function(w){return w.length>2&&!/^(the|and|for|with|lecture|chapter)$/i.test(w)});
@@ -239,12 +246,12 @@ function enhancePanel(p){
    var s=window.BFProgressStats(k,c.num,c.videos.length,c.podcasts.length);
    if(s.answered>0&&s.score/Math.max(1,s.answered)<0.7)weak.push({k:k,num:c.num,topic:c.topic,pct:Math.round(100*s.score/s.answered)})})});
   main.innerHTML='<h2>↻ Review weak lectures (&lt;70%)</h2>'+(weak.length?'<div class="grid">'+weak.slice(0,24).map(function(w){
-   return '<div class="card"><h3>'+w.k+' Lecture '+w.num+' — '+w.pct+'%</h3><p>'+w.topic+'</p><button data-weak="'+w.k+':'+w.num+'">Drill 350 MC</button></div>'}).join('')+'</div>'
+   return '<div class="card"><h3>'+w.k+' Lecture '+w.num+' — '+w.pct+'%</h3><p>'+w.topic+'</p><button data-weak="'+w.k+':'+w.num+'">Drill 500 MC</button></div>'}).join('')+'</div>'
    :'<p>No weak lectures yet — answer questions and lectures under 70% queue here for targeted repair.</p>');
   main.querySelectorAll('[data-weak]').forEach(function(b){b.onclick=function(){var a=b.dataset.weak.split(':');BF28LectureQuiz(a[0],+a[1])}})};
  bar.querySelector('[data-easy="bm"]').onclick=function(){var list=ls('bf-bookmarks')||[];
   main.innerHTML='<h2>★ Bookmarks</h2>'+(list.length?'<div class="grid">'+list.map(function(id){
-   return '<div class="card"><h3>'+id+'</h3><button data-bm="'+id+'">Open 350 MC</button></div>'}).join('')+'</div>'
+   return '<div class="card"><h3>'+id+'</h3><button data-bm="'+id+'">Open 500 MC</button></div>'}).join('')+'</div>'
    :'<p>No bookmarks yet — tap ☆ Bookmark on a lecture.</p>');
   main.querySelectorAll('[data-bm]').forEach(function(b){b.onclick=function(){var a=b.dataset.bm.split(':');BF28LectureQuiz(a[0],+a[1])}})};
 }
@@ -256,7 +263,7 @@ function enhanceLecture(){
  el.innerHTML='🧠 <b>Remember it — '+hook.acronym+'</b><br>'+hook.hook
   +'<div class="bf-easy-bar"><button onclick="document.querySelector(\'.media-stage\')?.scrollIntoView({behavior:\'smooth\'})">▶ Videos</button>'
   +'<button onclick="window.scrollBy({top:900,behavior:\'smooth\'})">🎧 Podcasts</button>'
-  +'<button onclick="if(window.BF28LectureQuiz&&window.__bfLastLecture)BF28LectureQuiz(window.__bfLastLecture.k,window.__bfLastLecture.num)">✎ 350 MC</button>'
+  +'<button onclick="if(window.BF28LectureQuiz&&window.__bfLastLecture)BF28LectureQuiz(window.__bfLastLecture.k,window.__bfLastLecture.num)">✎ 500 MC</button>'
   +'<button onclick="BFBookmarkToggle((window.__bfLastLecture?window.__bfLastLecture.k+\':\'+window.__bfLastLecture.num:\'lecture\'),this)">☆ Bookmark</button></div>';
  card.parentNode.insertBefore(el,card.nextSibling);
 }
@@ -301,7 +308,7 @@ function panelMain(){var p=d.querySelector('.bf28');return p?p.querySelector('#b
 function openLecture(k,num){if(window.BF28LectureQuiz)window.BF28LectureQuiz(k,num)}
 /* 1. Mistake notebook per lecture */
 function notebook(){var main=panelMain();if(!main)return;var miss=mistakes();
- main.innerHTML='<h2>📓 Mistake notebook</h2><p>'+miss.length+' missed questions, grouped by lecture. Tap a lecture to re-drill its 350 MC.</p><div class="grid" id="bf-nb">Loading explanations…</div>';
+ main.innerHTML='<h2>📓 Mistake notebook</h2><p>'+miss.length+' missed questions, grouped by lecture. Tap a lecture to re-drill its 500 MC.</p><div class="grid" id="bf-nb">Loading explanations…</div>';
  loadAll(function(banks){var by={};miss.forEach(function(m){var id=m.k+' Lecture '+m.num;(by[id]=by[id]||[]).push(m)});
   var el=d.getElementById('bf-nb');if(!el)return;
   el.innerHTML=Object.keys(by).length?Object.keys(by).sort().map(function(id){
@@ -323,7 +330,7 @@ function weakDrill(){var main=panelMain();if(!main)return;var miss=mistakes(),by
  miss.forEach(function(m){var id=m.k+':'+m.num;by[id]=(by[id]||0)+1});
  var rows=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
  main.innerHTML='<h2>🎯 Weak-topic drill</h2>'+(rows.length?'<div class="grid">'+rows.slice(0,24).map(function(id){var p=id.split(':');
-  return '<div class="card"><h3>'+esc(p[0])+' Lecture '+p[1]+'</h3><p>'+by[id]+' missed questions</p><button data-wd="'+id+'">Drill 350 MC</button></div>'}).join('')+'</div>'
+  return '<div class="card"><h3>'+esc(p[0])+' Lecture '+p[1]+'</h3><p>'+by[id]+' missed questions</p><button data-wd="'+id+'">Drill 500 MC</button></div>'}).join('')+'</div>'
  :'<p>No weak topics yet — misses will rank lectures here, most-missed first.</p>');
  main.querySelectorAll('[data-wd]').forEach(function(b){b.onclick=function(){var a=b.dataset.wd.split(':');openLecture(a[0],+a[1])}})}
 /* 4. Mistake flashcards */
@@ -365,7 +372,7 @@ function nyDrill(){var main=panelMain();if(!main)return;
   el.querySelectorAll('[data-ny]').forEach(function(b){b.onclick=function(){var a=b.dataset.ny.split(':');openLecture(a[0],+a[1])}})})}
 /* 9. Search explanations */
 function searchExpl(){var main=panelMain();if(!main)return;
- main.innerHTML='<h2>🔎 Search explanations</h2><div class="bf-top10"><input id="bf-sx" type="search" placeholder="e.g. Erie, hearsay, CPLR 3211…" style="flex:1;min-height:48px;font-size:16px;border-radius:12px;padding:10px"><button id="bf-sxb">Search all 66,150</button></div><div id="bf-sxr"></div>';
+ main.innerHTML='<h2>🔎 Search explanations</h2><div class="bf-top10"><input id="bf-sx" type="search" placeholder="e.g. Erie, hearsay, CPLR 3211…" style="flex:1;min-height:48px;font-size:16px;border-radius:12px;padding:10px"><button id="bf-sxb">Search all 94,500</button></div><div id="bf-sxr"></div>';
  function go(){var q=d.getElementById('bf-sx').value.toLowerCase().trim();var el=d.getElementById('bf-sxr');
   if(!q){el.innerHTML='';return}el.innerHTML='Searching…';
   loadAll(function(banks){var rows=[];
@@ -386,7 +393,7 @@ function heatMap(){var main=panelMain();if(!main)return;var lp=window.BF_LECTURE
    var s=window.BFProgressStats(k,c.num,c.videos.length,c.podcasts.length);
    var pct=s.answered?Math.round(100*s.score/s.answered):null;
    var bg=pct===null?'#445':pct>=80?'#c9a227':pct>=60?'#b7791f':'#a33';
-   return '<button data-heat="'+k+':'+c.num+'" title="'+esc(c.topic)+' — '+(pct===null?'not started':pct+'%, '+s.answered+'/350')+'" style="background:'+bg+';color:#fff">'+c.num+'</button>'}).join('')+'</div>'}).join('');
+   return '<button data-heat="'+k+':'+c.num+'" title="'+esc(c.topic)+' — '+(pct===null?'not started':pct+'%, '+s.answered+'/500')+'" style="background:'+bg+';color:#fff">'+c.num+'</button>'}).join('')+'</div>'}).join('');
  main.querySelectorAll('[data-heat]').forEach(function(b){b.onclick=function(){var a=b.dataset.heat.split(':');openLecture(a[0],+a[1])}})}
 function enhanceTop10(p){if(!p||p.querySelector('.bf-top10-bar'))return;
  var main=p.querySelector('#bf28main');if(!main)return;
@@ -589,7 +596,7 @@ function offline(){var main=panelMain();if(!main)return;
   var lp=window.BF_LECTURE_PARTNERS;
   if(lp)Object.keys(lp.subjects).forEach(function(k){
    var me=[].slice.call(d.scripts).filter(function(x){return /site2028-ui\.js/.test(x.src)})[0];
-   if(me)urls.push(me.src.replace(/site2028-ui\.js.*$/,'lecture-mc-'+k+'.js'))});
+   if(me){urls.push(me.src.replace(/site2028-ui\.js.*$/,'lecture-mc-'+k+'.js'));if(window.BF28_MC_SPLIT&&window.BF28_MC_SPLIT[k])urls.push(me.src.replace(/site2028-ui\.js.*$/,'lecture-mc-'+k+'2.js'))}});
   caches.open('barforge-website-offline-v1').then(function(cache){
    var done=0,failed=0;
    return Promise.all(urls.map(function(u){return cache.add(u).then(function(){done++}).catch(function(){failed++})}))
@@ -762,7 +769,7 @@ function weakQueue(){
 /* 2. Rule-map diagrams per lecture */
 function ruleMap(sel){
  var main=panelMain();if(!main)return;sel=sel||lastLecture();
- main.innerHTML='<h2>🗺️ Rule map — diagram per lecture</h2><p>70 topic nodes in doctrine order, grouped by test (50×7). '
+ main.innerHTML='<h2>🗺️ Rule map — diagram per lecture</h2><p>100 topic nodes in doctrine order, grouped by test (50×10). '
  +'Green = strong, red = weak, gold = not started. Tap a node to drill its lecture; hover/tap title shows the governing rule.</p>'
  +lecturePicker('bf-rm',sel)+'<div id="bf-rm-body">Loading…</div>';
  d.getElementById('bf-rm-go').onclick=function(){ruleMap(pickerVal('bf-rm'))};
@@ -772,7 +779,7 @@ function ruleMap(sel){
   var topics=uniqueTopics(raw),by=topicStats(sel.k,sel.num,raw);
   var chap=(subjects()[sel.k].chapters||[]).filter(function(c){return c.num===sel.num})[0];
   var html='<h3>'+esc(subjects()[sel.k].name)+' — Lecture '+sel.num+(chap?': '+esc(chap.topic):'')+'</h3>';
-  for(var t=0;t<7;t++){
+  for(var t=0;t<10;t++){
    html+='<div class="group"><h3>Test '+(t+1)+' · topics '+(t*10+1)+'–'+(t*10+10)+'</h3><div>';
    topics.slice(t*10,t*10+10).forEach(function(x,j){
     var s=by[x.topic]||{answered:0,score:0};
@@ -781,7 +788,7 @@ function ruleMap(sel){
     html+=(j?'<span class="bf-arrow">→</span>':'')
      +'<button class="bf-map-node '+cls+'" data-rm-drill="1" title="'+esc(rule)+'"><b>'+(t*10+j+1)+'. '+esc(x.topic)+'</b>'
      +(s.answered?'<br>'+Math.round(100*s.score/s.answered)+'% ('+s.score+'/'+s.answered+')':'<br>not started')+'</button>'});
-   html+='</div>'+(t<6?'<p class="bf-arrow">⬇ builds into Test '+(t+2)+'</p>':'')+'</div>';}
+   html+='</div>'+(t<9?'<p class="bf-arrow">⬇ builds into Test '+(t+2)+'</p>':'')+'</div>';}
   el.innerHTML=html;
   el.querySelectorAll('[data-rm-drill]').forEach(function(b){b.onclick=function(){
    if(window.BF28LectureQuiz)window.BF28LectureQuiz(sel.k,sel.num)}});});}
@@ -876,14 +883,14 @@ function prereq(selK){
  var main=panelMain();if(!main)return;selK=selK||lastLecture().k;
  var v=subjects()[selK];if(!v)return;
  main.innerHTML='<h2>➡️ Prerequisite arrows</h2><p>Lecture order is the prerequisite chain — each lecture builds on the one before it. '
- +'Tap a lecture to open its 350 MC. Color shows your progress.</p>'
+ +'Tap a lecture to open its 500 MC. Color shows your progress.</p>'
  +'<div class="bf-n10v2"><select id="bf-pr-subj" aria-label="Subject">'+subjOptions(selK)+'</select><button id="bf-pr-go">Open</button></div>'
  +(CROSS_PREREQ[selK]?'<p>Cross-subject prerequisite: <b>'+esc(subjects()[CROSS_PREREQ[selK]].name)+'</b> <span class="bf-arrow">➜</span> <b>'+esc(v.name)+'</b></p>':'')
  +'<div>'+v.chapters.map(function(c,j){
    var s=window.BFProgressStats?window.BFProgressStats(selK,c.num,c.videos.length,c.podcasts.length):{pct:0,answered:0};
    var cls=s.answered?(s.pct>=60?'strong':s.pct<30?'weak':''):'';
    return (j?'<span class="bf-arrow">➜</span>':'')
-   +'<button class="bf-map-node '+cls+'" data-pr="'+c.num+'"><b>L'+c.num+'</b> '+esc(c.topic)+'<br>'+s.pct+'% · '+s.answered+'/350 answered</button>'}).join('')
+   +'<button class="bf-map-node '+cls+'" data-pr="'+c.num+'"><b>L'+c.num+'</b> '+esc(c.topic)+'<br>'+s.pct+'% · '+s.answered+'/500 answered</button>'}).join('')
  +'</div>';
  d.getElementById('bf-pr-go').onclick=function(){prereq(d.getElementById('bf-pr-subj').value)};
  main.querySelectorAll('[data-pr]').forEach(function(b){b.onclick=function(){
@@ -894,8 +901,8 @@ function printTest(sel){
  main.innerHTML='<h2>🖨️ Print / PDF test</h2><p>Pick a lecture and test set, generate a printable test with a separate answer key, then Print → Save as PDF.</p>'
  +lecturePicker('bf-pt',sel)
  +'<div class="bf-n10v2"><select id="bf-pt-set" aria-label="Test set">'
- +[1,2,3,4,5,6,7].map(function(n){return '<option value="'+n+'">Test '+n+' (50 questions)</option>'}).join('')
- +'<option value="all">All 350 questions</option></select><button id="bf-pt-gen">Generate printable test</button></div>'
+ +[1,2,3,4,5,6,7,8,9,10].map(function(n){return '<option value="'+n+'">Test '+n+' (50 questions)</option>'}).join('')
+ +'<option value="all">All 500 questions</option></select><button id="bf-pt-gen">Generate printable test</button></div>'
  +'<div id="bf-pt-body"></div>';
  d.getElementById('bf-pt-go').onclick=function(){printTest(pickerVal('bf-pt'))};
  d.getElementById('bf-pt-gen').onclick=function(){
@@ -903,7 +910,7 @@ function printTest(sel){
   loadOne(v.k,function(bank){var el=d.getElementById('bf-pt-body');if(!el)return;
    var raw=bank[String(v.num)]||[];if(!raw.length){el.innerHTML='<p>No lecture found — check the number.</p>';return}
    var qs=set==='all'?raw:raw.slice((+set-1)*50,(+set)*50);
-   var name=subjects()[v.k].name+' — Lecture '+v.num+(set==='all'?' (all 350 MC)':' — Test '+set+' (50 MC)');
+   var name=subjects()[v.k].name+' — Lecture '+v.num+(set==='all'?' (all 500 MC)':' — Test '+set+' (50 MC)');
    el.innerHTML='<p><button id="bf-pt-print">🖨️ Print / Save as PDF</button></p>'
    +'<div class="card"><h3>'+esc(name)+'</h3><p>Select exactly two of six. BarForge-created, July 2028 NextGen style — not official.</p>'
    +qs.map(function(q,i){return '<p style="line-height:1.55"><b>'+(i+1)+'.</b> '+esc(q[0])+'<br>'

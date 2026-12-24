@@ -1445,11 +1445,11 @@ Estimated Runtime: 10:30
           </div>
           <div class="video-aspect-box">${embed(main, true)}</div>
           <div class="media-stage-footer">
-            <span>▶ ${videos.length} videos · 🎧 ${podcasts.length} podcasts · 350 multiple-choice questions for this lecture.</span>
+            <span>▶ ${videos.length} videos · 🎧 ${podcasts.length} podcasts · 500 multiple-choice questions for this lecture.</span>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <a class="btn btn-sm" href="https://www.youtube.com/watch?v=${bfEsc(main.id)}" target="_blank" rel="noopener">Watch on YouTube &#8599;</a>
               <button class="btn btn-sm" onclick="if(window.BFProgressMarkVideo)BFProgressMarkVideo('${subj.id}',${ch.num},'${bfEsc(main.id)}',this)">Mark video watched</button>
-              <button class="btn btn-sm" onclick="if(window.BF28LectureQuiz)BF28LectureQuiz('${subj.id}',${ch.num})">Start 350 MC &rarr;</button>
+              <button class="btn btn-sm" onclick="if(window.BF28LectureQuiz)BF28LectureQuiz('${subj.id}',${ch.num})">Start 500 MC &rarr;</button>
             </div>
           </div>
         </div>` : `
@@ -1474,9 +1474,9 @@ Estimated Runtime: 10:30
       const mcHtml = `
         <div class="card" style="text-align:center;">
           <div class="eyebrow">MULTIPLE CHOICE · THIS LECTURE</div>
-          <h2 class="serif-h2" style="margin:6px 0;">350 Questions — Lecture ${ch.num}</h2>
+          <h2 class="serif-h2" style="margin:6px 0;">500 Questions — Lecture ${ch.num}</h2>
           <p style="font-size:13.5px;color:var(--text-secondary);">Select two of six · July 2028 NextGen style · explanations for every option.</p>
-          <button class="btn btn-primary" style="font-size:16px;padding:12px 26px;" onclick="if(window.BF28LectureQuiz)BF28LectureQuiz('${subj.id}',${ch.num})">Start 350 MC — Lecture ${ch.num} &rarr;</button>
+          <button class="btn btn-primary" style="font-size:16px;padding:12px 26px;" onclick="if(window.BF28LectureQuiz)BF28LectureQuiz('${subj.id}',${ch.num})">Start 500 MC — Lecture ${ch.num} &rarr;</button>
         </div>`;
       const scriptText = ch.lectureScript || generateLectureScript(subj, ch);
       return `
@@ -1766,16 +1766,16 @@ Estimated Runtime: 10:30
       `;
     }
 
-    // ---- TAB 4: TESTS (WHOLE-LECTURE TEST / MISTAKE-ONLY REVIEW + THIS LECTURE'S OWN 350 QUESTIONS) ----
+    // ---- TAB 4: TESTS (WHOLE-LECTURE TEST / MISTAKE-ONLY REVIEW + THIS LECTURE'S OWN 500 QUESTIONS) ----
     function renderTab4Tests(subj, ch) {
       const lectureBank = (typeof window.BF28LectureBank === "function") ? window.BF28LectureBank(subj.id, ch.num) : null;
-      if ((!lectureBank || lectureBank.length !== 350) && window.BF_LECTURE_MC && window.BF_LECTURE_MC[subj.id]) {
+      if ((!lectureBank || lectureBank.length !== 500) && window.BF_LECTURE_MC && window.BF_LECTURE_MC[subj.id]) {
         return `<div class="card" style="text-align:center;padding:32px 24px;"><div class="eyebrow">TESTS · LECTURE ${ch.num}</div>
-          <h2 class="serif-h2">350 Multiple-Choice Questions</h2>
-          <p>Test 1 · 50 questions | Test 2 · 50 questions | Test 3 · 50 questions | Test 4 · 50 questions | Test 5 · 50 questions | Test 6 · 50 questions | Test 7 · 50 questions</p>
+          <h2 class="serif-h2">500 Multiple-Choice Questions</h2>
+          <p>Test 1 · 50 questions | Test 2 · 50 questions | Test 3 · 50 questions | Test 4 · 50 questions | Test 5 · 50 questions | Test 6 · 50 questions | Test 7 · 50 questions | Test 8 · 50 questions | Test 9 · 50 questions | Test 10 · 50 questions</p>
           <p>Questions for this lecture could not be matched — please report Lecture ${ch.num}.</p></div>`;
       }
-      if (!lectureBank || lectureBank.length !== 350) {
+      if (!lectureBank || lectureBank.length !== 500) {
         if (typeof window.BF28LoadLectureMC === "function" && !(window.__bf28TestsLoading||{})[subj.id]) {
           window.__bf28TestsLoading = window.__bf28TestsLoading || {}; window.__bf28TestsLoading[subj.id] = true;
           window.BF28LoadLectureMC(subj.id, function(){ window.__bf28TestsLoading[subj.id] = false; if (typeof renderAll === "function") renderAll(); });
@@ -1783,18 +1783,18 @@ Estimated Runtime: 10:30
         return `
           <div class="card" style="text-align:center;padding:32px 24px;">
             <div class="eyebrow">TESTS · LECTURE ${ch.num}</div>
-            <h2 class="serif-h2" style="margin:6px 0;">350 Multiple-Choice Questions</h2>
-            <p style="font-size:14px;color:var(--text-secondary);">Test 1 · 50 questions &nbsp;|&nbsp; Test 2 · 50 questions &nbsp;|&nbsp; Test 3 · 50 questions &nbsp;|&nbsp; Test 4 · 50 questions &nbsp;|&nbsp; Test 5 · 50 questions &nbsp;|&nbsp; Test 6 · 50 questions &nbsp;|&nbsp; Test 7 · 50 questions<br>Select two of six · July 2028 NextGen style.</p>
-            <p style="font-size:14px;font-weight:700;margin-top:12px;">Loading the 350 questions for this lecture…</p>
+            <h2 class="serif-h2" style="margin:6px 0;">500 Multiple-Choice Questions</h2>
+            <p style="font-size:14px;color:var(--text-secondary);">Test 1 · 50 questions &nbsp;|&nbsp; Test 2 · 50 questions &nbsp;|&nbsp; Test 3 · 50 questions &nbsp;|&nbsp; Test 4 · 50 questions &nbsp;|&nbsp; Test 5 · 50 questions &nbsp;|&nbsp; Test 6 · 50 questions &nbsp;|&nbsp; Test 7 · 50 questions &nbsp;|&nbsp; Test 8 · 50 questions &nbsp;|&nbsp; Test 9 · 50 questions &nbsp;|&nbsp; Test 10 · 50 questions<br>Select two of six · July 2028 NextGen style.</p>
+            <p style="font-size:14px;font-weight:700;margin-top:12px;">Loading the 500 questions for this lecture…</p>
           </div>`;
       }
       const cumulativeBank = [];
-      // The lecture's questions are seven tests. A 350-question bank is
-      // 50 x 7. The cumulative test is the separate mixed bank.
+      // The lecture's questions are ten tests. A 500-question bank is
+      // 50 x 10. The cumulative test is the separate mixed bank.
       const _bankLen = lectureBank.length;
-      const TEST_SET_RANGES = [[0,50],[50,100],[100,150],[150,200],[200,250],[250,300],[300,_bankLen]];
-      const testSet = Math.min(Math.max(1, STATE.testSet || 1), cumulativeBank.length ? 8 : 7);
-      const isCumulative = cumulativeBank.length > 0 && testSet === 8;
+      const TEST_SET_RANGES = [[0,50],[50,100],[100,150],[150,200],[200,250],[250,300],[300,500],[500,400],[400,450],[450,_bankLen]];
+      const testSet = Math.min(Math.max(1, STATE.testSet || 1), cumulativeBank.length ? 11 : 10);
+      const isCumulative = cumulativeBank.length > 0 && testSet === 11;
       const [setStart, setEnd] = isCumulative ? [0, cumulativeBank.length] : TEST_SET_RANGES[testSet - 1];
       const setBank = isCumulative ? cumulativeBank : lectureBank.slice(setStart, setEnd);
       const timed = STATE.testTimed !== false;
