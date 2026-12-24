@@ -195,7 +195,61 @@ var BF_LEC100 = (function () {
   return out;
 })();
 
-var ALL_QUESTIONS = D.q.concat(BF_COMBINED100).concat(BF_LEC50).concat(BF_LEC100).map(function (r) { var stem = r[4]; if (r[2] === "multi2of6" && !/select two/i.test(stem)) stem += "\n\nWhich statements are correct? Select two."; return { id: r[0], subject: r[1], type: r[2], badge: r[3], stem: stem, options: r[5], correct: r[6], explanation: r[7], setLabel: r[8] }; });
+/* Lecture 500 (Dec 23, 2026 — Gio order, app only): +400 select-two MC on
+   EVERY app lecture -> 500/lecture, 66 x 400 = 26,400 new, total 55,702.
+   20 expanded doctrine cores/lecture (4 correct + 8 wrong statements each)
+   x 20 variants with distinct option sets (correct-pair and distractor-set
+   rotation), so no question repeats within the lecture. Statements audited
+   zero exact overlap vs prior app banks and website lecture bank.
+   Data chunks in bf-sub1.js/bf-sub3.js (loaded before bf-app.js); missing
+   data degrades to the Lecture 100 bank only. IDs zzz-zzz500-* sort after
+   existing bank; LS_KEY/progress untouched, old Lecture 100 resume kept. */
+var BF_LEC500 = (function () {
+  var raw = ((typeof window !== "undefined" && window.BF_LEC500_A) || "") + "\n" + ((typeof window !== "undefined" && window.BF_LEC500_B) || "");
+  if (raw.trim().length < 100) return [];
+  var NAMES = [["Ruth Callahan","Omar Haddad"],["Ingrid Sørensen","Paul Whitaker"],["Tessa Marlowe","Kenji Watanabe"],["Rosa Delgado","Felix Braun"],["Miriam Adeyemi","Tomas Lindqvist"],["Clara Whitfield","Yusuf Rahman"],["Helen Marchetti","George Antoniou"],["Priya Raman","Stefan Kowalski"],["Laura Benitez","Henrik Dahl"],["Maya Chen","Victor Osei"]];
+  var CITIES = ["Albany","Rochester","Syracuse","Buffalo","Ithaca","Utica","Binghamton","Kingston","White Plains","Garden City"];
+  var FRAMES = [
+    "{a} and {b} are preparing for a {city} hearing where {t} will decide the motion. Their briefs take opposite views of the doctrine. Select two correct statements.",
+    "In a {city} case, {a} invokes {t} and {b} answers that the doctrine means something narrower. Which statements correctly state the law? Select two.",
+    "{a} advises a client in {city} on {t}; {b}, reviewing the advice, flags errors in the competing accounts. Select two correct statements.",
+    "A {city} judge asks {a} and {b} to state the governing rule on {t} before argument begins. Select two correct statements.",
+    "On a practice problem set in {city}, {a} and {b} dispute {t} and each cites the same authority differently. Select two correct statements.",
+    "{a} drafts a memo in {city} on {t}; {b} marks the passages that misstate the rule. Select two correct statements.",
+    "During a {city} deposition, {a} and {b} spar over {t} and the court reporter captures both versions. Select two correct statements.",
+    "{a} is tutoring {b} in {city} on {t} and asks which propositions survive scrutiny. Select two correct statements.",
+    "A {city} appellate panel presses {a} and {b} on {t} at oral argument. Select two correct statements.",
+    "{a} and {b} settle a {city} dispute only after resolving how {t} applies. Select two correct statements."
+  ];
+  var PAIRS = [[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
+  function rng(seed) { var h = 2166136261; for (var i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; }; }
+  var out = [], lec = null, ci = 0;
+  raw.split("\n").forEach(function (line) {
+    if (!line) return;
+    if (line.charAt(0) === "#") { var h = line.slice(1).split("|"); lec = { id: h[0], subject: h[1], title: h.slice(2).join("|") }; ci = 0; return; }
+    if (!lec) return;
+    var p = line.split("|"); if (p.length !== 15) return;
+    var core = { t: p[0], r: p[1], trap: p[2], c: p.slice(3,7), w: p.slice(7,15) };
+    for (var vi = 0; vi < 20; vi++) {
+      var nm = NAMES[(ci * 3 + vi) % NAMES.length], city = CITIES[(ci + vi * 3) % CITIES.length];
+      var stem = FRAMES[vi % FRAMES.length].replace("{a}", nm[0]).replace("{b}", nm[1]).replace("{city}", city).replace("{t}", core.t);
+      var pair = PAIRS[vi % 6], wstart = (vi * 3) % 8, wrongs = [];
+      for (var k = 0; k < 4; k++) wrongs.push(core.w[(wstart + k) % 8]);
+      var opts = pair.map(function (i) { return [core.c[i], true]; }).concat(wrongs.map(function (x) { return [x, false]; }));
+      var r = rng(lec.id + "-500-" + ci + "-" + vi);
+      for (var i = opts.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var tmp = opts[i]; opts[i] = opts[j]; opts[j] = tmp; }
+      var answer = [], options = opts.map(function (o, i) { if (o[1]) answer.push(i); return o[0]; });
+      var exp = "Governing rule \u2014 " + core.r + ". Trap: " + core.trap + " " +
+        opts.map(function (o, i) { return "ABCDEF"[i] + ". " + (o[1] ? "Correct" : "Incorrect") + " \u2014 " + (o[1] ? "this follows " : "this misstates or overextends ") + core.r + "."; }).join(" ");
+      out.push(["zzz-zzz500-" + lec.id + "-" + String(ci * 20 + vi + 1).padStart(3, "0"), lec.subject, "multi2of6", "barforge", stem, options, answer, exp,
+        "Lecture 500 \u00b7 " + lec.title + " \u00b7 " + core.t + " \u00b7 Dec 23, 2026 \u00b7 BarForge-created"]);
+    }
+    ci += 1;
+  });
+  return out;
+})();
+
+var ALL_QUESTIONS = D.q.concat(BF_COMBINED100).concat(BF_LEC50).concat(BF_LEC100).concat(BF_LEC500).map(function (r) { var stem = r[4]; if (r[2] === "multi2of6" && !/select two/i.test(stem)) stem += "\n\nWhich statements are correct? Select two."; return { id: r[0], subject: r[1], type: r[2], badge: r[3], stem: stem, options: r[5], correct: r[6], explanation: r[7], setLabel: r[8] }; });
 /* Audit Dec 15, 2026: essay/writing (reveal) tasks live in Essays, never in Multiple Choice. */
 var WRITING_TASKS = ALL_QUESTIONS.filter(function (q) { return q.type === "reveal"; });
 var QUESTIONS = ALL_QUESTIONS.filter(function (q) { return q.type !== "reveal"; });
@@ -4268,9 +4322,9 @@ function bfClick(act, el) {
     }
     case "bfLecture50": {
       var lecId = el.getAttribute("data-lec");
-      var lecQs = QUESTIONS.filter(function (q) { return q.id.indexOf("zzz-lec50-" + lecId + "-") === 0 || q.id.indexOf("zzz-zzz100-" + lecId + "-") === 0; });
+      var lecQs = QUESTIONS.filter(function (q) { return q.id.indexOf("zzz-lec50-" + lecId + "-") === 0 || q.id.indexOf("zzz-zzz100-" + lecId + "-") === 0 || q.id.indexOf("zzz-zzz500-" + lecId + "-") === 0; });
       var lecObj = bfLectures().filter(function (l) { return l.id === lecId; })[0];
-      var lKey = "Lecture 100 \u00b7 " + (lecObj ? lecObj.title : lecId), lSaved = P.fixedResume[lKey];
+      var lKey = "Lecture 500 \u00b7 " + (lecObj ? lecObj.title : lecId), lSaved = P.fixedResume[lKey];
       go({ screen: "test", title: lKey, fixedKey: lKey, questions: lecQs,
         index: lSaved ? Math.min(lSaved.index || 0, lecQs.length - 1) : 0,
         answers: lSaved && lSaved.answers && lSaved.answers.length === lecQs.length ? lSaved.answers : lecQs.map(function () { return []; }),
@@ -5402,7 +5456,7 @@ function bfRenderLectures() {
           return (sec.heading ? '<h3 id="bf-lec-sec-' + secI + '" style="margin:1rem 0 .375rem">' + esc(sec.heading) + "</h3>" : "") +
             '<p class="preline" style="line-height:1.7;margin:0">' + esc(sec.text || "") + "</p>";
         }).join("") + "</div>" : "") +
-      '<button type="button" class="goldbtn full mb" data-act="bfLecture50" data-lec="' + esc(lec.id) + '">Start Lecture 100 MC \u2014 100 select-two questions on this lecture</button>' +
+      '<button type="button" class="goldbtn full mb" data-act="bfLecture50" data-lec="' + esc(lec.id) + '">Start Lecture 500 MC \u2014 500 select-two questions on this lecture</button>' +
       '<div class="grid2"><button type="button" class="goldbtn" data-act="bfHearText" data-text="' +
       esc(lec.title + ". " + (lec.simplified && lec.simplified.summary || "")) + '">🔊 Hear simplified</button>' +
       '<button type="button" class="ghostbtn" data-act="podcasts">Podcast audio</button></div>';
@@ -5411,7 +5465,7 @@ function bfRenderLectures() {
   lectures.forEach(function (l) { if (series.indexOf(l.series) < 0) series.push(l.series); });
   return backHead("Lectures — Simplified + Deep") +
     '<p class="small dim" style="margin-top:0;line-height:1.6">' + lectures.length +
-    " lectures merged from both chunks: simplified explanation (must-know rule + biggest trap) plus deep dive. Every lecture now has its own Lecture 100 MC test (100 select-two questions). Audio lives in Podcasts.</p>" +
+    " lectures merged from both chunks: simplified explanation (must-know rule + biggest trap) plus deep dive. Every lecture now has its own Lecture 500 MC test (500 select-two questions). Audio lives in Podcasts.</p>" +
     series.map(function (name) {
       return '<h2 class="mt2">' + esc(name) + '</h2><div class="stack">' +
         lectures.map(function (l, i) { return { l: l, i: i }; })
