@@ -152,7 +152,50 @@ var BF_LEC50 = (function () {
   return out;
 })();
 
-var ALL_QUESTIONS = D.q.concat(BF_COMBINED100).concat(BF_LEC50).map(function (r) { var stem = r[4]; if (r[2] === "multi2of6" && !/select two/i.test(stem)) stem += "\n\nWhich statements are correct? Select two."; return { id: r[0], subject: r[1], type: r[2], badge: r[3], stem: stem, options: r[5], correct: r[6], explanation: r[7], setLabel: r[8] }; });
+/* Lecture 100 (Dec 23, 2026 — Gio order, app only): second +50 select-two MC
+   on EVERY app lecture -> 100/lecture, 66 x 50 = 3,300 new, total 29,302.
+   10 new doctrine cores/lecture x 5 fact variants; statements distinct from
+   Lecture 50 bank and website lecture bank (exact-overlap audited = 0).
+   Cores data in bf-init.js (window.BF_LEC100_DATA); missing data degrades to the
+   Lecture 50 bank only. IDs zzz-zzz100-*; LS_KEY/progress untouched. */
+var BF_LEC100 = (function () {
+  var raw = (typeof window !== "undefined" && window.BF_LEC100_DATA) || "";
+  if (!raw) return [];
+  var NAMES = [["Ruth Callahan","Omar Haddad"],["Ingrid Sørensen","Paul Whitaker"],["Tessa Marlowe","Kenji Watanabe"],["Rosa Delgado","Felix Braun"],["Miriam Adeyemi","Tomas Lindqvist"],["Clara Whitfield","Yusuf Rahman"],["Helen Marchetti","George Antoniou"],["Priya Raman","Stefan Kowalski"],["Laura Benitez","Henrik Dahl"],["Maya Chen","Victor Osei"]];
+  var CITIES = ["Albany","Rochester","Syracuse","Buffalo","Ithaca","Utica","Binghamton","Kingston","White Plains","Garden City"];
+  var FRAMES = [
+    "{a} and {b} are preparing for a {city} hearing where {t} will decide the motion. Their briefs take opposite views of the doctrine. Select two correct statements.",
+    "In a {city} case, {a} invokes {t} and {b} answers that the doctrine means something narrower. Which statements correctly state the law? Select two.",
+    "{a} advises a client in {city} on {t}; {b}, reviewing the advice, flags two errors in the competing accounts. Select two correct statements.",
+    "A {city} judge asks {a} and {b} to state the governing rule on {t} before argument begins. Select two correct statements.",
+    "On a practice problem set in {city}, {a} and {b} dispute {t} and each cites the same authority differently. Select two correct statements."
+  ];
+  function rng(seed) { var h = 2166136261; for (var i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; }; }
+  var out = [], lec = null, ci = 0;
+  raw.split("\n").forEach(function (line) {
+    if (!line) return;
+    if (line.charAt(0) === "#") { var h = line.slice(1).split("|"); lec = { id: h[0], subject: h[1], title: h.slice(2).join("|") }; ci = 0; return; }
+    if (!lec) return;
+    var p = line.split("|"); if (p.length !== 9) return;
+    var core = { t: p[0], r: p[1], trap: p[2], c: [p[3], p[4]], w: [p[5], p[6], p[7], p[8]] };
+    for (var vi = 0; vi < 5; vi++) {
+      var nm = NAMES[(ci * 3 + vi + 1) % NAMES.length], city = CITIES[(ci + vi * 3) % CITIES.length];
+      var stem = FRAMES[vi].replace("{a}", nm[0]).replace("{b}", nm[1]).replace("{city}", city).replace("{t}", core.t);
+      var opts = core.c.map(function (x) { return [x, true]; }).concat(core.w.map(function (x) { return [x, false]; }));
+      var r = rng(lec.id + "-100-" + ci + "-" + vi);
+      for (var i = opts.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var tmp = opts[i]; opts[i] = opts[j]; opts[j] = tmp; }
+      var answer = [], options = opts.map(function (o, i) { if (o[1]) answer.push(i); return o[0]; });
+      var exp = "Governing rule \u2014 " + core.r + ". Trap: " + core.trap + " " +
+        opts.map(function (o, i) { return "ABCDEF"[i] + ". " + (o[1] ? "Correct" : "Incorrect") + " \u2014 " + (o[1] ? "this follows " : "this misstates or overextends ") + core.r + "."; }).join(" ");
+      out.push(["zzz-zzz100-" + lec.id + "-" + String(ci * 5 + vi + 1).padStart(3, "0"), lec.subject, "multi2of6", "barforge", stem, options, answer, exp,
+        "Lecture 100 \u00b7 " + lec.title + " \u00b7 " + core.t + " \u00b7 Dec 23, 2026 \u00b7 BarForge-created"]);
+    }
+    ci += 1;
+  });
+  return out;
+})();
+
+var ALL_QUESTIONS = D.q.concat(BF_COMBINED100).concat(BF_LEC50).concat(BF_LEC100).map(function (r) { var stem = r[4]; if (r[2] === "multi2of6" && !/select two/i.test(stem)) stem += "\n\nWhich statements are correct? Select two."; return { id: r[0], subject: r[1], type: r[2], badge: r[3], stem: stem, options: r[5], correct: r[6], explanation: r[7], setLabel: r[8] }; });
 /* Audit Dec 15, 2026: essay/writing (reveal) tasks live in Essays, never in Multiple Choice. */
 var WRITING_TASKS = ALL_QUESTIONS.filter(function (q) { return q.type === "reveal"; });
 var QUESTIONS = ALL_QUESTIONS.filter(function (q) { return q.type !== "reveal"; });
@@ -3016,7 +3059,7 @@ function bfRenderHub(hub) {
       (P.mc.length ? bfRow("mistakesCards", "Mistakes Cards", "Cards you marked Don't know", P.mc.length) : "") +
       bfRow("bfStart", "Spaced Repetition — Due Cards", dueC ? dueC + " cards due now" : "No cards due right now", dueC, ' data-kind="srsC"') +
       bfRow("bfStart", "Spaced Repetition — Due Questions", dueQ ? dueQ + " questions due now" : "No questions due right now", dueQ, ' data-kind="srsQ"') +
-      bfSection("Study Smarter") + bfScreenRow("top10", "Study Smarter — Top 10 + 10 More", "Mistake notebook · spaced repetition · weak drill · mistake flashcards · audio recap · NY vs federal · confidence · exam timer · explanation search · heat map · elimination strikes · distractor autopsy · mixed sprint · lecture chapters · teach-back · second-chance · highlight cards · transcript search · shortcuts · offline", "") +
+      bfSection("Study Smarter") + bfScreenRow("top10", "Study Smarter — Top 10 + 10 + Next 10", "Mistake notebook · spaced repetition · weak drill · mistake flashcards · audio recap · NY vs federal · confidence · exam timer · explanation search · heat map · elimination strikes · distractor autopsy · mixed sprint · lecture chapters · teach-back · second-chance · highlight cards · transcript search · shortcuts · offline", "") +
       bfSection("Progress") + bfScreenRow("analytics", "Analytics", "Mastery %, heatmap, time, slow list, trap report, confidence calibration" +
         (pred.ready ? " · practice estimate " + pred.low + "–" + pred.high + "%" : ""), "") +
       bfScreenRow("traps", "Trap Library", (bfSub().traps || []).length + " exam traps — read the ones for your weakest subject", (bfSub().traps || []).length || "") +
@@ -4225,9 +4268,9 @@ function bfClick(act, el) {
     }
     case "bfLecture50": {
       var lecId = el.getAttribute("data-lec");
-      var lecQs = QUESTIONS.filter(function (q) { return q.id.indexOf("zzz-lec50-" + lecId + "-") === 0; });
+      var lecQs = QUESTIONS.filter(function (q) { return q.id.indexOf("zzz-lec50-" + lecId + "-") === 0 || q.id.indexOf("zzz-zzz100-" + lecId + "-") === 0; });
       var lecObj = bfLectures().filter(function (l) { return l.id === lecId; })[0];
-      var lKey = "Lecture 50 \u00b7 " + (lecObj ? lecObj.title : lecId), lSaved = P.fixedResume[lKey];
+      var lKey = "Lecture 100 \u00b7 " + (lecObj ? lecObj.title : lecId), lSaved = P.fixedResume[lKey];
       go({ screen: "test", title: lKey, fixedKey: lKey, questions: lecQs,
         index: lSaved ? Math.min(lSaved.index || 0, lecQs.length - 1) : 0,
         answers: lSaved && lSaved.answers && lSaved.answers.length === lecQs.length ? lSaved.answers : lecQs.map(function () { return []; }),
@@ -4598,6 +4641,7 @@ function bfClick(act, el) {
       save(); render();
       return true;
     }
+    case "bfN10": return bfN10Click(el);
     default: return false;
   }
 }
@@ -4628,6 +4672,8 @@ function bfInput(bind, el) {
     case "bfHighlightText": S.bfHighlightText = el.value; return true;
     case "bfIssue": S.issueText = el.value; return true;
     case "bfTeachText": S.teachText = el.value; return true;
+    case "bfN10Issues": S.n10IssueText = el.value; return true;
+    case "bfN10IO": S.n10IO = el.value; return true;
     case "bfPtDraft":
       if (S.ptIdx != null) { x.ptDrafts[S.ptIdx] = el.value; save(); }
       return true;
@@ -5356,7 +5402,7 @@ function bfRenderLectures() {
           return (sec.heading ? '<h3 id="bf-lec-sec-' + secI + '" style="margin:1rem 0 .375rem">' + esc(sec.heading) + "</h3>" : "") +
             '<p class="preline" style="line-height:1.7;margin:0">' + esc(sec.text || "") + "</p>";
         }).join("") + "</div>" : "") +
-      '<button type="button" class="goldbtn full mb" data-act="bfLecture50" data-lec="' + esc(lec.id) + '">Start Lecture 50 MC \u2014 50 select-two questions on this lecture</button>' +
+      '<button type="button" class="goldbtn full mb" data-act="bfLecture50" data-lec="' + esc(lec.id) + '">Start Lecture 100 MC \u2014 100 select-two questions on this lecture</button>' +
       '<div class="grid2"><button type="button" class="goldbtn" data-act="bfHearText" data-text="' +
       esc(lec.title + ". " + (lec.simplified && lec.simplified.summary || "")) + '">🔊 Hear simplified</button>' +
       '<button type="button" class="ghostbtn" data-act="podcasts">Podcast audio</button></div>';
@@ -5365,7 +5411,7 @@ function bfRenderLectures() {
   lectures.forEach(function (l) { if (series.indexOf(l.series) < 0) series.push(l.series); });
   return backHead("Lectures — Simplified + Deep") +
     '<p class="small dim" style="margin-top:0;line-height:1.6">' + lectures.length +
-    " lectures merged from both chunks: simplified explanation (must-know rule + biggest trap) plus deep dive. Every lecture now has its own Lecture 50 MC test. Audio lives in Podcasts.</p>" +
+    " lectures merged from both chunks: simplified explanation (must-know rule + biggest trap) plus deep dive. Every lecture now has its own Lecture 100 MC test (100 select-two questions). Audio lives in Podcasts.</p>" +
     series.map(function (name) {
       return '<h2 class="mt2">' + esc(name) + '</h2><div class="stack">' +
         lectures.map(function (l, i) { return { l: l, i: i }; })
@@ -6078,7 +6124,7 @@ function bfRenderTop10() {
   var dueMq = bfTop10DueMistakeCards().length;
   var weak = bfTop10WeakRows();
   var rows = bfSubjectStats();
-  var html = backHead("Study Smarter — Top 10 + 10 More");
+  var html = backHead("Study Smarter — Top 10 + 10 + Next 10");
   html += '<p class="small dim" style="margin-top:0;line-height:1.6">Mistake notebook, spaced repetition, weak drill, mistake flashcards, audio recap, New York vs federal, confidence, exam timer, explanation search and progress heat map — all from your own progress on this link. Nothing resets.</p>';
 
   /* 1 — mistake notebook by subject/topic */
@@ -6196,7 +6242,7 @@ function bfRenderTop10() {
             (acc < 0.5 ? "#fca5a5" : acc < 0.7 ? "#fdba74" : "#6ee7b7") + '">' + Math.round(acc * 100) + "% of " + a.n + "</span></div>";
         }).join("")
       : '<p class="small dim" style="margin:.5rem 0 0;line-height:1.6">Answer questions and your weakest topics light up here, reddest first.</p>'));
-  return html + bfNext10Sections();
+  return html + bfNext10Sections() + bfNext10bSections();
 }
 function bfTop10Click(act, el) {
   if (act === "bfTop10MqCards") {
@@ -6364,6 +6410,314 @@ function bfNext10Sections() {
     '<div class="grid2"><button type="button" class="goldbtn" data-act="bfCache">Cache app assets for offline</button>' +
     '<button type="button" class="ghostbtn" data-act="bfScreen" data-screen="backup">Backup &amp; offline</button></div>');
   return html;
+}
+
+/* ============================================================
+   Next-10 II (Dec 23, 2026 — Gio order, app only)
+   Sections 21-30 on Study Smarter screen (Review hub, no new tabs):
+   21 Daily weak-topic queue   22 Rule-map diagrams
+   23 Essay issue-spotting     24 Flashcard audio quiz
+   25 Trap-pattern report      26 Prerequisite arrows
+   27 Print/PDF test           28 Progress export/import
+   29 Mastery certificate 80%+ 30 Exam simulation (full, timed)
+   Additive only: LS_KEY untouched; new state under P.x.n10b.
+   ============================================================ */
+function bfN10State() { var x = bfX(); if (!x.n10b || typeof x.n10b !== "object") x.n10b = {}; return x.n10b; }
+function bfN10Rng(seed) { var h = 2166136261; for (var i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; }; }
+function bfN10Pick(pool, n, seed) {
+  var r = bfN10Rng(seed), a = pool.slice();
+  for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a.slice(0, n);
+}
+function bfN10WeakTopics() {
+  var byKey = {};
+  bfX().hist.forEach(function (h) {
+    var q = QBYID[h.id]; if (!q) return;
+    var key = q.subject + " · " + bfTopicOf(q).topic;
+    byKey[key] = byKey[key] || { key: key, subject: q.subject, n: 0, ok: 0 };
+    byKey[key].n += 1; if (h.ok) byKey[key].ok += 1;
+  });
+  P.mq.forEach(function (id) {
+    var q = QBYID[id]; if (!q) return;
+    var key = q.subject + " · " + bfTopicOf(q).topic;
+    byKey[key] = byKey[key] || { key: key, subject: q.subject, n: 0, ok: 0 };
+    byKey[key].n += 1;
+  });
+  return Object.keys(byKey).map(function (k) { return byKey[k]; })
+    .filter(function (a) { return a.n >= 2; })
+    .sort(function (a, b) { return (a.ok / a.n) - (b.ok / b.n) || b.n - a.n; });
+}
+function bfN10DailyQueue() {
+  var today = localDateStr(), weak = bfN10WeakTopics().slice(0, 5);
+  var subjects = weak.length ? weak.map(function (w) { return w.subject; }) : bfSubjectStats().slice().sort(function (a, b) { return a.mastery - b.mastery; }).slice(0, 3).map(function (r) { return r.subject; });
+  var seen = {}, queue = [];
+  subjects.forEach(function (subj, si) {
+    var pool = QUESTIONS.filter(function (q) { return q.subject === subj && q.type !== "reveal" && !seen[q.id]; });
+    bfN10Pick(pool, si === 0 ? 8 : 4, today + subj).forEach(function (q) { seen[q.id] = 1; queue.push(q); });
+  });
+  var due = bfDueKeys("q:").map(function (k) { return QBYID[k.slice(2)]; }).filter(function (q) { return q && !seen[q.id]; });
+  due.slice(0, 4).forEach(function (q) { seen[q.id] = 1; queue.push(q); });
+  if (queue.length < 20) {
+    var fillSubjects = bfSubjectStats().slice().sort(function (a, b) { return a.mastery - b.mastery; }).map(function (r) { return r.subject; });
+    var fi = 0;
+    while (queue.length < 20 && fi < fillSubjects.length * 4) {
+      var subj2 = fillSubjects[fi % fillSubjects.length]; fi += 1;
+      var pool2 = QUESTIONS.filter(function (q) { return q.subject === subj2 && q.type !== "reveal" && !seen[q.id]; });
+      bfN10Pick(pool2, 2, today + "fill" + subj2 + fi).forEach(function (q) { if (queue.length < 20 && !seen[q.id]) { seen[q.id] = 1; queue.push(q); } });
+    }
+  }
+  return { today: today, weak: weak, subjects: subjects, queue: queue.slice(0, 20) };
+}
+var BF_N10_MAPS = {
+  "Civil Procedure": ["Subject-matter jurisdiction", "Personal jurisdiction + notice", "Venue", "Pleading (Twombly/Iqbal)", "Joinder / class actions", "Discovery (Rule 26)", "Summary judgment", "Trial / JMOL", "Appeal + preclusion"],
+  "Constitutional Law": ["Justiciability (standing)", "Federal legislative power", "Executive power (Youngstown)", "Federalism / preemption", "State action", "Due process", "Equal protection tiers", "First Amendment", "Takings"],
+  "Contracts": ["Offer", "Acceptance", "Consideration", "Defenses (mistake, duress)", "Conditions", "Breach / repudiation", "Excuse (impracticability)", "Remedies (expectation)", "Third parties / assignment"],
+  "Criminal Law & Procedure": ["Actus reus + mens rea", "Causation", "Homicide grading", "Inchoate (attempt/conspiracy)", "Defenses", "Search & seizure (4th Am.)", "Interrogation (Miranda)", "Counsel (6th Am.)", "Trial / sentencing (Apprendi)"],
+  "Evidence": ["Relevance (401)", "403 balancing", "Character (404)", "Impeachment (608/609)", "Hearsay definition (801)", "Nonhearsay admissions", "803 exceptions", "804 unavailable", "Privileges + authentication"],
+  "Real Property": ["Estates + future interests", "RAP", "Concurrent ownership", "Landlord-tenant", "Easements", "Covenants / servitudes", "Land sale + deeds", "Mortgages / foreclosure", "Recording + zoning/takings"],
+  "Torts": ["Intentional torts", "Defenses / consent", "Negligence: duty", "Breach", "Cause in fact", "Scope / proximate cause", "Comparative fault", "Strict liability / products", "Damages"],
+  "Business Associations": ["Agency authority", "Partnership formation", "LLC / entity choice", "Corporate formation", "Directors: care", "Directors: loyalty", "Shareholder rights", "Mergers / Revlon-Unocal", "Securities (10b-5)"],
+  "Family Law": ["Marriage validity", "Premarital agreements", "Marital property", "Divorce grounds", "Equitable distribution", "Maintenance", "Child support (CSSA)", "Custody best interests", "Parentage / adoption"]
+};
+function bfN10EssayOfDay() {
+  if (!ESSAYS.length) return null;
+  var r = bfN10Rng(localDateStr() + "essay");
+  return ESSAYS[Math.floor(r() * ESSAYS.length)];
+}
+function bfN10IssueGrade(text, essay) {
+  var words = String(text || "").toLowerCase();
+  var source = ((essay.asked || "") + " " + (essay.subject || "")).toLowerCase();
+  var keys = [];
+  source.replace(/[^a-z ]/g, " ").split(/\s+/).forEach(function (w) {
+    if (w.length >= 5 && keys.indexOf(w) < 0 && ["whether", "under", "about", "their", "which", "would", "should", "there"].indexOf(w) < 0) keys.push(w);
+  });
+  keys = keys.slice(0, 14);
+  var hit = keys.filter(function (k) { return words.indexOf(k) >= 0; });
+  var lines = String(text || "").split(/\n+/).filter(function (l) { return l.trim().length > 2; }).length;
+  return { keys: keys, hit: hit, lines: lines, score: keys.length ? Math.round(100 * hit.length / keys.length) : 0 };
+}
+function bfN10TrapPatterns() {
+  var hist = bfX().hist, wrong = hist.filter(function (h) { return !h.ok; });
+  var counts = {};
+  wrong.forEach(function (h) {
+    var q = QBYID[h.id]; if (!q || !h.picked) return;
+    h.picked.forEach(function (i) {
+      if (q.correct.indexOf(i) >= 0) return;
+      var t = bfAutopsyType(q, q.options[i], i).split(" — ")[0];
+      counts[t] = (counts[t] || 0) + 1;
+    });
+  });
+  return { wrong: wrong.length, rows: Object.keys(counts).map(function (k) { return { label: k, n: counts[k] }; }).sort(function (a, b) { return b.n - a.n; }) };
+}
+function bfN10PrintSet() {
+  var today = localDateStr(), out = [], seen = {};
+  SUBJECTS.forEach(function (subj) {
+    var pool = QUESTIONS.filter(function (q) { return q.subject === subj && q.type !== "reveal" && !seen[q.id]; });
+    bfN10Pick(pool, 3, today + "print" + subj).forEach(function (q) { seen[q.id] = 1; out.push(q); });
+  });
+  return out.slice(0, 25);
+}
+function bfN10ExamSet() {
+  var bySubj = {}, out = [], seen = {};
+  SUBJECTS.forEach(function (subj) {
+    bySubj[subj] = bfN10Pick(QUESTIONS.filter(function (q) { return q.subject === subj && q.type !== "reveal"; }), 12, "examsim" + subj);
+  });
+  var added = true;
+  while (added && out.length < 100) {
+    added = false;
+    SUBJECTS.forEach(function (subj) {
+      if (out.length < 100 && bySubj[subj].length) { var q = bySubj[subj].shift(); if (!seen[q.id]) { seen[q.id] = 1; out.push(q); added = true; } }
+    });
+  }
+  return out;
+}
+function bfNext10bSections() {
+  var st = bfN10State();
+  var html = '<h2 class="mt2" style="font-size:1.25rem">Next 10 — queue, maps, drills &amp; exam simulation</h2>';
+  /* 21 daily weak-topic queue */
+  var dq = bfN10DailyQueue();
+  html += bfTop10Section(21, "Daily Weak-Topic Queue — today " + dq.today,
+    '<p class="small" style="margin:0 0 .5rem;line-height:1.6">Built fresh each day from your weakest topics and due reviews: <strong class="gold">' +
+    dq.queue.length + " questions</strong> weighted to " + esc(dq.subjects.join(", ")) + ".</p>" +
+    (dq.weak.length ? dq.weak.slice(0, 5).map(function (w) {
+      return '<div class="statrow"><span class="small">' + esc(w.key) + '</span><span class="small num" style="color:#fca5a5">' + Math.round(100 * w.ok / w.n) + "% of " + w.n + "</span></div>";
+    }).join("") : '<p class="small dim" style="margin:0 0 .5rem;line-height:1.6">No weak topics yet — queue starts from your lowest-mastery subjects and sharpens as you answer.</p>') +
+    '<button type="button" class="goldbtn full mt" data-act="bfN10" data-kind="dailyQueue">Start today\'s queue (' + dq.queue.length + ")</button>");
+  /* 22 rule-map diagrams */
+  var mapSubj = S.n10MapSubject || "Civil Procedure";
+  var nodes = BF_N10_MAPS[mapSubj] || [];
+  html += bfTop10Section(22, "Rule-Map Diagrams — see the whole subject",
+    '<p class="small dim" style="margin:0 0 .5rem;line-height:1.6">Each subject as a chain: learn left to right, each box feeds the next.</p>' +
+    '<div class="bf-n10-chips">' + SUBJECTS.map(function (s) {
+      return '<button type="button" class="bf-n10-chip' + (s === mapSubj ? " on" : "") + '" data-act="bfN10" data-kind="map" data-subject="' + esc(s) + '">' + esc(s) + "</button>";
+    }).join("") + "</div>" +
+    '<div class="bf-n10-map" aria-label="Rule map for ' + esc(mapSubj) + '">' + nodes.map(function (n, i) {
+      return (i ? '<span class="bf-n10-arrow" aria-hidden="true">→</span>' : "") + '<span class="bf-n10-node">' + esc(n) + "</span>";
+    }).join("") + "</div>");
+  /* 23 essay issue-spotting drill */
+  var essay = bfN10EssayOfDay();
+  var grade = S.n10IssueGrade || null;
+  html += bfTop10Section(23, "Essay Issue-Spotting Drill — list issues before you write",
+    essay ? '<p class="small" style="margin:0 0 .5rem;line-height:1.6"><strong class="gold">' + esc(essay.exam || "Essay") + " · " + esc(essay.subject || "") + "</strong></p>" +
+      '<p class="small dim" style="margin:0 0 .5rem;line-height:1.6">' + esc(bfSnippet(essay.text || "", 420)) + "</p>" +
+      '<label class="lbl small" for="bf-n10-issues">Your issue list — one issue per line</label>' +
+      '<textarea id="bf-n10-issues" class="field" rows="5" data-bind="bfN10Issues" placeholder="e.g. personal jurisdiction&#10;specific jurisdiction relatedness&#10;...">' + esc(S.n10IssueText || "") + "</textarea>" +
+      '<button type="button" class="goldbtn full mt" data-act="bfN10" data-kind="issueGrade">Grade my issue list</button>' +
+      (grade ? '<p class="small" style="margin:.5rem 0 0;line-height:1.6">Keyword coverage <strong class="gold">' + grade.score + "%</strong> (" + grade.hit.length + "/" + grade.keys.length +
+        " key terms, " + grade.lines + " issues listed). Matched: " + esc(grade.hit.join(", ") || "none") +
+        ". Missed terms: " + esc(grade.keys.filter(function (k) { return grade.hit.indexOf(k) < 0; }).join(", ") || "none") +
+        '. Keyword approximation, not an official grade — compare with the sample answer in Essays.</p>' : "")
+      : '<p class="small dim" style="margin:0">No essays loaded.</p>');
+  /* 24 flashcard audio quiz */
+  var aq = S.n10Audio || null;
+  html += bfTop10Section(24, "Flashcard Audio Quiz — hear it, say it, grade it",
+    '<p class="small" style="margin:0 0 .5rem;line-height:1.6">The card front is read aloud. Say the rule out loud, reveal, then grade — grades feed spaced repetition.</p>' +
+    (!aq ? '<button type="button" class="goldbtn full" data-act="bfN10" data-kind="audioStart">Start audio quiz</button>'
+      : '<p class="small"><strong class="gold">' + esc(aq.card.subject) + " · " + esc(aq.card.topic) + '</strong> · card ' + (aq.done + 1) + "</p>" +
+        '<div class="grid2"><button type="button" class="goldbtn" data-act="bfN10" data-kind="audioHear">🔊 Hear the front</button>' +
+        '<button type="button" class="ghostbtn" data-act="bfN10" data-kind="audioReveal">' + (aq.revealed ? "Hide answer" : "Reveal answer") + "</button></div>" +
+        (aq.revealed ? '<div class="expl mt"><p class="small" style="line-height:1.6;margin:0">' + esc(bfSnippet(aq.card.back, 600)) + "</p></div>" +
+          '<div class="grid2 mt"><button type="button" class="goldbtn" data-act="bfN10" data-kind="audioGrade" data-known="1">Know it</button>' +
+          '<button type="button" class="ghostbtn" data-act="bfN10" data-kind="audioGrade" data-known="0">Don\'t know</button></div>' : "") +
+        '<p class="small dim" style="margin:.5rem 0 0">Known ' + aq.known + " · missed " + aq.missed + " this session.</p>"));
+  /* 25 trap-pattern report */
+  var tp = bfN10TrapPatterns(), trap = bfTrapReport();
+  html += bfTop10Section(25, "Trap-Pattern Report — how the exam catches you",
+    tp.rows.length ? tp.rows.map(function (r) {
+        var pct = tp.wrong ? Math.round(100 * r.n / Math.max(1, tp.rows.reduce(function (a, x) { return a + x.n; }, 0))) : 0;
+        return '<div class="statrow"><span class="small">' + esc(r.label) + '</span><span class="small gold num">' + r.n + " (" + pct + "%)</span></div>" +
+          '<div class="bf-n10-bar"><span style="width:' + pct + '%"></span></div>';
+      }).join("") +
+      '<p class="small dim" style="margin:.5rem 0 0;line-height:1.6">From ' + tp.wrong + " wrong answers in your history. Biggest leak first — drill it in the daily queue.</p>"
+      : '<p class="small dim" style="margin:0;line-height:1.6">No wrong answers recorded yet. Miss questions and this report ranks your trap patterns — wrong standard, wrong party, overbroad, NY-vs-federal and more.</p>');
+  /* 26 prerequisite arrows */
+  var lectures = bfLectures();
+  var series = [];
+  lectures.forEach(function (l) { if (series.indexOf(l.series) < 0) series.push(l.series); });
+  html += bfTop10Section(26, "Prerequisite Arrows — what to learn before what",
+    '<p class="small dim" style="margin:0 0 .5rem;line-height:1.6">Lectures in study order. Each part builds on the one before it — tap any lecture to open it.</p>' +
+    series.map(function (name) {
+      var parts = lectures.map(function (l, i) { return { l: l, i: i }; }).filter(function (x) { return x.l.series === name; });
+      return '<p class="small" style="margin:.5rem 0 .25rem"><strong class="gold">' + esc(name) + '</strong></p><div class="bf-n10-map">' +
+        parts.map(function (x, i) {
+          return (i ? '<span class="bf-n10-arrow" aria-hidden="true">→</span>' : "") +
+            '<button type="button" class="bf-n10-node bf-n10-nodebtn" data-act="bfLecture" data-i="' + x.i + '">Part ' + x.l.part + "</button>";
+        }).join("") + "</div>";
+    }).join(""));
+  /* 27 print/PDF test */
+  var printSet = bfN10PrintSet();
+  html += bfTop10Section(27, "Print / PDF Test — paper practice",
+    '<p class="small" style="margin:0 0 .5rem;line-height:1.6">Today\'s printable set: <strong class="gold">' + printSet.length +
+    " questions</strong>, every subject. Print this page or save as PDF from your browser; answer key is folded at the end.</p>" +
+    '<button type="button" class="goldbtn full" data-act="bfN10" data-kind="print">🖨 Print / save as PDF</button>' +
+    '<div class="bf-n10-print">' + printSet.map(function (q, i) {
+      return '<div class="bf-n10-pq"><p class="small"><strong>' + (i + 1) + ". " + esc(q.subject) + "</strong></p><p class=\"small\" style=\"line-height:1.55\">" +
+        esc(q.stem) + "</p>" + q.options.map(function (o, oi) {
+          return '<p class="small dim" style="margin:.15rem 0 .15rem 1rem">' + LETTERS[oi] + ". " + esc(o) + "</p>";
+        }).join("") + "</div>";
+    }).join("") +
+    "<details><summary class=\"small gold\">Answer key</summary><p class=\"small\" style=\"line-height:1.7\">" +
+    printSet.map(function (q, i) { return (i + 1) + ": " + q.correct.map(function (c) { return LETTERS[c]; }).join("+"); }).join(" · ") +
+    "</p></details></div>");
+  /* 28 export/import */
+  html += bfTop10Section(28, "Progress Export / Import — move links safely",
+    '<p class="small" style="margin:0 0 .5rem;line-height:1.6">Export copies your full progress (this link\'s storage) as text. Paste it on another link and import to continue there. Import replaces progress on that link — export first as backup.</p>' +
+    '<div class="grid2"><button type="button" class="goldbtn" data-act="bfN10" data-kind="export">Export progress</button>' +
+    '<button type="button" class="ghostbtn" data-act="bfN10" data-kind="import">Import pasted progress</button></div>' +
+    '<label class="lbl small" for="bf-n10-io">Progress code</label>' +
+    '<textarea id="bf-n10-io" class="field" rows="4" data-bind="bfN10IO" placeholder="Export fills this box; or paste a code here and tap Import">' + esc(S.n10IO || "") + "</textarea>" +
+    (S.n10IOMsg ? '<p class="small gold" style="margin:.5rem 0 0">' + esc(S.n10IOMsg) + "</p>" : ""));
+  /* 29 mastery certificate */
+  var rows = bfSubjectStats();
+  html += bfTop10Section(29, "Mastery Certificate — 80%+ per subject",
+    rows.map(function (r) {
+      var earned = r.mastery >= 80;
+      return '<div class="statrow"><span class="small">' + (earned ? "🏆 " : "") + esc(r.subject) + '</span><span class="small num" style="color:' +
+        (earned ? "#6ee7b7" : "#fdba74") + '">' + r.mastery + "% mastery" + (earned ? " — certificate earned" : " — " + (80 - r.mastery) + " pts to go") + "</span></div>" +
+        (earned ? '<div class="bf-n10-cert"><strong>BarForge Mastery Certificate</strong><br><span class="small">' + esc(r.subject) +
+          " · " + r.mastery + "% mastery · " + r.correct + "/" + r.answered + " correct · " + esc(localDateStr()) +
+          "<br>BarForge-created practice milestone — not an official credential.</span></div>" : "");
+    }).join("") +
+    '<p class="small dim" style="margin:.5rem 0 0;line-height:1.6">Mastery blends accuracy, recent form and coverage of the subject bank. Print this page to keep a certificate.</p>');
+  /* 30 exam simulation */
+  var examSaved = P.fixedResume["Exam Simulation — 100 Questions"];
+  html += bfTop10Section(30, "Exam Simulation — full timed, no feedback until the end",
+    '<p class="small" style="margin:0 0 .5rem;line-height:1.6"><strong class="gold">100 questions</strong>, all nine subjects interleaved, ' +
+    fmtClock(100 * SEC_PER_Q) + " on one clock (2:00/question). No answers, explanations or score until you submit — auto-submit at zero." +
+    (examSaved ? " A simulation is in progress — resume where you left off." : "") + "</p>" +
+    '<button type="button" class="goldbtn full" data-act="bfN10" data-kind="examSim">' + (examSaved ? "Resume exam simulation" : "Start exam simulation (100)") + "</button>");
+  return html;
+}
+function bfN10Click(el) {
+  var kind = el.getAttribute("data-kind"), st = bfN10State();
+  if (kind === "dailyQueue") {
+    var dq = bfN10DailyQueue();
+    if (!dq.queue.length) { bfMsg("Daily Queue", "No questions available yet."); return true; }
+    st.dailyQueueDate = dq.today; save();
+    go(newSession("quiz", "Daily Weak-Topic Queue — " + dq.today, dq.queue, false));
+    return true;
+  }
+  if (kind === "map") { S.n10MapSubject = el.getAttribute("data-subject"); render(); return true; }
+  if (kind === "issueGrade") {
+    var essay = bfN10EssayOfDay();
+    if (essay) { S.n10IssueGrade = bfN10IssueGrade(S.n10IssueText || "", essay); st.issueDrill = { date: localDateStr(), score: S.n10IssueGrade.score }; save(); }
+    render(); return true;
+  }
+  if (kind === "audioStart" || kind === "audioGrade") {
+    var known = el.getAttribute("data-known");
+    if (kind === "audioGrade" && S.n10Audio) {
+      var card = S.n10Audio.card, isKnown = known === "1";
+      bfSrsGrade("c:" + card.id, isKnown ? 2 : 0);
+      if (isKnown) S.n10Audio.known += 1; else { S.n10Audio.missed += 1; if (P.mc.indexOf(card.id) < 0 && CBYID[card.id]) P.mc.push(card.id); }
+      S.n10Audio.done += 1; save();
+    }
+    var deck = bfN10Pick(CARDS.filter(function (c) { return c.front && c.back; }), 40, localDateStr() + "audio" + (S.n10Audio ? S.n10Audio.done : 0));
+    var next = deck[0];
+    if (!next) { bfMsg("Audio Quiz", "No flashcards loaded."); return true; }
+    S.n10Audio = { card: next, revealed: false, done: S.n10Audio ? S.n10Audio.done : 0, known: S.n10Audio ? S.n10Audio.known : 0, missed: S.n10Audio ? S.n10Audio.missed : 0 };
+    render();
+    speakText(next.subject + ". " + next.topic + ". " + next.front);
+    return true;
+  }
+  if (kind === "audioHear") { if (S.n10Audio) speakText(S.n10Audio.card.subject + ". " + S.n10Audio.card.topic + ". " + S.n10Audio.card.front); return true; }
+  if (kind === "audioReveal") { if (S.n10Audio) { S.n10Audio.revealed = !S.n10Audio.revealed; render(); if (S.n10Audio.revealed) speakText(S.n10Audio.card.back); } return true; }
+  if (kind === "print") { try { window.print(); } catch (err) {} return true; }
+  if (kind === "export") {
+    S.n10IO = JSON.stringify(P);
+    S.n10IOMsg = "Exported " + S.n10IO.length + " characters — copy the whole box and keep it safe.";
+    render();
+    var box = document.getElementById("bf-n10-io");
+    if (box) { box.focus(); box.select(); try { document.execCommand("copy"); } catch (err) {} }
+    return true;
+  }
+  if (kind === "import") {
+    try {
+      var parsed = JSON.parse(S.n10IO || "");
+      if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.mq) || !parsed.stats) throw new Error("bad shape");
+      P = parsed; bfEnsureX(); save();
+      S.n10IOMsg = "Imported. Progress on this link now matches the pasted code.";
+    } catch (err) { S.n10IOMsg = "Import failed — paste a complete exported progress code and try again. Nothing was changed."; }
+    render(); return true;
+  }
+  if (kind === "examSim") {
+    var qs = bfN10ExamSet(), key = "Exam Simulation — 100 Questions", saved = P.fixedResume[key];
+    go({ screen: "test", title: key, fixedKey: key, questions: qs,
+      index: saved ? Math.min(saved.index || 0, qs.length - 1) : 0,
+      answers: saved && saved.answers && saved.answers.length === qs.length ? saved.answers : qs.map(function () { return []; }),
+      flagged: saved ? (saved.flagged || []) : [],
+      timeLeft: saved && saved.timeLeft > 0 ? saved.timeLeft : qs.length * SEC_PER_Q,
+      submitted: false, timeUsed: 0, confirmSubmit: false, confirmLeave: false, reviewFilter: "all", expanded: [] });
+    every(function () {
+      if (S.screen !== "test" || S.submitted) return;
+      S.timeLeft = Math.max(0, S.timeLeft - 1);
+      var pill = document.getElementById("test-timer");
+      if (pill) { pill.textContent = fmtClock(S.timeLeft); pill.className = "timerpill" + (S.timeLeft <= 300 ? " low" : ""); }
+      if (S.timeLeft % 10 === 0) saveFixedResume();
+      if (S.timeLeft <= 0) submitTest(true);
+    }, 1000);
+    return true;
+  }
+  return false;
 }
 
 bfInit();
