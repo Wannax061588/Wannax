@@ -249,7 +249,68 @@ var BF_LEC500 = (function () {
   return out;
 })();
 
-var ALL_QUESTIONS = D.q.concat(BF_COMBINED100).concat(BF_LEC50).concat(BF_LEC100).concat(BF_LEC500).map(function (r) { var stem = r[4]; if (r[2] === "multi2of6" && !/select two/i.test(stem)) stem += "\n\nWhich statements are correct? Select two."; return { id: r[0], subject: r[1], type: r[2], badge: r[3], stem: stem, options: r[5], correct: r[6], explanation: r[7], setLabel: r[8] }; });
+/* Lecture 1000 (Dec 27, 2026 — Gio order, app only): +500 select-two MC on
+   EVERY app lecture -> 1000/lecture, 66 x 500 = 33,000 new, total 88,702.
+   25 expanded doctrine cores/lecture (4 correct + 8 wrong statements each)
+   x 20 variants with distinct option sets (correct-pair and distractor-set
+   rotation), so no question repeats within the lecture. Statements audited
+   zero exact overlap vs prior app banks and website lecture bank.
+   Data chunks in bf-sub2.js/bf-sub4.js/bf-sub5.js (loaded before bf-app.js);
+   missing data degrades to the Lecture 500 bank only. IDs zzz-zzz1000-* sort
+   after existing bank; LS_KEY/progress untouched. */
+var BF_LEC1000 = (function () {
+  var raw = ((typeof window !== "undefined" && window.BF_LEC1000_A) || "") + "\n" +
+            ((typeof window !== "undefined" && window.BF_LEC1000_B) || "") + "\n" +
+            ((typeof window !== "undefined" && window.BF_LEC1000_C) || "");
+  if (raw.trim().length < 100) return [];
+  var NAMES = [["Ana Petrova","David Okafor"],["June Nakamura","Peter Lindqvist"],["Sara Haddad","Tomás Rivera"],["Elena Vasquez","Marcus Webb"],["Nadia Rahman","Chris Delaney"],["Olga Smirnova","James Whitaker"],["Fatima Al-Sayed","Lucas Meyer"],["Grace Liu","Omar Farouk"],["Irene Papas","Samuel Ortiz"],["Vera Kozlova","Daniel Reyes"]];
+  var CITIES = ["Albany","Rochester","Syracuse","Buffalo","Ithaca","Utica","Binghamton","Kingston","White Plains","Garden City"];
+  var FRAMES = [
+    "Before a {city} court conference, {a} and {b} brief opposite readings of {t}. Select two correct statements.",
+    "{a} cross-examines an expert in {city} whose report turns on {t}; {b} objects to the competing summary. Select two correct statements.",
+    "A {city} law-school clinic memo by {a} on {t} is reviewed by {b}, who flags the misstated propositions. Select two correct statements.",
+    "{a} and {b} argue a {city} motion where {t} controls the outcome and each cites the same case differently. Select two correct statements.",
+    "In a {city} negotiation, {a} relies on {t} and {b} warns the doctrine is narrower than claimed. Select two correct statements.",
+    "{a} prepares {b} for a {city} hearing by testing which statements about {t} survive scrutiny. Select two correct statements.",
+    "A {city} judge's law clerk, {a}, drafts competing paragraphs on {t} for {b} to reconcile. Select two correct statements.",
+    "{a} and {b} dispute {t} while settling a {city} case, and the settlement turns on who states the rule correctly. Select two correct statements.",
+    "During {city} oral argument, the panel presses {a} and {b} on {t} from opposite directions. Select two correct statements.",
+    "{a} advises a {city} client on {t}; {b}'s second opinion identifies errors in the first account. Select two correct statements."
+  ];
+  var PAIRS = [[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
+  function rng(seed) { var h = 2166136261; for (var i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; }; }
+  var out = [], lectures = [], lec = null;
+  raw.split("\n").forEach(function (line) {
+    if (!line) return;
+    if (line.charAt(0) === "#") { var h = line.slice(1).split("|"); lec = { id: h[0], subject: h[1], title: h.slice(2).join("|"), cores: [] }; lectures.push(lec); return; }
+    if (!lec) return;
+    var p = line.split("|"); if (p.length !== 15) return;
+    lec.cores.push({ t: p[0], r: p[1], trap: p[2], c: p.slice(3,7), w: p.slice(7,15) });
+  });
+  lectures.forEach(function (lec) {
+   for (var vi = 0; vi < 20; vi++) {
+    lec.cores.forEach(function (core, ci) {
+      var nm = NAMES[(ci * 3 + vi + (vi >= 10 ? 5 : 0)) % NAMES.length], city = CITIES[(ci + vi * 3 + (vi >= 10 ? 5 : 0)) % CITIES.length];
+      var stem = FRAMES[vi % FRAMES.length].replace("{a}", nm[0]).replace("{b}", nm[1]).replace("{city}", city).replace("{t}", core.t);
+      var pair = PAIRS[vi % 6], wstart = (vi * 3) % 8, wrongs = [];
+      for (var k = 0; k < 4; k++) wrongs.push(core.w[(wstart + k) % 8]);
+      var opts = pair.map(function (i) { return [core.c[i], true]; }).concat(wrongs.map(function (x) { return [x, false]; }));
+      var r = rng(lec.id + "-1000-" + ci + "-" + vi);
+      for (var i = opts.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var tmp = opts[i]; opts[i] = opts[j]; opts[j] = tmp; }
+      var answer = [], options = opts.map(function (o, i) { if (o[1]) answer.push(i); return o[0]; });
+      var exp = "Governing rule \u2014 " + core.r + ". Trap: " + core.trap + " " +
+        opts.map(function (o, i) { return "ABCDEF"[i] + ". " + (o[1] ? "Correct" : "Incorrect") + " \u2014 " + (o[1] ? "this follows " : "this misstates or overextends ") + core.r + "."; }).join(" ");
+      var nyText = core.t + " " + core.r + " " + core.trap + " " + core.c.join(" ") + " " + core.w.join(" ");
+      var badge = /New York|\bNY\b|CPLR|Penal Law|RPAPL|EPTL|General Obligations Law|Vehicle and Traffic Law|Domestic Relations Law|Family Court Act|Business Corporation Law|Not-for-Profit Corporation Law|Limited Liability Company Law|Surrogate's Court Procedure Act|Real Property Law|General Business Law|Debtor and Creditor Law/.test(nyText) ? "ny" : "barforge";
+      out.push(["zzz-zzz1000-" + lec.id + "-" + String(vi * 25 + ci + 1).padStart(3, "0"), lec.subject, "multi2of6", badge, stem, options, answer, exp,
+        "Lecture 1000 \u00b7 " + lec.title + " \u00b7 " + core.t + " \u00b7 Dec 27, 2026 \u00b7 BarForge-created" + (badge === "ny" ? " \u00b7 NY law" : "")]);
+    });
+   }
+  });
+  return out;
+})();
+
+var ALL_QUESTIONS = D.q.concat(BF_COMBINED100).concat(BF_LEC50).concat(BF_LEC100).concat(BF_LEC500).concat(BF_LEC1000).map(function (r) { var stem = r[4]; if (r[2] === "multi2of6" && !/select two/i.test(stem)) stem += "\n\nWhich statements are correct? Select two."; return { id: r[0], subject: r[1], type: r[2], badge: r[3], stem: stem, options: r[5], correct: r[6], explanation: r[7], setLabel: r[8] }; });
 /* Audit Dec 15, 2026: essay/writing (reveal) tasks live in Essays, never in Multiple Choice. */
 var WRITING_TASKS = ALL_QUESTIONS.filter(function (q) { return q.type === "reveal"; });
 var QUESTIONS = ALL_QUESTIONS.filter(function (q) { return q.type !== "reveal"; });
@@ -572,14 +633,103 @@ function renderSubjectSetup(speak) {
 function startSubject(speak, subject) {
   var pool = speak ? QUESTIONS.filter(function (q) { return q.type !== "reveal"; }) : QUESTIONS;
   pool = bfPoolNY(pool);
-  var qs = subject === "Compilation" ? shuffle(pool) : shuffle(pool.filter(function (q) { return q.subject === subject; }));
+  if (!speak) { var resumed = bfMcResumeSession(subject); if (resumed) { go(resumed); return; } }
+  if (speak) {
+    var sqs = subject === "Compilation" ? shuffle(pool) : shuffle(pool.filter(function (q) { return q.subject === subject; }));
+    if (!sqs.length) return;
+    go({ screen: "speak", title: subject, questions: sqs, index: 0, selected: [], phase: "answering", score: 0, mistakesMode: false, recorded: null, draft: "", revealed: false, transcript: "", typed: "", result: null, correctCount: 0, listening: false });
+    return;
+  }
+  var gx = bfX(); if (!gx.mcGen) gx.mcGen = {};
+  var gen = gx.mcGen[subject] || 0;
+  var qs = bfSeededOrder(bfSubjectPool(subject), subject, gen);
   if (!qs.length) return;
-  go({ screen: speak ? "speak" : "quiz", title: subject, questions: qs, index: 0, selected: [], phase: "answering", score: 0, mistakesMode: false, recorded: null, draft: "", revealed: false, transcript: "", typed: "", result: null, correctCount: 0, listening: false });
+  var sess = newSession("quiz", subject, qs, false);
+  sess.seedKey = subject; sess.seedGen = gen;
+  go(sess);
 }
 function newSession(screen, title, questions, mistakesMode, extra) {
   var s = { screen: screen, title: title, questions: questions, index: 0, qStart: Date.now(), sessionStart: Date.now(), qTimes: [], timerOn: false, selected: [], phase: "answering", score: 0, mistakesMode: !!mistakesMode, recorded: null, draft: "", revealed: false, transcript: "", typed: "", result: null, correctCount: 0, listening: false };
   if (extra) Object.keys(extra).forEach(function (k) { s[k] = extra[k]; });
   return s;
+}
+/* MC resume (Dec 27, 2026 — Gio): reopening a partly done MC set continues
+   with the REMAINING questions, never restarts; only the explicit Start Over
+   button resets it. Saved per session title in progress store (x.mcResume):
+   {ids, index, score, mistakesMode, mistakeMap}. */
+function bfMcResumeStore() { var x = bfX(); if (!x.mcResume || typeof x.mcResume !== "object") x.mcResume = {}; return x.mcResume; }
+function bfMcSaveResume() {
+  if (!S || S.screen !== "quiz" || !S.questions || !S.questions.length) return;
+  var store = bfMcResumeStore();
+  if (S.index >= S.questions.length) { delete store[S.title];
+    if (S.seedKey) { var g = bfX(); if (!g.mcGen) g.mcGen = {}; g.mcGen[S.seedKey] = (g.mcGen[S.seedKey] || 0) + 1; }
+    save(); return; }
+  var exact = { selected: (S.selected || []).slice(), phase: S.phase || "answering",
+    recorded: S.recorded || null, struck: (S.struck || []).slice(),
+    secondUsed: !!S.secondUsed, draft: S.draft || "", revealed: !!S.revealed };
+  if (S.seedKey) { store[S.title] = Object.assign({ seedKey: S.seedKey, gen: S.seedGen || 0, index: S.index,
+      score: S.score || 0, total: S.questions.length }, exact); save(); return; }
+  store[S.title] = Object.assign({ ids: S.questions.map(function (q) { return q.id; }), index: S.index,
+    score: S.score || 0, mistakesMode: !!S.mistakesMode, mistakeMap: S.mistakeMap || null,
+    variantNote: S.variantNote || "" }, exact);
+  save();
+}
+function bfSeededOrder(pool, seedKey, gen) {
+  var a = pool.slice().sort(function (x, y) { return x.id < y.id ? -1 : x.id > y.id ? 1 : 0; });
+  var h = 2166136261, seed = seedKey + "|" + gen;
+  for (var i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+  var rnd = function () { h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+  for (var j = a.length - 1; j > 0; j--) { var k = Math.floor(rnd() * (j + 1)); var t = a[j]; a[j] = a[k]; a[k] = t; }
+  return a;
+}
+function bfSubjectPool(subject) {
+  var pool = bfPoolNY(QUESTIONS);
+  return subject === "Compilation" ? pool : pool.filter(function (q) { return q.subject === subject; });
+}
+function bfMcRestoreExact(sess, saved) {
+  sess.index = saved.index; sess.score = saved.score || 0;
+  sess.selected = (saved.selected || []).slice();
+  sess.phase = saved.phase === "checked" ? "checked" : "answering";
+  sess.recorded = saved.recorded || null;
+  sess.struck = (saved.struck || []).slice();
+  sess.secondUsed = !!saved.secondUsed;
+  sess.draft = saved.draft || ""; sess.revealed = !!saved.revealed;
+  sess.resumedFrom = saved.index;
+  return sess;
+}
+function bfMcResumeSession(title) {
+  var saved = bfMcResumeStore()[title];
+  if (saved && saved.seedKey && saved.index >= 0 && saved.index < saved.total) {
+    var sqs = bfSeededOrder(bfSubjectPool(title), saved.seedKey, saved.gen || 0);
+    if (sqs.length !== saved.total) return null;
+    var ssess = newSession("quiz", title, sqs, false);
+    ssess.seedKey = saved.seedKey; ssess.seedGen = saved.gen || 0;
+    return bfMcRestoreExact(ssess, saved);
+  }
+  if (!saved || !saved.ids || !saved.ids.length || !(saved.index >= 0) || saved.index >= saved.ids.length) return null;
+  var qs = saved.ids.map(function (id) { return QBYID[id]; }).filter(Boolean);
+  if (qs.length !== saved.ids.length) return null;
+  var sess = newSession("quiz", title, qs, !!saved.mistakesMode);
+  bfMcRestoreExact(sess, saved);
+  if (saved.mistakeMap) sess.mistakeMap = saved.mistakeMap;
+  if (saved.variantNote) sess.variantNote = saved.variantNote;
+  return sess;
+}
+function bfMcStartOver() {
+  if (!S || S.screen !== "quiz") return;
+  delete bfMcResumeStore()[S.title]; save();
+  if (S.mistakesMode) { bfStartMistakes(); return; }
+  if (S.seedKey) {
+    var g = bfX(); if (!g.mcGen) g.mcGen = {};
+    g.mcGen[S.seedKey] = (g.mcGen[S.seedKey] || 0) + 1; save();
+    var fresh = newSession("quiz", S.title, bfSeededOrder(bfSubjectPool(S.title), S.seedKey, g.mcGen[S.seedKey]), false);
+    fresh.seedKey = S.seedKey; fresh.seedGen = g.mcGen[S.seedKey];
+    go(fresh); return;
+  }
+  var sess = newSession("quiz", S.title, S.questions, !!S.mistakesMode);
+  if (S.mistakeMap) sess.mistakeMap = S.mistakeMap;
+  if (S.variantNote) sess.variantNote = S.variantNote;
+  go(sess);
 }
 function sessionDone(title, line) {
   return backHead(title) + '<div class="card center"><p style="font-size:1.125rem;font-weight:600;margin:0">Session complete</p><p class="dim">' + esc(line) + '</p><button type="button" class="goldbtn full" data-act="home">Back to home</button></div>';
@@ -653,6 +803,9 @@ function renderQuiz() {
   }
   html += "</div>";
   if (S.mistakesMode) html += '<p class="center dim" style="font-size:.75rem;margin-top:.75rem">' + esc(bfMistakesNote()) + (S.variantNote ? " " + esc(S.variantNote) : "") + '</p>';
+  html += '<p class="center dim" style="font-size:.75rem;margin-top:.75rem">' +
+    (S.resumedFrom != null ? "Resumed — continuing with the remaining questions. " : "Progress saves automatically — reopening continues with the remaining questions. ") +
+    '<button type="button" class="ghostbtn" data-act="bfMcStartOver" style="padding:.25rem .75rem">Start Over</button></p>';
   return html;
 }
 function quizRecord(correct) {
@@ -1233,7 +1386,9 @@ function fixedTestsFor(subject) {
 function fixedKey(subject, n) { return subject + " Test " + n; }
 function saveFixedResume() {
   if (!S.fixedKey || S.submitted) return;
-  P.fixedResume[S.fixedKey] = { answers: S.answers, flagged: S.flagged, index: S.index, timeLeft: S.timeLeft };
+  P.fixedResume[S.fixedKey] = { answers: S.answers, flagged: S.flagged, index: S.index, timeLeft: S.timeLeft, exact: 1,
+    struckSet: S.struckSet || {}, confSet: S.confSet || {}, guessSet: S.guessSet || {},
+    ids: S.questions.map(function (q) { return q.id; }) };
   save();
 }
 function startFixedTest(subject, n, resume) {
@@ -1242,9 +1397,9 @@ function startFixedTest(subject, n, resume) {
   var key = fixedKey(subject, n), saved = resume ? P.fixedResume[key] : null;
   if (!resume) { delete P.fixedResume[key]; save(); }
   go({ screen: "test", title: key, fixedKey: key, questions: tqs,
-    index: saved ? Math.min(saved.index || 0, tqs.length - 1) : 0,
+    index: bfResumeIndex(saved, tqs),
     answers: saved && saved.answers && saved.answers.length === tqs.length ? saved.answers : tqs.map(function () { return []; }),
-    flagged: saved ? (saved.flagged || []) : [],
+    flagged: saved ? (saved.flagged || []) : [], struckSet: saved ? (saved.struckSet || {}) : {}, confSet: saved ? (saved.confSet || {}) : {}, guessSet: saved ? (saved.guessSet || {}) : {},
     timeLeft: saved && saved.timeLeft > 0 ? saved.timeLeft : tqs.length * SEC_PER_Q,
     submitted: false, timeUsed: 0, confirmSubmit: false, confirmLeave: false, reviewFilter: "all", expanded: [] });
   every(function () {
@@ -1263,7 +1418,7 @@ function renderFixedTests(subject) {
   tests.forEach(function (tqs, i) {
     var n = i + 1, key = fixedKey(subject, n), rec = P.fixed[key], res = P.fixedResume[key];
     var status = rec ? ("Completed · " + rec.correct + "/" + rec.total + " · " + Math.round(rec.correct / Math.max(1, rec.total) * 100) + "%" + (rec.best != null && rec.best !== rec.correct ? " · best " + rec.best + "/" + rec.total : "") + " · " + rec.date) : (res ? "In progress — resume where you left off" : "Not started");
-    html += '<button type="button" class="rowbtn" data-act="' + (res && !rec ? "fixedResume" : "fixedStart") + '" data-subject="' + esc(subject) + '" data-n="' + n + '"><span class="grow"><span class="t">' + esc(key) + '</span><span class="s">' + tqs.length + ' questions · ' + fmtClock(tqs.length * SEC_PER_Q) + ' · ' + esc(status) + '</span></span><span class="gold">' + (rec ? "Retake" : res ? "Resume" : "Start") + '</span></button>';
+    html += '<button type="button" class="rowbtn" data-act="' + (res ? "fixedResume" : "fixedStart") + '" data-subject="' + esc(subject) + '" data-n="' + n + '"><span class="grow"><span class="t">' + esc(key) + '</span><span class="s">' + tqs.length + ' questions · ' + fmtClock(tqs.length * SEC_PER_Q) + ' · ' + esc(status) + '</span></span><span class="gold">' + (res ? "Resume" : rec ? "Retake" : "Start") + '</span></button>';
   });
   return html + '</div>';
 }
@@ -1345,6 +1500,8 @@ function renderTest() {
     html += '<button type="button" class="navbtn' + (ans ? " answered" : "") + (cur ? " current" : "") + '" data-act="testJump" data-i="' + i + '" aria-label="Question ' + (i + 1) + (ans ? ", answered" : ", unanswered") + (fl ? ", flagged" : "") + (cur ? ", current" : "") + '">' + (i + 1) + (fl ? '<span class="flagdot" aria-hidden="true">⚑</span>' : "") + "</button>";
   });
   html += '</div><button type="button" class="goldbtn full mt2" data-act="testSubmit">Submit test</button>' +
+    '<button type="button" class="ghostbtn full mt" data-act="bfTestStartOver">Start Over (discard saved answers)</button>' +
+    '<p class="center dim" style="font-size:.75rem">Reopening this test continues with your remaining questions unless you tap Start Over.</p>' +
     '<p class="center dim" style="font-size:.75rem">No answers are revealed until you submit. When the timer reaches zero, the test submits itself.</p>';
   if (S.confirmSubmit) {
     html += '<div class="modal" role="dialog" aria-modal="true" aria-label="Submit with unanswered questions"><div class="card">' +
@@ -1382,6 +1539,7 @@ function submitTest(auto) {
     var prev = P.fixed[S.fixedKey];
     P.fixed[S.fixedKey] = { correct: correct, total: qs.length, date: localDateStr(), best: prev ? Math.max(prev.best != null ? prev.best : prev.correct, correct) : correct, attempts: (prev && prev.attempts ? prev.attempts : 0) + 1 };
     delete P.fixedResume[S.fixedKey];
+    if (S.fixedKey.indexOf("Practice Test") === 0) { var pg3 = bfX(); if (!pg3.mcGen) pg3.mcGen = {}; pg3.mcGen[S.fixedKey] = (pg3.mcGen[S.fixedKey] || 0) + 1; }
   }
   P.tests = P.tests.slice(0, 100);
   touchStreak(); save();
@@ -1824,7 +1982,7 @@ app.addEventListener("click", function (ev) {
     case "civset": {
       var i = Number(el.getAttribute("data-set"));
       var civ = QUESTIONS.filter(function (x) { return x.subject === "Civil Procedure"; });
-      go(newSession("quiz", "Civil Procedure — Set " + (i + 1), civ.slice(i * 30, i * 30 + 30), false));
+      go(bfMcResumeSession("Civil Procedure — Set " + (i + 1)) || newSession("quiz", "Civil Procedure — Set " + (i + 1), civ.slice(i * 30, i * 30 + 30), false));
       break;
     }
     case "option": {
@@ -1835,24 +1993,26 @@ app.addEventListener("click", function (ev) {
         if (S.selected.indexOf(oi) >= 0) S.selected = S.selected.filter(function (x) { return x !== oi; });
         else if (S.selected.length < 2) S.selected.push(oi);
       } else S.selected = [oi];
-      render();
+      bfMcSaveResume(); render();
       break;
     }
     case "check":
       q = S.questions[S.index];
       quizRecord(isCorrectSel(q, S.selected));
-      S.phase = "checked"; render();
+      S.phase = "checked"; bfMcSaveResume(); render();
       break;
-    case "reveal": S.revealed = true; render(); break;
+    case "bfMcStartOver": bfMcStartOver(); break;
+    case "reveal": S.revealed = true; bfMcSaveResume(); render(); break;
     case "selfgrade":
       quizRecord(el.getAttribute("data-ok") === "1");
-      S.phase = "checked"; render();
+      S.phase = "checked"; bfMcSaveResume(); render();
       break;
     case "next":
       S.recorded = null; S.selected = []; S.draft = ""; S.revealed = false;
       S.conf = null; S.guess = false; S.secondUsed = false; S.secondHint = ""; S.struck = []; S._elapsed = null; S.speakScore = null; S.bfNoteOpen = false;
       S.phase = "answering"; S.transcript = ""; S.typed = ""; S.result = null; S.listening = false;
       S.index += 1; S.qStart = Date.now();
+      if (S.screen === "quiz") bfMcSaveResume();
       render(); window.scrollTo(0, 0);
       if (S.screen === "speak") speakEnter();
       break;
@@ -1953,6 +2113,16 @@ app.addEventListener("click", function (ev) {
       break;
     case "fixedStart": startFixedTest(el.getAttribute("data-subject"), Number(el.getAttribute("data-n")), false); break;
     case "fixedResume": startFixedTest(el.getAttribute("data-subject"), Number(el.getAttribute("data-n")), true); break;
+    case "bfTestStartOver": {
+      if (S.fixedKey) { delete P.fixedResume[S.fixedKey];
+        if (S.fixedKey.indexOf("Practice Test") === 0) { var pg2 = bfX(); if (!pg2.mcGen) pg2.mcGen = {}; pg2.mcGen[S.fixedKey] = (pg2.mcGen[S.fixedKey] || 0) + 1; }
+        save(); }
+      S.answers = S.questions.map(function () { return []; }); S.flagged = []; S.index = 0;
+      S.struckSet = {}; S.confSet = {}; S.guessSet = {};
+      S.timeLeft = S.questions.length * SEC_PER_Q; S.submitted = false; S.confirmSubmit = false;
+      render(); window.scrollTo(0, 0);
+      break;
+    }
     case "testLength": S.length = Number(el.getAttribute("data-n")); render(); break;
     case "testSubject": S.subject = el.getAttribute("data-subject"); render(); break;
     case "testStart": {
@@ -1960,15 +2130,27 @@ app.addEventListener("click", function (ev) {
       var source = S.subject === "Mixed" ? pool : pool.filter(function (x) { return x.subject === S.subject; });
       var eff = Math.min(S.length, source.length);
       if (!eff) break;
-      var tqs = shuffle(source).slice(0, eff);
-      go({ screen: "test", title: S.subject === "Mixed" ? "Mixed Test" : S.subject + " Test", questions: tqs,
-        index: 0, answers: tqs.map(function () { return []; }), flagged: [], timeLeft: tqs.length * SEC_PER_Q,
+      var pKey = "Practice Test \u00b7 " + S.subject + " \u00b7 " + eff;
+      var pSaved = P.fixedResume[pKey];
+      var tqs;
+      if (pSaved && pSaved.ids && pSaved.ids.length === eff && pSaved.ids.every(function (id) { return QBYID[id]; })) {
+        tqs = pSaved.ids.map(function (id) { return QBYID[id]; });
+      } else {
+        var pg = bfX(); if (!pg.mcGen) pg.mcGen = {};
+        tqs = bfSeededOrder(source, pKey, pg.mcGen[pKey] || 0).slice(0, eff);
+      }
+      go({ screen: "test", title: S.subject === "Mixed" ? "Mixed Test" : S.subject + " Test", fixedKey: pKey, questions: tqs,
+        index: bfResumeIndex(pSaved, tqs),
+        answers: pSaved && pSaved.answers && pSaved.answers.length === eff ? pSaved.answers : tqs.map(function () { return []; }),
+        flagged: pSaved ? (pSaved.flagged || []) : [], struckSet: pSaved ? (pSaved.struckSet || {}) : {}, confSet: pSaved ? (pSaved.confSet || {}) : {}, guessSet: pSaved ? (pSaved.guessSet || {}) : {},
+        timeLeft: pSaved && pSaved.timeLeft > 0 ? pSaved.timeLeft : tqs.length * SEC_PER_Q,
         submitted: false, timeUsed: 0, confirmSubmit: false, confirmLeave: false, reviewFilter: "all", expanded: [] });
       every(function () {
         if (S.screen !== "test" || S.submitted) return;
         S.timeLeft = Math.max(0, S.timeLeft - 1);
         var pill = document.getElementById("test-timer");
         if (pill) { pill.textContent = fmtClock(S.timeLeft); pill.className = "timerpill" + (S.timeLeft <= 300 ? " low" : ""); }
+        if (S.timeLeft % 10 === 0) saveFixedResume();
         if (S.timeLeft <= 0) submitTest(true);
       }, 1000);
       break;
@@ -1984,12 +2166,12 @@ app.addEventListener("click", function (ev) {
       saveFixedResume(); render();
       break;
     }
-    case "testPrev": S.index = Math.max(0, S.index - 1); render(); window.scrollTo(0, 0); break;
-    case "testNext": S.index = Math.min(S.questions.length - 1, S.index + 1); render(); window.scrollTo(0, 0); break;
+    case "testPrev": S.index = Math.max(0, S.index - 1); saveFixedResume(); render(); window.scrollTo(0, 0); break;
+    case "testNext": S.index = Math.min(S.questions.length - 1, S.index + 1); saveFixedResume(); render(); window.scrollTo(0, 0); break;
     case "testFlag":
       if (S.flagged.indexOf(S.index) >= 0) S.flagged = S.flagged.filter(function (x) { return x !== S.index; });
       else S.flagged.push(S.index);
-      render();
+      saveFixedResume(); render();
       break;
     case "testJump": S.index = Number(el.getAttribute("data-i")); saveFixedResume(); render(); window.scrollTo(0, 0); break;
     case "testSubmit": {
@@ -2495,11 +2677,27 @@ function bfRenderPatterns() {
   return html;
 }
 /* ---- Mistakes variants: same doctrine, different question ---- */
+function bfCoreKey(q) {
+  var m = /^(zzz-lec50|zzz-zzz100|zzz-zzz500|zzz-zzz1000)-(lec-\d+)-(\d+)$/.exec(q.id || "");
+  if (!m) return null;
+  var n = Number(m[3]) - 1, ci;
+  if (m[1] === "zzz-zzz1000") ci = n % 25;
+  else if (m[1] === "zzz-zzz500") ci = Math.floor(n / 20);
+  else ci = Math.floor(n / 5);
+  return m[1] + "|" + m[2] + "|" + ci;
+}
+function bfOptSetKey(q) {
+  return (q.options || []).map(function (o) { return String(o).toLowerCase().replace(/[^a-z0-9 ]/g, "").trim(); }).sort().join("||");
+}
 function bfMistakeVariants(mistakeQs, limit) {
   var originals = (mistakeQs || []).filter(function (q) { return q && q.type !== "reveal"; });
-  var excludeIds = {}, seenStems = {}, seenIds = {};
-  originals.forEach(function (q) { excludeIds[q.id] = 1; seenStems[bfStemKey(q)] = 1; });
+  var excludeIds = {}, seenStems = {}, seenIds = {}, seenCores = {}, seenOptSets = {};
+  originals.forEach(function (q) { excludeIds[q.id] = 1; seenStems[bfStemKey(q)] = 1;
+    var ck = bfCoreKey(q); if (ck) seenCores[ck] = 1; seenOptSets[bfOptSetKey(q)] = 1; });
+  P.mq.forEach(function (id) { var mq = QBYID[id]; if (mq) { var mk = bfCoreKey(mq); if (mk) seenCores[mk] = 1; seenOptSets[bfOptSetKey(mq)] = 1; } });
   P.mq.forEach(function (id) { excludeIds[id] = 1; });
+  var servedVariants = bfX().mistakeServed || {};
+  Object.keys(servedVariants).forEach(function (id) { excludeIds[id] = 1; });
   var histSeen = {}, notebookIds = {};
   bfX().hist.forEach(function (h) { histSeen[h.id] = 1; });
   P.notebook.forEach(function (id) { notebookIds[id] = 1; });
@@ -2520,6 +2718,8 @@ function bfMistakeVariants(mistakeQs, limit) {
       if (excludeIds[cand.id] || seenIds[cand.id]) return;
       var sk = bfStemKey(cand);
       if (!sk || seenStems[sk]) return;
+      var cck = bfCoreKey(cand); if (cck && seenCores[cck]) return;
+      if (seenOptSets[bfOptSetKey(cand)]) return;
       var ct = bfTopicOf(cand), score = Math.random() * 9;
       if (!ot.general && !ct.general && ct.topic === ot.topic) score += 80;
       if (ot.detail && ct.detail && ct.detail === ot.detail) score += 25;
@@ -2537,6 +2737,7 @@ function bfMistakeVariants(mistakeQs, limit) {
     });
     if (!best) { skipped.push(orig.id); return; }
     seenIds[best.id] = 1; seenStems[bfStemKey(best)] = 1;
+    var bk = bfCoreKey(best); if (bk) seenCores[bk] = 1; seenOptSets[bfOptSetKey(best)] = 1;
     questions.push(best); map[best.id] = orig.id;
   });
   return { questions: questions, map: map, skipped: skipped,
@@ -2550,6 +2751,8 @@ function bfMistakesNote() {
   return "Mistakes session — a correct answer here removes the item from your mistakes list.";
 }
 function bfStartMistakes() {
+  var resumedMistakes = bfMcResumeSession("Mistakes-Only — Same Doctrine, New Questions");
+  if (resumedMistakes) { go(resumedMistakes); return; }
   var qs = QUESTIONS.filter(function (x) { return P.mq.indexOf(x.id) >= 0; });
   if (!qs.length) { go({ screen: "mistakesEmpty" }); return; }
   var built = bfMistakeVariants(qs);
@@ -2558,6 +2761,8 @@ function bfStartMistakes() {
       "No fresh variant questions are available in the bank for your active mistakes right now, so nothing was served — BarForge will not repeat the same question. Your mistakes stay active; try the Weak-Topic Drill or Mistake Notebook.");
     return;
   }
+  var xServed = bfX(); if (!xServed.mistakeServed) xServed.mistakeServed = {};
+  built.questions.forEach(function (q) { xServed.mistakeServed[q.id] = 1; }); save();
   var sess = newSession("quiz", "Mistakes-Only — Same Doctrine, New Questions", built.questions, true);
   sess.mistakeMap = built.map;
   sess.variantNote = built.questions.length + " variant questions for " + built.originalCount + " active mistakes" +
@@ -2565,6 +2770,8 @@ function bfStartMistakes() {
   go(sess);
 }
 function bfPatternDrill(subject, topic) {
+  var resumedPattern = bfMcResumeSession((topic ? topic + " — " : "") + subject + " Pattern Drill (new questions)");
+  if (resumedPattern) { go(resumedPattern); return; }
   var mistakeQs = P.mq.map(function (id) { return QBYID[id]; })
     .filter(function (q) { return q && q.subject === subject && (!topic || bfTopicOf(q).topic === topic); });
   var built = bfMistakeVariants(mistakeQs);
@@ -4084,6 +4291,8 @@ function bfStartKind(kind, el) {
     var weak = bfWeakSubjects().slice(0, 2);
     if (!weak.length) { bfMsg("Weak-Topic Drill", "Answer some Multiple Choice questions first — then this drill targets your weakest subjects automatically."); return; }
     var names = weak.map(function (r) { return r.subject; });
+    var resumedWeak = bfMcResumeSession("Weak-Topic Drill — " + names.join(" + "));
+    if (resumedWeak) { go(resumedWeak); return; }
     var mistakeQs = P.mq.map(function (id) { return QBYID[id]; }).filter(function (q) { return q && q.type !== "reveal"; });
     var builtWeak = bfMistakeVariants(mistakeQs);
     var weakSeenStems = {};
@@ -4101,6 +4310,8 @@ function bfStartKind(kind, el) {
     weakSess.variantNote = "Mistakes appear as same-doctrine variants, never the same question.";
     go(weakSess);
   } else if (kind === "adaptive") {
+    var resumedAdapt = bfMcResumeSession("Adaptive Practice — weak topics first");
+    if (resumedAdapt) { resumedAdapt.adaptive = true; go(resumedAdapt); return; }
     var adaptQs = bfAdaptiveSet(20);
     if (!adaptQs.length) { bfMsg("Adaptive Practice", "No questions are available for an adaptive set right now."); return; }
     var adaptSess = newSession("quiz", "Adaptive Practice — weak topics first", adaptQs, false);
@@ -4108,6 +4319,8 @@ function bfStartKind(kind, el) {
     bfAdaptSessionStart();
     go(adaptSess);
   } else if (kind === "srsQ") {
+    var resumedSrs = bfMcResumeSession("Spaced Repetition — Due Questions");
+    if (resumedSrs) { go(resumedSrs); return; }
     var due = bfDueKeys("q:").map(function (k) { return QBYID[k.slice(2)]; }).filter(function (q) { return q && q.type !== "reveal"; });
     if (!due.length) { bfMsg("Spaced Repetition", "No questions are due right now. Answered and missed questions schedule themselves — correct answers push review out, misses bring it back in 10 minutes."); return; }
     go(newSession("quiz", "Spaced Repetition — Due Questions", due.slice(0, 30), false));
@@ -4119,6 +4332,11 @@ function bfStartKind(kind, el) {
     go({ screen: "cardsRun", title: "Spaced Repetition — Due Cards", cards: dueCards.slice(0, 50), index: 0, flipped: false, knownCount: 0, mistakesMode: false });
   } else if (kind === "sim") {
     var n = Number(el && el.getAttribute("data-n")) || 30;
+    var resumedSim = bfMcResumeSession("NextGen Simulator (" + n + ")");
+    if (resumedSim) { resumedSim.simEndsAt = Date.now() + resumedSim.questions.length * 120000; go(resumedSim);
+      every(function () { var t = document.getElementById("bf-sim-timer");
+        if (t && S.screen === "quiz") t.textContent = "Simulator time left " + fmtClock(Math.max(0, Math.ceil((S.simEndsAt - Date.now()) / 1000))); }, 1000);
+      return; }
     var multi = shuffle(QUESTIONS.filter(function (q) { return q.type === "multi2of6"; }));
     var single = shuffle(QUESTIONS.filter(function (q) { return q.type === "single"; }));
     var mix = shuffle(multi.slice(0, Math.round(n * 0.7)).concat(single.slice(0, n - Math.round(n * 0.7))));
@@ -4167,6 +4385,11 @@ function bfStartKind(kind, el) {
     if (!pr.length) { bfMsg("MPRE Module", "No PR & NYLE cards are loaded in this bank."); return; }
     go({ screen: "cardsRun", title: "PR & NYLE Cards", cards: shuffle(pr), index: 0, flipped: false, knownCount: 0, mistakesMode: false });
   } else if (kind === "sprint10") {
+    var resumedSprint = bfMcResumeSession("Mixed Sprint — 10 questions, all subjects");
+    if (resumedSprint) { resumedSprint.simEndsAt = Date.now() + resumedSprint.questions.length * 108000; go(resumedSprint);
+      every(function () { var t = document.getElementById("bf-sim-timer");
+        if (t && S.screen === "quiz") t.textContent = "Sprint time left " + fmtClock(Math.max(0, Math.ceil((S.simEndsAt - Date.now()) / 1000))) + " · 1.8 min/question pace"; }, 1000);
+      return; }
     var sprintQs = [], usedIds = {};
     shuffle(SUBJECTS.slice()).forEach(function (subj) {
       var pool = QUESTIONS.filter(function (q) { return q.subject === subj && q.type !== "reveal" && !usedIds[q.id]; });
@@ -4186,6 +4409,8 @@ function bfStartKind(kind, el) {
       if (t && S.screen === "quiz") t.textContent = "Sprint time left " + fmtClock(Math.max(0, Math.ceil((S.simEndsAt - Date.now()) / 1000))) + " · 1.8 min/question pace";
     }, 1000);
   } else if (kind === "savedQuiz") {
+    var resumedSaved = bfMcResumeSession("Flags & Bookmarks Queue");
+    if (resumedSaved) { go(resumedSaved); return; }
     var ids = x.flags.concat(x.bookmarks).filter(function (id, i, arr) { return arr.indexOf(id) === i; });
     var sqs = ids.map(function (id) { return QBYID[id]; }).filter(Boolean);
     if (!sqs.length) { bfMsg("Flags & Bookmarks", "Nothing flagged or bookmarked yet."); return; }
@@ -4282,7 +4507,7 @@ function bfClick(act, el) {
         S.struck.push(si);
         S.selected = (S.selected || []).filter(function (v) { return v !== si; });
       }
-      render(); return true;
+      bfMcSaveResume(); render(); return true;
     }
     case "bfStrikeTest": {
       var ti = Number(el.getAttribute("data-i"));
@@ -4294,7 +4519,7 @@ function bfClick(act, el) {
         S.answers[S.index] = (S.answers[S.index] || []).filter(function (v) { return v !== ti; });
       }
       S.struckSet[S.index] = cur;
-      render(); return true;
+      saveFixedResume(); render(); return true;
     }
     case "option":
       /* struck options cannot be selected until restored */
@@ -4320,15 +4545,22 @@ function bfClick(act, el) {
       }
       render(); return true;
     }
+    case "bfLectureTestOver": {
+      var overLec = bfLectures().filter(function (l) { return l.id === el.getAttribute("data-lec"); })[0];
+      if (overLec) { delete P.fixedResume[bfLectureTestKey(overLec, Number(el.getAttribute("data-n")))]; save(); render(); }
+      return true;
+    }
     case "bfLecture50": {
       var lecId = el.getAttribute("data-lec");
-      var lecQs = QUESTIONS.filter(function (q) { return q.id.indexOf("zzz-lec50-" + lecId + "-") === 0 || q.id.indexOf("zzz-zzz100-" + lecId + "-") === 0 || q.id.indexOf("zzz-zzz500-" + lecId + "-") === 0; });
+      var lecTestN = Number(el.getAttribute("data-n") || 11);
       var lecObj = bfLectures().filter(function (l) { return l.id === lecId; })[0];
-      var lKey = "Lecture 500 \u00b7 " + (lecObj ? lecObj.title : lecId), lSaved = P.fixedResume[lKey];
+      if (lecObj) bfLectureMigrate(lecObj);
+      var lecQs = bfLectureQuestions(lecId).slice((lecTestN - 1) * 50, lecTestN * 50);
+      var lKey = lecObj ? bfLectureTestKey(lecObj, lecTestN) : ("Lecture 1000 \u00b7 " + lecId + " \u00b7 Test " + lecTestN), lSaved = P.fixedResume[lKey];
       go({ screen: "test", title: lKey, fixedKey: lKey, questions: lecQs,
-        index: lSaved ? Math.min(lSaved.index || 0, lecQs.length - 1) : 0,
+        index: bfResumeIndex(lSaved, lecQs),
         answers: lSaved && lSaved.answers && lSaved.answers.length === lecQs.length ? lSaved.answers : lecQs.map(function () { return []; }),
-        flagged: lSaved ? (lSaved.flagged || []) : [],
+        flagged: lSaved ? (lSaved.flagged || []) : [], struckSet: lSaved ? (lSaved.struckSet || {}) : {}, confSet: lSaved ? (lSaved.confSet || {}) : {}, guessSet: lSaved ? (lSaved.guessSet || {}) : {},
         timeLeft: lSaved && lSaved.timeLeft > 0 ? lSaved.timeLeft : lecQs.length * SEC_PER_Q,
         submitted: false, timeUsed: 0, confirmSubmit: false, confirmLeave: false, reviewFilter: "all", expanded: [] });
       every(function () {
@@ -4349,9 +4581,9 @@ function bfClick(act, el) {
         if (bySubj[s] && bySubj[s].length) { mixedQs.push(bySubj[s].shift()); addedQ = true; } }); }
       var cKey = "Combined 100 — Mixed Test", cSaved = P.fixedResume[cKey];
       go({ screen: "test", title: cKey, fixedKey: cKey, questions: mixedQs,
-        index: cSaved ? Math.min(cSaved.index || 0, mixedQs.length - 1) : 0,
+        index: bfResumeIndex(cSaved, mixedQs),
         answers: cSaved && cSaved.answers && cSaved.answers.length === mixedQs.length ? cSaved.answers : mixedQs.map(function () { return []; }),
-        flagged: cSaved ? (cSaved.flagged || []) : [],
+        flagged: cSaved ? (cSaved.flagged || []) : [], struckSet: cSaved ? (cSaved.struckSet || {}) : {}, confSet: cSaved ? (cSaved.confSet || {}) : {}, guessSet: cSaved ? (cSaved.guessSet || {}) : {},
         timeLeft: cSaved && cSaved.timeLeft > 0 ? cSaved.timeLeft : mixedQs.length * SEC_PER_Q,
         submitted: false, timeUsed: 0, confirmSubmit: false, confirmLeave: false, reviewFilter: "all", expanded: [] });
       every(function () {
@@ -4392,9 +4624,9 @@ function bfClick(act, el) {
       }
       return false;
     }
-    case "bfConf": { var cv = el.getAttribute("data-v"); if (S.screen === "test") { S.confSet = S.confSet || {}; S.confSet[S.index] = S.confSet[S.index] === cv ? null : cv; } else S.conf = S.conf === cv ? null : cv; render(); return true; }
+    case "bfConf": { var cv = el.getAttribute("data-v"); if (S.screen === "test") { S.confSet = S.confSet || {}; S.confSet[S.index] = S.confSet[S.index] === cv ? null : cv; saveFixedResume(); } else S.conf = S.conf === cv ? null : cv; render(); return true; }
     case "bfGuess":
-      if (S.screen === "test") { S.guessSet = S.guessSet || {}; S.guessSet[S.index] = !S.guessSet[S.index]; }
+      if (S.screen === "test") { S.guessSet = S.guessSet || {}; S.guessSet[S.index] = !S.guessSet[S.index]; saveFixedResume(); }
       else S.guess = !S.guess;
       render(); return true;
     case "bfBookmark":
@@ -4784,6 +5016,14 @@ function bfKeydown(ev) {
 /* ---- init: settings, pomodoro/sleep ticker, shortcuts ---- */
 function bfInit() {
   bfEnsureX();
+  if (document.addEventListener && !window.__bfResumeHook) { window.__bfResumeHook = 1;
+    var bfSaveOnHide = function () { try {
+      if (S && S.screen === "quiz" && S.index < S.questions.length) bfMcSaveResume();
+      else if (S && S.screen === "test" && !S.submitted) saveFixedResume();
+    } catch (e) {} };
+    document.addEventListener("visibilitychange", function () { if (document.hidden) bfSaveOnHide(); });
+    window.addEventListener("pagehide", bfSaveOnHide);
+  }
   bfApplySettings();
   if (typeof bfHlInit === "function") bfHlInit();
   if (document.addEventListener) document.addEventListener("keydown", bfKeydown);
@@ -5432,6 +5672,62 @@ function bfRenderSubjChecklists() {
         }).join("") + "</div>";
     }).join("");
 }
+/* Lecture 1000 tests (Dec 27, 2026): 20 fixed tests of 50 per lecture.
+   Tests 1-10 = existing 500 in preserved order; Tests 11-20 = new 500.
+   Old Lecture 500/100 resume migrates into per-test resume; old key kept. */
+function bfLectureQuestions(lecId) {
+  return QUESTIONS.filter(function (q) { return q.id.indexOf("zzz-lec50-" + lecId + "-") === 0 || q.id.indexOf("zzz-zzz100-" + lecId + "-") === 0 || q.id.indexOf("zzz-zzz500-" + lecId + "-") === 0 || q.id.indexOf("zzz-zzz1000-" + lecId + "-") === 0; });
+}
+function bfLectureTestKey(lec, n) { return "Lecture 1000 · " + lec.id + " · " + lec.title + " · Test " + n; }
+function bfResumeIndex(saved, qs) {
+  if (!saved || !saved.answers || saved.answers.length !== qs.length) return 0;
+  var idx = Math.min(Math.max(saved.index || 0, 0), qs.length - 1);
+  if (saved.exact) return idx;
+  var answered = function (i) { var a = saved.answers[i] || []; return qs[i].type === "multi2of6" ? a.length === 2 : a.length >= 1; };
+  if (answered(idx)) { for (var i = 0; i < qs.length; i++) if (!answered(i)) return i; }
+  return idx;
+}
+function bfLectureMigrate(lec) {
+  var x = bfX(); if (!x.lec1000Migrated) x.lec1000Migrated = {};
+  if (x.lec1000Migrated[lec.id]) return;
+  var sources = [["Lecture 1000 · " + lec.title, 1000], ["Lecture 500 · " + lec.title, 500], ["Lecture 100 · " + lec.title, 100]];
+  for (var si = 0; si < sources.length; si++) {
+    var old = P.fixedResume[sources[si][0]];
+    if (!old || !old.answers || old.answers.length !== sources[si][1]) continue;
+    var tests = sources[si][1] / 50;
+    for (var n = 1; n <= tests; n++) {
+      var key = bfLectureTestKey(lec, n);
+      if (P.fixedResume[key]) continue;
+      var slice = old.answers.slice((n - 1) * 50, n * 50);
+      var flagged = (old.flagged || []).filter(function (i) { return i >= (n - 1) * 50 && i < n * 50; }).map(function (i) { return i - (n - 1) * 50; });
+      var curTest = Math.floor((old.index || 0) / 50) + 1;
+      var any = slice.some(function (a) { return a && a.length; }) || flagged.length || curTest === n;
+      if (!any) continue;
+      P.fixedResume[key] = { answers: slice, flagged: flagged,
+        index: curTest === n ? (old.index || 0) % 50 : 0,
+        timeLeft: curTest === n && old.timeLeft > 0 ? Math.min(old.timeLeft, 50 * SEC_PER_Q) : 50 * SEC_PER_Q };
+    }
+    break;
+  }
+  x.lec1000Migrated[lec.id] = 1; save();
+}
+function bfLectureTestsHtml(lec) {
+  bfLectureMigrate(lec);
+  var total = bfLectureQuestions(lec.id).length;
+  var html = '<h2 class="mt2">Lecture 1000 MC — ' + total + ' select-two questions</h2>' +
+    '<p class="small dim" style="margin:0 0 .75rem;line-height:1.6">20 fixed tests of 50 questions (Tests 1–10 existing bank, Tests 11–20 new Dec 27, 2026). Same questions every time, score saved. Reopening a partly done test continues with the remaining questions; Start Over resets only that test.</p><div class="stack">';
+  for (var n = 1; n <= 20; n++) {
+    var key = bfLectureTestKey(lec, n), rec = P.fixed[key], res = P.fixedResume[key];
+    var answered = res && res.answers ? res.answers.filter(function (a) { return a && a.length === 2; }).length : 0;
+    var status = res ? ("In progress · " + answered + "/50 answered — resume remaining") :
+      rec ? ("Completed · " + rec.correct + "/" + rec.total + " · " + rec.date) : "Not started";
+    html += '<div style="display:flex;gap:.5rem;align-items:stretch">' +
+      '<button type="button" class="rowbtn" style="flex:1" data-act="bfLecture50" data-lec="' + esc(lec.id) + '" data-n="' + n + '"><span class="grow"><span class="t">Test ' + n + (n > 10 ? " (new)" : "") + '</span><span class="s">50 questions · ' + esc(status) + '</span></span><span class="gold">' + (res ? "Resume" : rec ? "Retake" : "Start") + '</span></button>' +
+      (res ? '<button type="button" class="ghostbtn" data-act="bfLectureTestOver" data-lec="' + esc(lec.id) + '" data-n="' + n + '">Start Over</button>' : "") +
+      '</div>';
+  }
+  return html + '</div>';
+}
 function bfRenderLectures() {
   var lectures = bfLectures();
   if (!lectures.length) return bfMsgHtml("Lectures", "Lecture chunks (bf-sub4.js and bf-sub5.js) are not loaded in this shell yet.");
@@ -5456,7 +5752,7 @@ function bfRenderLectures() {
           return (sec.heading ? '<h3 id="bf-lec-sec-' + secI + '" style="margin:1rem 0 .375rem">' + esc(sec.heading) + "</h3>" : "") +
             '<p class="preline" style="line-height:1.7;margin:0">' + esc(sec.text || "") + "</p>";
         }).join("") + "</div>" : "") +
-      '<button type="button" class="goldbtn full mb" data-act="bfLecture50" data-lec="' + esc(lec.id) + '">Start Lecture 500 MC \u2014 500 select-two questions on this lecture</button>' +
+      bfLectureTestsHtml(lec) +
       '<div class="grid2"><button type="button" class="goldbtn" data-act="bfHearText" data-text="' +
       esc(lec.title + ". " + (lec.simplified && lec.simplified.summary || "")) + '">🔊 Hear simplified</button>' +
       '<button type="button" class="ghostbtn" data-act="podcasts">Podcast audio</button></div>';
@@ -5465,7 +5761,7 @@ function bfRenderLectures() {
   lectures.forEach(function (l) { if (series.indexOf(l.series) < 0) series.push(l.series); });
   return backHead("Lectures — Simplified + Deep") +
     '<p class="small dim" style="margin-top:0;line-height:1.6">' + lectures.length +
-    " lectures merged from both chunks: simplified explanation (must-know rule + biggest trap) plus deep dive. Every lecture now has its own Lecture 500 MC test (500 select-two questions). Audio lives in Podcasts.</p>" +
+    " lectures merged from both chunks: simplified explanation (must-know rule + biggest trap) plus deep dive. Every lecture now has Lecture 1000 MC: 20 fixed tests of 50 select-two questions (Tests 11-20 new). Audio lives in Podcasts.</p>" +
     series.map(function (name) {
       return '<h2 class="mt2">' + esc(name) + '</h2><div class="stack">' +
         lectures.map(function (l, i) { return { l: l, i: i }; })
@@ -6705,6 +7001,8 @@ function bfNext10bSections() {
 function bfN10Click(el) {
   var kind = el.getAttribute("data-kind"), st = bfN10State();
   if (kind === "dailyQueue") {
+    var resumedDaily = bfMcResumeSession("Daily Weak-Topic Queue — " + localDateStr());
+    if (resumedDaily) { go(resumedDaily); return true; }
     var dq = bfN10DailyQueue();
     if (!dq.queue.length) { bfMsg("Daily Queue", "No questions available yet."); return true; }
     st.dailyQueueDate = dq.today; save();
@@ -6756,9 +7054,9 @@ function bfN10Click(el) {
   if (kind === "examSim") {
     var qs = bfN10ExamSet(), key = "Exam Simulation — 100 Questions", saved = P.fixedResume[key];
     go({ screen: "test", title: key, fixedKey: key, questions: qs,
-      index: saved ? Math.min(saved.index || 0, qs.length - 1) : 0,
+      index: bfResumeIndex(saved, qs),
       answers: saved && saved.answers && saved.answers.length === qs.length ? saved.answers : qs.map(function () { return []; }),
-      flagged: saved ? (saved.flagged || []) : [],
+      flagged: saved ? (saved.flagged || []) : [], struckSet: saved ? (saved.struckSet || {}) : {}, confSet: saved ? (saved.confSet || {}) : {}, guessSet: saved ? (saved.guessSet || {}) : {},
       timeLeft: saved && saved.timeLeft > 0 ? saved.timeLeft : qs.length * SEC_PER_Q,
       submitted: false, timeUsed: 0, confirmSubmit: false, confirmLeave: false, reviewFilter: "all", expanded: [] });
     every(function () {
