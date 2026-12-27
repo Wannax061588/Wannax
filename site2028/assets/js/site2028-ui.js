@@ -3332,3 +3332,267 @@ new MutationObserver(function(){enhance(d.querySelector('.bf28'))})
 window.BF_STUDY_SYSTEM={open:openHub,learn:learnChunk,mc:mcRunner,writing:writingView,
  maps:MAPS,flip:FLIP,store:store};
 })();
+
+/* ===== BarForge Voice Fix (2026-12-27): natural voice + iOS audio unlock =====
+   Root causes fixed: (1) no voice/lang was ever set, so devices used the
+   robotic compact default; (2) cancel() immediately before speak() in the
+   same tick silently kills the utterance on iOS; (3) a stuck paused state
+   queues speech silently; (4) huge single utterances (website flashcard
+   audio) are dropped/cut on iOS; (5) utterances could be GC'd before
+   onend (Chrome); (6) silent-switch muting. One wrapper around
+   speechSynthesis.speak/cancel covers every read-aloud surface. */
+(function () {
+  if (window.__bfVoiceFix) return; window.__bfVoiceFix = true;
+  var synth = window.speechSynthesis;
+  if (!synth || typeof SpeechSynthesisUtterance === "undefined") return;
+  var LS = "bf-voice-v1";
+  var pref = { uri: "", rate: 0.95, pitch: 1 };
+  try { var saved = JSON.parse(localStorage.getItem(LS) || "null"); if (saved) pref = Object.assign(pref, saved); } catch (e) {}
+  function savePref() { try { localStorage.setItem(LS, JSON.stringify(pref)); } catch (e) {} }
+
+  /* ---- natural-voice ranking ---- */
+  function score(v) {
+    var n = (v.name || "").toLowerCase(), lang = (v.lang || "").toLowerCase(), s = 0;
+    if (lang.indexOf("en-us") === 0) s += 55; else if (lang.indexOf("en-gb") === 0) s += 45;
+    else if (lang.indexOf("en") === 0) s += 40; else s -= 60;
+    if (/premium/.test(n)) s += 70;
+    if (/enhanced/.test(n)) s += 65;
+    if (/neural|natural/.test(n)) s += 60;
+    if (/siri/.test(n)) s += 50;
+    if (/google us english/.test(n)) s += 55;
+    if (/microsoft (aria|jenny|guy|davis|emma|brian)/.test(n)) s += 50;
+    if (/\b(ava|samantha|allison|susan|zoe|karen|serena|daniel|moira|tessa|fiona)\b/.test(n)) s += 35;
+    if (/\b(alex|tom|fred)\b/.test(n)) s += 10;
+    if (/compact/.test(n)) s -= 80;
+    if (/espeak|festival|pico|flite/.test(n)) s -= 100;
+    if (/microsoft (david|zira|mark)/.test(n)) s -= 25;
+    if (v.localService) s += 5;
+    if (v.default) s += 5;
+    return s;
+  }
+  var voices = [];
+  function refreshVoices() {
+    try { voices = (synth.getVoices() || []).slice().sort(function (a, b) { return score(b) - score(a); }); } catch (e) { voices = []; }
+    return voices;
+  }
+  function chosenVoice() {
+    if (!voices.length) refreshVoices();
+    if (pref.uri) {
+      for (var i = 0; i < voices.length; i++) if (voices[i].voiceURI === pref.uri) return voices[i];
+    }
+    return voices[0] || null;
+  }
+  refreshVoices();
+  if (synth.addEventListener) synth.addEventListener("voiceschanged", function () { refreshVoices(); renderPicker(); });
+
+  /* ---- text cleanup + sentence chunking (prosody, no iOS cutoff) ---- */
+  function normalize(t) {
+    return String(t == null ? "" : t)
+      .replace(/\*\*/g, "").replace(/§§/g, "sections ").replace(/§/g, "section ")
+      .replace(/\be\.g\./gi, "for example").replace(/\bi\.e\./gi, "that is")
+      .replace(/\bvs\./gi, "versus").replace(/(\w) v\. (?=[A-Z])/g, "$1 versus ")
+      .replace(/(\d)\(([a-z])\)/g, "$1 $2").replace(/&/g, " and ")
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}️]/gu, " ")
+      .replace(/\s*[—–·]\s*/g, ", ").replace(/\s+/g, " ").trim();
+  }
+  function chunksOf(t) {
+    var sents = t.match(/[^.!?]+[.!?]+["'”)]?\s*|[^.!?]+$/g) || [t], out = [], cur = "";
+    sents.forEach(function (s) {
+      if ((cur + s).length > 200 && cur) { out.push(cur.trim()); cur = s; } else cur += s;
+      while (cur.length > 220) { var cut = cur.lastIndexOf(", ", 200); if (cut < 80) cut = 200; out.push(cur.slice(0, cut).trim()); cur = cur.slice(cut); }
+    });
+    if (cur.trim()) out.push(cur.trim());
+    return out.filter(Boolean);
+  }
+
+  /* ---- silent-loop audio session (defeats iPhone silent switch) ---- */
+  var silentEl = null;
+  function silentURL() {
+    var n = 4000, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    function ws(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
+    ws(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); ws(8, "WAVEfmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true);
+    v.setUint16(34, 16, true); ws(36, "data"); v.setUint32(40, n * 2, true);
+    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  }
+  function sessionOn() {
+    try {
+      if (!silentEl) {
+        silentEl = document.createElement("audio");
+        silentEl.loop = true; silentEl.setAttribute("playsinline", "");
+        silentEl.src = silentURL();
+      }
+      if (silentEl.paused) { var p = silentEl.play(); if (p && p.catch) p.catch(function () {}); }
+    } catch (e) {}
+  }
+  function sessionOff() { try { if (silentEl && !silentEl.paused) silentEl.pause(); } catch (e) {} }
+
+  function toast(msg) {
+    try {
+      var el = document.getElementById("bf-voice-toast");
+      if (!el) {
+        el = document.createElement("div"); el.id = "bf-voice-toast";
+        el.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));z-index:99999;background:#1c2440;color:#fff;border:1px solid #c9a227;border-radius:12px;padding:10px 14px;font:14px system-ui;max-width:88vw;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.4)";
+        document.body.appendChild(el);
+      }
+      el.textContent = msg; el.style.display = "block";
+      clearTimeout(el._t); el._t = setTimeout(function () { el.style.display = "none"; }, 7000);
+    } catch (e) {}
+  }
+
+  /* ---- job queue wrapper ---- */
+  var origSpeak = synth.speak.bind(synth), origCancel = synth.cancel.bind(synth);
+  var origResume = synth.resume ? synth.resume.bind(synth) : function () {};
+  var jobs = [], active = null, lastRealCancel = 0, retain = [];
+  window.__bfUtts = retain;
+
+  function finishJob(job, err) {
+    if (active === job) active = null;
+    sessionOff();
+    if (job.failed && !job.quiet) toast("No voice heard? Turn off the iPhone silent switch, raise volume, then tap 🎙 Voice → Test voice.");
+    try { if (err && job.onerror) job.onerror(err); else if (!err && job.onend) job.onend(); } catch (e) {}
+    pump();
+  }
+  function speakChunk(job) {
+    if (job.cancelled) return;
+    if (job.idx >= job.chunks.length) { finishJob(job, null); return; }
+    var u = new SpeechSynthesisUtterance(job.chunks[job.idx]);
+    var v = chosenVoice();
+    if (v) { try { u.voice = v; } catch (e) {} }
+    u.lang = v && v.lang ? v.lang : "en-US";
+    u.rate = Math.max(0.5, Math.min(2.5, (job.rate || 1) * pref.rate));
+    u.pitch = Math.max(0.5, Math.min(1.5, pref.pitch));
+    u.volume = job.volume == null ? 1 : job.volume;
+    retain.push(u);
+    var started = false, settled = false, retried = job.retried[job.idx] || 0;
+    function settle(err) {
+      if (settled) return; settled = true;
+      clearTimeout(watch);
+      var i = retain.indexOf(u); if (i >= 0) retain.splice(i, 1);
+      if (job.cancelled) return;
+      if (err && !started && retried < 1) {
+        job.retried[job.idx] = retried + 1;
+        try { origCancel(); } catch (e) {}
+        try { origResume(); } catch (e) {}
+        setTimeout(function () { if (!job.cancelled && active === job) speakChunk(job); }, 120);
+        return;
+      }
+      if (err && !started) job.failed = true;
+      job.idx += 1;
+      if (job.idx >= job.chunks.length) finishJob(job, job.failed ? err : null);
+      else speakChunk(job);
+    }
+    var watch = setTimeout(function () {
+      if (!started && !synth.speaking) settle(new Error("no-start"));
+    }, 1800);
+    u.onstart = function (e) {
+      started = true; clearTimeout(watch);
+      if (job.idx === 0 && job.onstart) { try { job.onstart(e); } catch (err) {} }
+    };
+    u.onend = function () { settle(null); };
+    u.onerror = function (e) { settle(e || new Error("tts")); };
+    sessionOn();
+    try { if (synth.paused) origResume(); } catch (e) {}
+    try { origSpeak(u); } catch (e) { settle(e); }
+  }
+  function pump() {
+    if (active || !jobs.length) return;
+    active = jobs.shift();
+    var job = active, wait = Math.max(0, 90 - (Date.now() - lastRealCancel));
+    if (wait > 0) setTimeout(function () { if (active === job && !job.cancelled) speakChunk(job); }, wait);
+    else speakChunk(job);
+  }
+  synth.speak = function (u) {
+    if (!u || !String(u.text || "").trim() || u.volume === 0) { try { origSpeak(u); } catch (e) {} return; }
+    sessionOn(); /* inside the tap gesture when caller speaks from a tap */
+    refreshVoices();
+    jobs.push({
+      chunks: chunksOf(normalize(u.text)), idx: 0, retried: {}, failed: false, cancelled: false,
+      rate: u.rate || 1, volume: u.volume, onstart: u.onstart, onend: u.onend, onerror: u.onerror
+    });
+    pump();
+  };
+  synth.cancel = function () {
+    var wasBusy = !!active || jobs.length > 0 || synth.speaking || synth.pending;
+    jobs.forEach(function (j) { j.cancelled = true; }); jobs = [];
+    if (active) { active.cancelled = true; active = null; }
+    sessionOff();
+    if (!wasBusy) return; /* iOS: cancel-then-speak same tick = silence; idle cancel is needless */
+    lastRealCancel = Date.now();
+    try { origCancel(); } catch (e) {}
+  };
+
+  /* first-gesture unlock: warm voices + audio session */
+  var unlocked = false;
+  function unlock() {
+    if (unlocked) return; unlocked = true;
+    refreshVoices(); sessionOn(); setTimeout(function () { if (!active && !jobs.length) sessionOff(); }, 400);
+  }
+  document.addEventListener("pointerdown", unlock, { capture: true, passive: true });
+  document.addEventListener("touchend", unlock, { capture: true, passive: true });
+
+  /* ---- voice picker + test ---- */
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+  var sheet = null;
+  function renderPicker() {
+    if (!sheet || sheet.style.display === "none") return;
+    refreshVoices();
+    var sel = sheet.querySelector("#bf-voice-sel"), cur = chosenVoice();
+    var html = '<option value="">✨ Most natural (auto)' + (cur && !pref.uri ? " — " + esc(cur.name) : "") + "</option>";
+    voices.filter(function (v) { return /^en/i.test(v.lang || ""); }).slice(0, 40).forEach(function (v) {
+      html += '<option value="' + esc(v.voiceURI) + '"' + (pref.uri === v.voiceURI ? " selected" : "") + ">" +
+        esc(v.name) + " (" + esc(v.lang) + ")" + (/premium|enhanced|neural|natural/i.test(v.name) ? " ★" : "") + "</option>";
+    });
+    sel.innerHTML = html;
+    sheet.querySelector("#bf-voice-rate").value = pref.rate;
+    sheet.querySelector("#bf-voice-pitch").value = pref.pitch;
+    sheet.querySelector("#bf-voice-rate-v").textContent = Math.round(pref.rate * 100) + "%";
+    sheet.querySelector("#bf-voice-pitch-v").textContent = pref.pitch.toFixed(2);
+    sheet.querySelector("#bf-voice-cur").textContent = cur
+      ? "Now using: " + cur.name + " (" + cur.lang + ")" : "Voices still loading — tap Test voice.";
+  }
+  function buildUI() {
+    if (document.getElementById("bf-voice-btn")) return;
+    var btn = document.createElement("button");
+    btn.id = "bf-voice-btn"; btn.type = "button"; btn.textContent = "🎙 Voice";
+    btn.style.cssText = "position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:99998;background:#1c2440;color:#f2d98c;border:1px solid #c9a227;border-radius:999px;padding:8px 14px;font:600 14px system-ui;box-shadow:0 4px 16px rgba(0,0,0,.35);opacity:.94";
+    btn.onclick = function () { sheet.style.display = "block"; renderPicker(); };
+    document.body.appendChild(btn);
+    sheet = document.createElement("div");
+    sheet.id = "bf-voice-sheet";
+    sheet.style.cssText = "display:none;position:fixed;inset:0;z-index:99999;background:rgba(5,8,20,.72)";
+    sheet.innerHTML =
+      '<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,430px);max-height:88vh;overflow:auto;background:#141b33;color:#eef1ff;border:1px solid #c9a227;border-radius:16px;padding:18px;font:15px/1.45 system-ui">' +
+      '<h3 style="margin:0 0 4px">🎙 Read-aloud voice</h3>' +
+      '<p id="bf-voice-cur" style="margin:0 0 12px;opacity:.85"></p>' +
+      '<label style="display:block;margin-bottom:12px">Voice<br><select id="bf-voice-sel" style="width:100%;padding:10px;border-radius:10px;font-size:15px"></select></label>' +
+      '<label style="display:block;margin-bottom:12px">Speed <span id="bf-voice-rate-v"></span><br><input id="bf-voice-rate" type="range" min="0.8" max="1.15" step="0.01" style="width:100%"></label>' +
+      '<label style="display:block;margin-bottom:14px">Pitch <span id="bf-voice-pitch-v"></span><br><input id="bf-voice-pitch" type="range" min="0.9" max="1.1" step="0.01" style="width:100%"></label>' +
+      '<div style="display:flex;gap:10px"><button id="bf-voice-test" type="button" style="flex:1;padding:12px;border-radius:12px;background:#c9a227;color:#141b33;font:700 15px system-ui;border:0">▶ Test voice</button>' +
+      '<button id="bf-voice-stop" type="button" style="padding:12px 16px;border-radius:12px;background:transparent;color:#eef1ff;border:1px solid #8a93b8;font:600 15px system-ui">Stop</button></div>' +
+      '<p id="bf-voice-status" style="min-height:1.4em;margin:10px 0 0"></p>' +
+      '<p style="opacity:.8;font-size:13px">Still robotic or silent on iPhone? Settings → Accessibility → Spoken Content → Voices → English → download an <b>Enhanced</b> or <b>Premium</b> voice, turn off the silent switch, then reopen BarForge — it will pick the best voice automatically.</p>' +
+      '<button id="bf-voice-close" type="button" style="width:100%;padding:11px;border-radius:12px;background:transparent;color:#eef1ff;border:1px solid #8a93b8;font:600 15px system-ui">Close</button></div>';
+    document.body.appendChild(sheet);
+    sheet.querySelector("#bf-voice-close").onclick = function () { sheet.style.display = "none"; };
+    sheet.addEventListener("click", function (e) { if (e.target === sheet) sheet.style.display = "none"; });
+    sheet.querySelector("#bf-voice-sel").onchange = function (e) { pref.uri = e.target.value; savePref(); renderPicker(); };
+    sheet.querySelector("#bf-voice-rate").oninput = function (e) { pref.rate = +e.target.value; savePref(); renderPicker(); };
+    sheet.querySelector("#bf-voice-pitch").oninput = function (e) { pref.pitch = +e.target.value; savePref(); renderPicker(); };
+    sheet.querySelector("#bf-voice-stop").onclick = function () { synth.cancel(); };
+    sheet.querySelector("#bf-voice-test").onclick = function () {
+      var st = sheet.querySelector("#bf-voice-status");
+      st.textContent = "Speaking…";
+      var u = new SpeechSynthesisUtterance("Hanna versus Plumer. When a valid federal rule is on point, it controls. If no federal rule is on point, apply the Erie twin aims.");
+      u.onstart = function () { st.textContent = "🔊 Speaking — that is your read-aloud voice."; };
+      u.onend = function () { st.textContent = "Done. Change voice or speed and test again."; };
+      u.onerror = function () { st.textContent = "No voice heard — turn off the silent switch, raise volume, download an Enhanced voice (above), then test again."; };
+      synth.cancel(); synth.speak(u);
+    };
+  }
+  if (document.body) buildUI();
+  else document.addEventListener("DOMContentLoaded", buildUI);
+  window.BF_VOICE = { pick: chosenVoice, voices: function () { return refreshVoices(); }, pref: pref, score: score };
+})();
+/* BF-VOICE-END */
