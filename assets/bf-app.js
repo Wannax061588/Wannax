@@ -564,6 +564,7 @@ function renderHome() {
   if (P.mq.length > 0) bits.push(P.mq.length + " mistakes to clear");
   if (bits.length) html += '<p class="small dim" style="margin:.5rem 0 0">' + esc(bits.join(" \u00b7 ")) + "</p>";
   html += bfRRHomeHtml();
+  html += '<button type="button" class="rowbtn" data-act="bfG100Go" data-group="today" style="width:100%;margin-top:.6rem"><span class="grow"><span class="t">100 Improvements — Grouped</span><span class="s">Today queue · Learn chunk · Practice · Repair · Exam simulator · Progress</span></span><span class="chev" aria-hidden="true">›</span></button>';
   html += '<div class="modegrid bf-hubgrid" style="margin-top:1.25rem">';
   BF_HUBS.forEach(function (h) {
     html += '<button type="button" class="modecard bf-hubcard" data-act="bfHub" data-hub="' + h[0] + '">' +
@@ -3278,6 +3279,7 @@ function bfRenderHub(hub) {
       bfRow("testsSetup", "Tests", "Fixed numbered tests by subject + Mixed all-subjects tests, exam conditions", ["Mixed"].concat(SUBJECTS).reduce(function(a,x){return a+fixedTestsFor(x).length;},0)) +
       bfRow("bfCombined100", "Combined 100 — Mixed Test (new)", "100 new BarForge-created select-two questions, every subject, one timed mixed test — distinct from the website bank", 100) +
       bfScreenRow("simulator", "NextGen Simulator", "Mixed single, select-two and short-answer set under one clock (simulator-lite, not the official exam)", "") +
+      bfSection("Grouped 100") + bfRow("bfG100Go", "Practice — Flip, Trigger, Controlling Fact", "Flip-one-fact · non-example · trigger facts · blocked→interleaved · timed", "", ' data-group="practice"') +
       bfSection("Daily Retrieval-Repair") + bfScreenRow("repair", "Daily Retrieval-Repair Queue", "One tap: due + weak + confident-wrong first, produce-before-reveal, delayed-transfer proof, calibration", bfRRDueCount() || "") +
       bfSection("Targeted Drills") + bfRow("bfStart", "Adaptive Practice — Targets Your Weak Topics", bfAdaptStatusLine(), "20", ' data-kind="adaptive"') +
       bfRow("bfStart", "Weak-Topic Drill", weak ? "Weakest now: " + weak.subject + (weak.acc == null ? "" : " · " + Math.round(weak.acc * 100) + "%") + " — 20 questions from your weakest subjects + mistakes" : "Answer questions first; then this targets your weakest subjects", "", ' data-kind="weak"') +
@@ -3293,6 +3295,7 @@ function bfRenderHub(hub) {
   } else if (hub === "learn") {
     var cont = bfPodContinue();
     html = backHead("Learn") + '<div class="stack">' + bfSection("Memory Ladders — all 9 subjects") + bfScreenRow("quickTips", "Quick Tips — Memory Ladders", "Number chunks, mnemonics, ladders and flowcharts for every subject (14–21–28 / 30–60–90 pattern) — read, drill, quiz, listen", "") +
+      bfSection("Grouped 100") + bfRow("bfG100Go", "Learn Chunk — One Screen per Rule", "Gist → black letter → trap → why → worked → completion → hypo + charts/ladders/maps", "", ' data-group="learn"') +
       bfSection("Cards & Audio — grouped by subject") +
       bfRow("cardsSetup", "Flashcards", "Flip, then Know or Don't know — memory hook on every card; Again/Hard/Good/Easy schedules review", CARDS.length) +
       bfRow("bfAudioOpen", "Audio Flashcards — Hands-Free Listen", "Front read aloud, think pause, then the answer — speed, shuffle, deck select, Know / Don't know", CARDS.length) +
@@ -3320,6 +3323,7 @@ function bfRenderHub(hub) {
     var pred = bfPredictor();
     html = backHead("Review") + '<div class="stack">' + bfSection("Daily Retrieval-Repair") +
       bfScreenRow("repair", "Daily Retrieval-Repair Queue", "Calibration, error taxonomy, forgetting forecast and today's queue — why each item, gain per minute", bfRRDueCount() || "") +
+      bfSection("Grouped 100") + bfRow("bfG100Go", "Repair Mistakes — Cause to Root-Cause Fix", "Confident-wrong first · error causes · flashcard/outline/black-letter transforms", "", ' data-group="repair"') +
       bfSection("Your Mistakes") +
       bfScreenRow("patterns", "Wrong-Answer Patterns", P.mq.length ? "Trap, topic and subject patterns from your " + P.mq.length + " active mistakes + repeat misses — drill the biggest leak" : "Trap, topic and subject patterns from your saved mistakes and repeat misses", P.mq.length) +
       bfRow("notebook", "Notebook — Mistakes, Outlines & Black Letter Rules",
@@ -3344,6 +3348,7 @@ function bfRenderHub(hub) {
       bfScreenRow("irac", "IRAC Builder", "Issue · Rule (number + name) · Application · Conclusion, with word count and rubric", "") +
       bfScreenRow("issue", "Issue-Spotting Drill", "List every issue in a fact pattern, then grade against the questions asked", "") +
       bfScreenRow("pt", "Performance Tasks", bfPtAll().length + " BarForge-created tasks, timed writing and self-grade rubric, plus official NCBE sample links", bfPtAll().length) +
+      bfSection("Grouped 100") + bfRow("bfG100Go", "Exam Simulator — Integrated Set", "Issue speed · research · short/medium · drafting · counseling · performance slice", "", ' data-group="exam"') +
       bfSection("Speaking") + bfRow("bfStart", "Teach-Back Recording", "Record yourself teaching a card, then score your explanation against the rule and save it to your notes", "", ' data-kind="teach"') +
       bfRow("speakSetup", "Speak the Answer", "Voice answers scored by key terms, missing terms listed", "") +
       "</div>";
@@ -3352,6 +3357,7 @@ function bfRenderHub(hub) {
       bfScreenRow("searchAll", "Search Everything", "One search across the whole app", "") +
       bfScreenRow("pomodoro", "Pomodoro Timer", "25/5 and 50/10 focus cycles with a spoken finish", "") +
       bfRow("alarm", "Alarm", P.alarm ? "Set for " + P.alarm + " — stops after 3 correct spoken answers" : "Wake up to 3 spoken questions", P.alarm || "") +
+      bfSection("Grouped 100") + bfRow("bfG100Go", "Progress — Delayed Recall & Calibration", "Delayed-transfer % · mastery by doctrine · predicted-vs-actual · streak without guilt", "", ' data-group="progress"') +
       bfSection("Progress & Settings") + bfRow("transfer", "Sync Code / Transfer Progress", "Export or import a BFPROGRESS1 code or file between links and devices", "") +
       bfScreenRow("backup", "Auto Backup & Offline Cache", "Automatic on-device backup" + (x.backupAt ? " · last " + x.backupAt.slice(0, 16).replace("T", " ") : "") + "; cache app assets for offline use where the browser allows", "") +
       bfScreenRow("settings", "Display & Study Settings", "Dark / light / sepia, font size, New York-only, second-chance", "") +
@@ -4006,6 +4012,7 @@ function bfRender(screen) {
     case "top10": return bfRenderTop10();
     case "quickTips": return bfRenderQuickTips();
     case "repair": return bfRenderRepair();
+    case "g100": return bfRenderG100();
     case "quickSubject": return bfRenderQuickSubject();
     case "quickDrill": return bfRenderQuickDrill();
     case "quickQuiz": return bfRenderQuickQuiz();
@@ -4062,7 +4069,7 @@ function bfBack() {
     "alarm", "transfer", "notebook", "mistakesEmpty", "analytics", "rules", "cases", "glossary", "diagrams",
     "mnemonics", "youtube", "mpre", "nyle", "searchAll", "saved", "simulator", "issue", "irac", "pt",
     "teach", "pomodoro", "backup", "settings", "checklists", "shortcuts", "bfMsg", "drill", "patterns", "audioCards", "top10",
-    "outlines", "blackletter", "nydist", "traps", "subjChecklists", "lectures", "essayRubric", "quickTips", "improve10", "repair"];
+    "outlines", "blackletter", "nydist", "traps", "subjChecklists", "lectures", "essayRubric", "quickTips", "improve10", "repair", "g100"];
   if (bfHub && hubScreens.indexOf(S.screen) >= 0) {
     if (S.screen === "notebook") nbStopAudio();
     if (S.screen === "audioCards") bfAudioStop();
@@ -4442,6 +4449,7 @@ function bfToggleIn(list, id) {
   if (i >= 0) list.splice(i, 1); else list.push(id);
 }
 function bfClick(act, el) {
+  if (act.indexOf("bfG100") === 0) return bfG100Click(act, el);
   if (act.indexOf("bfRR") === 0) return bfRRClick(act, el);
   if (act.indexOf("bfQT") === 0) return bfQTClick(act, el);
   var x = bfX(), key, id;
@@ -4953,6 +4961,7 @@ function bfClick(act, el) {
 }
 function bfInput(bind, el) {
   var x = bfX();
+  if (bind.indexOf("bfG100") === 0) return bfG100Input(bind, el);
   if (bind === "bfRRDraft") {
     var rq = bfRRQueue();
     if (rq) { rq.cur.draft = el.value; save(); }
@@ -8909,6 +8918,859 @@ function bfRRSavedClick(act, el) {
   return false;
 }
 
+var BF_G100_GROUPS = [
+["today", "Today queue", "One queue, zero decisions"],
+["learn", "Learn chunk", "One screen per rule chunk"],
+["practice", "Practice", "Flip, trigger, controlling fact"],
+["repair", "Repair mistakes", "Cause → root-cause fix"],
+["exam", "Exam simulator", "Integrated NextGen set"],
+["progress", "Progress", "Delayed recall, not vanity"]
+];
+var BF_G100_ITEMS = ("1|Daily highest-gain queue|today|P;2|Mistake→flashcard|repair|P;3|Mistake→outline|repair|P;4|Mistake→black letter|repair|P;5|Spaced retest|today|P;6|Confident-wrong repair|repair|P;7|Produce before reveal|practice|P;8|Cloze recall|repair|P;9|Teach-back|learn|P;10|Blank outline|repair|P;11|Diagram redraw|learn|P;12|Confusable pairs|learn|P;13|Flip-one-fact|practice|M;14|Non-example|practice|M;15|Trigger-fact highlighting|practice|Pa;16|Rule ladders|learn|Pa;17|Number chunks|learn|P;18|Mnemonics|learn|P;19|Flowcharts|learn|P;20|Element grids|learn|M;21|Contrast tables|learn|Pa;22|Timelines|learn|Pa;23|One-screen rule chunk|learn|Pa;24|Gist first|learn|Pa;25|Black letter second|learn|Pa;26|Trap line|learn|Pa;27|Why rule exists|learn|M;28|Worked example|learn|Pa;29|Completion example|learn|M;30|Independent hypo|practice|Pa;31|Immediate feedback|practice|P;32|Why each option fails|practice|P;33|Controlling fact|practice|M;34|Error-cause tag|repair|P;35|Root-cause repair|repair|P;36|Confidence rating|practice|P;37|Calibration score|progress|P;38|Forgetting forecast|today|P;39|Exam-date spacing|today|P;40|Delayed-transfer graduation|today|P;41|Interleaved subjects|practice|P;42|Blocked first learning|practice|Pa;43|Adaptive difficulty|practice|P;44|Prerequisite graph|progress|Pa;45|Weakness map|progress|P;46|Mastery by doctrine|progress|Pa;47|Suppress mastered items|today|P;48|Gain-per-minute ranking|today|P;49|Evening recap|today|P;50|Sleep-friendly session|today|Pa;51|Audio recall|practice|P;52|Voice answer|practice|P;53|Search everything|progress|P;54|One-tap continue|today|Pa;55|Resume exactly|progress|P;56|Start Over button|progress|P;57|Mistakes-Only variants|repair|P;58|No repeated questions|practice|P;59|Timed MCQ|practice|P;60|NextGen integrated sets|exam|Pa;61|Performance tasks|exam|P;62|Legal-research drill|exam|M;63|Drafting drill|exam|Pa;64|Counseling drill|exam|M;65|Short-answer drill|exam|Pa;66|Medium-answer drill|exam|M;67|Issue-spotting speed|exam|Pa;68|IRAC builder|exam|P;69|Rubric feedback|exam|P;70|Essay outline recall|exam|Pa;71|NY distinctions|learn|P;72|Federal vs NY toggle|learn|Pa;73|Rule number + name|learn|P;74|Case anchor|learn|Pa;75|Statute anchor|learn|Pa;76|Exception ladder|learn|Pa;77|Burden/standard chart|learn|Pa;78|Remedy map|learn|M;79|Defense map|learn|M;80|Jurisdiction flowchart|learn|P;81|Hearsay flowchart|learn|P;82|Scrutiny ladder|learn|Pa;83|Mens rea ladder|learn|Pa;84|Estates diagram|learn|Pa;85|Recording-act chart|learn|Pa;86|Foreclosure ladder|learn|Pa;87|Damages formula|learn|M;88|Formation checklist|learn|Pa;89|Warrant-exception map|learn|Pa;90|Miranda trigger card|learn|Pa;91|Quick Tips ladders|learn|P;92|What's-tested weights|learn|P;93|High-yield first|today|Pa;94|Low-yield suppression|today|M;95|Progress by delayed recall|progress|Pa;96|Predicted-vs-actual|progress|Pa;97|Streak without guilt|progress|Pa;98|Offline mode|progress|Pa;99|Export/import progress|progress|P;100|One queue, zero decisions|today|P")
+.split(";").map(function (r) { var p = r.split("|"); return { n: +p[0], name: p[1], group: p[2], before: p[3] }; });
+var BF_G100_WHY = {
+"Civil Procedure": "Procedure decides cases on the merits, fairly and once — deadlines, jurisdiction and pleading balance access, notice, accuracy and finality.",
+"Constitutional Law": "Constitutional limits keep government inside its grant and protect rights against majorities — who acted, under what power, limited by what right or structure?",
+"Contracts": "Contract law protects justified reliance so people can plan and trade — formation asks if reliance was reasonable, remedies what the promise was worth.",
+"Criminal Law & Procedure": "Criminal law punishes culpable choices; procedure restrains state power to investigate and prove guilt — mens rea and the Fourth/Fifth/Sixth Amendments are those two ideas.",
+"Evidence": "Evidence rules get reliable proof to the fact-finder without unfair prejudice — hearsay, relevance and privilege guard different failure modes.",
+"Real Property": "Property rules make ownership predictable and transferable — recording, estates and landlord-tenant law allocate risk among owners, buyers, lenders and occupants.",
+"Torts": "Tort law shifts harm's cost to who created an unreasonable risk or can best prevent/insure it — duty and proximate cause draw that line.",
+"Business Associations": "Entity law lets people pool capital and act through agents while telling outsiders who is bound and who pays — authority, fiduciary duty, limited liability.",
+"Family Law": "Family law protects children and vulnerable spouses when private ordering breaks down — best interests, support and equitable distribution are protective, not punitive."
+};
+var BF_G100_CHARTS = [
+["elements", "Element grids", "Learn", "Grid", [["Negligence", "Duty → breach → actual cause → proximate cause → damages. Missing one element = no claim, however bad the conduct."], ["Battery", "Intent to contact (or transferred intent) → harmful/offensive contact → causation. No damages proof needed for nominal recovery."], ["Contract", "Offer → acceptance → consideration → no defense (capacity, illegality, Statute of Frauds where it applies)."], ["Hearsay", "Statement → by a declarant → out of court → offered for truth. Fail any element and FRE Rule 801 — Definitions keeps it out of hearsay entirely."], ["Adverse possession (OCEAN)", "Open & notorious → continuous → exclusive → actual → non-permissive (hostile), for the statutory period; NY adds claim-of-right and RPAPL Article 5 — Adverse Possession requirements."]], "An element satisfied for one claim does not satisfy the neighboring claim."],
+["contrast", "Contrast tables", "Learn", "Contrast", [["Negligence vs strict liability", "Negligence: unreasonable risk + fault. Strict liability: abnormally dangerous activity / defective product — fault is not an element, causation and damages are."], ["Offer vs invitation", "Offer: commitment a reasonable offeree could accept. Invitation (ads, price quotes): invites offers; the customer makes the offer."], ["Race vs notice (recording)", "Race: first to record wins. Notice: later BFP without notice wins even if first grantee records later. Race-notice (NY, RPL 291 — Recording; Effect): BFP without notice who records first."], ["803 vs 804 hearsay", "FRE Rule 803 — Hearsay Exceptions; Availability Immaterial vs FRE Rule 804 — Hearsay Exceptions; Declarant Unavailable: check unavailability before picking the exception."], ["Joint tenancy vs tenancy in common", "Joint: four unities + survivorship, severable. In common: no survivorship, unequal shares allowed, freely transferable."]], "Name the flipped column before you choose."],
+["timelines", "Timelines", "Learn", "Timeline", [["Civil Procedure clock", "Serve: FRCP Rule 4 — Summons (90 days) → answer: FRCP Rule 12 — Defenses and Objections (21 days; 60 if waived) → Rule 26(f) conference → disclosures FRCP Rule 26 — Duty to Disclose (14 days after) → summary judgment FRCP Rule 56 — Summary Judgment → appeal FRAP Rule 4 — Appeal as of Right (30 days; 60 if U.S. party)."], ["Criminal sequence", "Arrest (probable cause) → Miranda warnings before custodial interrogation → initial appearance → preliminary hearing / grand jury → arraignment → motions to suppress → trial (proof beyond a reasonable doubt) → sentencing → appeal."], ["Conveyance sequence", "Contract (Statute of Frauds writing) → title search → closing/deed delivery → recording (RPL 291 — Recording; Effect in NY) → mortgage priority by recording order, purchase-money mortgage excepted."], ["NY answer clock", "CPLR 320 — Defendant's Appearance: 20 days if personally served in NY, 30 days otherwise; CPLR 3211 — Motion to Dismiss extends the time to answer if denied."]], "Right number, wrong event = classic trap."],
+["cases", "Case anchors", "Learn", "Anchor", [["Erie Railroad v. Tompkins", "Federal court in diversity applies state substantive law, federal procedural law."], ["Hanna v. Plumer", "A valid Federal Rule on point controls over conflicting state practice; otherwise Erie's twin aims (discourage forum shopping, avoid inequitable administration)."], ["Palsgraf v. Long Island R.R.", "Duty runs to foreseeable plaintiffs within the zone of danger (Cardozo); Andrews would ask proximate cause instead."], ["Miranda v. Arizona", "Custody + interrogation triggers warnings; unwarned statements are presumptively excluded from the case-in-chief."], ["International Shoe v. Washington", "Minimum contacts: purposeful availment such that suit does not offend fair play and substantial justice."], ["Hadley v. Baxendale", "Consequential contract damages only if foreseeable / within the parties' contemplation at contracting."]], "State the rule the case stands for, then apply it."],
+["statutes", "Statute anchors", "Learn", "Anchor", [["28 U.S.C. § 1331 — Federal Question", "Arising-under jurisdiction; well-pleaded complaint rule."], ["28 U.S.C. § 1332 — Diversity of Citizenship", "Complete diversity + amount in controversy over $75,000, exclusive of interest and costs."], ["28 U.S.C. § 1367 — Supplemental Jurisdiction", "Same case or controversy; § 1367(b) limits plaintiff claims in diversity-only cases."], ["28 U.S.C. § 1441 — Removal of Civil Actions", "Defendant removes within 30 days; forum-defendant rule; 1-year diversity limit (bad-faith exception)."], ["CPLR 302 — Long-Arm Jurisdiction", "NY long-arm: transacts business, commits tortious act in NY, or commits tortious act outside causing injury in NY (with solicitation/revenue conditions)."], ["CPLR 3212 — Summary Judgment", "NY summary judgment; CPLR 3212(f) — facts unavailable; note NY's expert-affidavit practice."], ["UCC Article 2 — Sales; § 2-207 — Additional Terms", "Battle of the forms: definite expression of acceptance forms a contract; additional terms analyzed under § 2-207(2)."]], "Number + name, then the trigger that makes it apply."],
+["exceptions", "Exception ladder", "Learn", "Ladder", [["1 · Rule", "Hearsay is excluded: FRE Rule 802 — The Rule Against Hearsay."], ["2 · Exclusion from the definition", "Opposing-party statements and certain prior statements are not hearsay: FRE Rule 801 — Definitions."], ["3 · Exception, availability immaterial", "Present sense impression, excited utterance, business records: FRE Rule 803 — Hearsay Exceptions; Availability of Declarant Immaterial."], ["4 · Exception, unavailable only", "Former testimony, dying declaration, statement against interest: FRE Rule 804 — Hearsay Exceptions; Declarant Unavailable."], ["5 · Residual + backstop", "FRE Rule 807 — Residual Exception (trustworthiness + notice), then FRE Rule 403 — Excluding Relevant Evidence for Prejudice, Confusion, Waste of Time, or Other Reasons can still exclude."]], "Definition → exception → availability → Rule 403, in order."],
+["burden", "Burden / standard chart", "Learn", "Chart", [["Preponderance", "More likely than not — ordinary civil claims and most affirmative defenses."], ["Clear and convincing", "Highly probable — fraud, termination of parental rights, some NY equitable claims."], ["Beyond a reasonable doubt", "Criminal guilt; the prosecution never shifts the burden of persuasion on elements (In re Winship)."], ["Production vs persuasion", "Production: enough evidence to reach the fact-finder. Persuasion: who loses if the fact-finder is in equipoise."], ["Summary judgment burden", "FRCP Rule 56 — Summary Judgment: movant shows no genuine dispute of material fact; non-movant must point to specific evidence, not pleadings."], ["Appellate standards", "De novo (law) → clear error (facts) → abuse of discretion (rulings); harmless error saves most mistakes."]], "Who bears it, on what issue, to what degree — three questions."],
+["remedy", "Remedy map", "Learn", "Map", [["Expectation damages", "Put the promisee where performance would have: loss in value + incidental/consequential − cost avoided − loss avoided."], ["Reliance / restitution", "Reliance: out-of-pocket wasted in reliance. Restitution: benefit conferred, to prevent unjust enrichment (quantum meruit)."], ["Specific performance / injunction", "Unique subject matter (land) or inadequate legal remedy; NY CPLR Article 63 — Injunction for provisional relief."], ["Tort damages", "Compensatory (economic + pain and suffering), punitive only for egregious/wanton conduct; NY CPLR 1411 — Pure Comparative Negligence reduces, never bars."], ["Declaratory / nominal", "Declaration of rights where a real controversy exists; nominal damages vindicate a right without proven loss (battery, trespass)."]], "Expectation, reliance and restitution measure different interests."],
+["defense", "Defense map", "Learn", "Map", [["Contract defenses", "Incapacity, duress, undue influence, misrepresentation, mistake, unconscionability, illegality, Statute of Frauds, impossibility/impracticability, frustration."], ["Tort defenses", "Consent, self-defense/defense of others/property (reasonable force), necessity, comparative fault, assumption of risk, statute of limitations (CPLR 214 — Actions to Be Commenced Within Three Years for most NY personal injury)."], ["Criminal defenses", "Self-defense, duress, necessity (choice of evils), insanity (NY Penal Law 40.15 — Mental Disease or Defect), entrapment, infancy, mistake negating mens rea."], ["Property defenses", "BFP status under recording acts, adverse possession, laches/estoppel, Statute of Frauds, merger, marketable-title objections waived at closing."]], "Defendant usually bears production and persuasion on defenses."],
+["jurisdiction", "Jurisdiction flowchart", "Learn", "Flowchart", [["1 · Subject matter", "Federal question (28 U.S.C. § 1331 — Federal Question) or diversity (28 U.S.C. § 1332 — Diversity of Citizenship: complete diversity + over $75,000), else state court."], ["2 · Supplemental", "28 U.S.C. § 1367 — Supplemental Jurisdiction for same-case claims; check § 1367(b) in diversity-only cases."], ["3 · Personal jurisdiction", "Statutory basis (CPLR 302 — Long-Arm Jurisdiction in NY) → purposeful availment → relatedness (specific) or at-home (general) → reasonableness."], ["4 · Venue & service", "28 U.S.C. § 1391 — Venue; FRCP Rule 4 — Summons for service; CPLR 308 — Personal Service upon a Natural Person in NY."], ["5 · Removal check", "28 U.S.C. § 1441 — Removal of Civil Actions: 30 days, forum-defendant bar, 1-year diversity limit."]], "Case, person, place — three different power questions."],
+["hearsay", "Hearsay flowchart", "Learn", "Flowchart", [["1 · Hearsay?", "Out-of-court statement offered for its truth? If not (effect on listener, verbal act, impeachment only) — not hearsay."], ["2 · Excluded from definition?", "FRE Rule 801 — Definitions: opposing-party statement; prior statement by testifying witness (inconsistent under oath, consistent to rebut, identification)."], ["3 · 803 exception?", "FRE Rule 803 — Hearsay Exceptions; Availability of Declarant Immaterial: present sense, excited utterance, state of mind, medical, business/public records."], ["4 · 804 exception?", "Declarant unavailable + former testimony / dying declaration / against interest: FRE Rule 804 — Hearsay Exceptions; Declarant Unavailable."], ["5 · Backstops", "FRE Rule 807 — Residual Exception; Confrontation Clause for testimonial statements in criminal cases; FRE Rule 403 — Excluding Relevant Evidence balance."]], "Same words, different purpose = different hearsay answer."],
+["scrutiny", "Scrutiny ladder", "Constitutional Law", "Ladder", [["Rational basis", "Legitimate interest + rationally related — most economic/social regulation; challenger bears the burden."], ["Intermediate scrutiny", "Important interest + substantially related — sex classifications, content-neutral speech burdens; government bears the burden."], ["Strict scrutiny", "Compelling interest + narrowly tailored / least restrictive means — suspect classifications, fundamental rights, content-based speech."], ["NY flag", "NY Constitution Article I — Bill of Rights is sometimes read more protectively than the federal floor (speech, search and seizure, education)."]], "Scrutiny level decides who must prove what."],
+["mensrea", "Mens rea ladder", "Criminal Law & Procedure", "Ladder", [["Purpose / intent", "Conscious object to cause the result — highest culpability (NY Penal Law 15.05 — Culpable Mental States: intentionally)."], ["Knowledge", "Aware the result is practically certain / aware of the circumstance (knowingly)."], ["Recklessness", "Conscious disregard of a substantial and unjustifiable risk (recklessly)."], ["Criminal negligence", "Failure to perceive a substantial and unjustifiable risk — a gross deviation (criminally negligent)."], ["Strict liability", "No mens rea for that element — public-welfare offenses; NY courts construe silence against strict liability for serious crimes."]], "Silence ≠ strict liability by default."],
+["estates", "Estates diagram", "Real Property", "Diagram", [["Fee simple absolute", "Full ownership, freely alienable, devisable, descendible — no future interest in anyone."], ["Determinable / condition subsequent", "Fee simple determinable ends automatically (possibility of reverter); subject to condition subsequent needs re-entry (right of entry)."], ["Life estate + remainder", "Life tenant holds present possession (waste limits apply); remainder is vested or contingent; reversion stays in the grantor if no remainder."], ["Executory interests", "Shifting (cuts short another grantee) vs springing (cuts short the grantor); both must satisfy RAP."], ["RAP + NY", "Common-law RAP: vest within lives in being + 21 years. NY EPTL 9-1.1 — Rule Against Perpetuities keeps a modified lives-in-being rule; USRAP wait-and-see applies in many other states."]], "Present estate → future interest → RAP."],
+["recording", "Recording-act chart", "Real Property", "Chart", [["Race", "First to record wins, even with notice of the earlier conveyance (few states, pure form)."], ["Notice", "Later BFP without notice wins; recording by the first grantee after the BFP takes does not defeat the BFP."], ["Race-notice (NY)", "RPL 291 — Recording; Effect: later purchaser in good faith, for value, without notice, who records first, wins."], ["Notice types", "Actual, record (properly in chain of title), inquiry (facts that would prompt a reasonable search). Wild deeds give no record notice."], ["Shelter rule", "A grantee from a protected BFP shelters in the BFP's protection, even with notice."]], "NY race-notice needs all four, or the first grantee wins."],
+["foreclosure", "Foreclosure ladder", "Real Property", "Ladder", [["1 · Sale expenses", "Costs of foreclosure and sale come off the top."], ["2 · Foreclosed mortgage", "The mortgage being foreclosed is paid next, to the extent of the debt."], ["3 · Junior liens in priority order", "Junior lienholders are paid in their priority order; foreclosure cuts off junior interests properly joined."], ["4 · Surplus to debtor", "Any surplus goes to the mortgagor/debtor; deficiency judgment may follow if proceeds fall short (NY RPAPL 1371 — Deficiency Judgment, 90-day motion)."], ["Senior liens survive", "Liens senior to the foreclosed mortgage are not cut off — the buyer takes subject to them."], ["Redemption", "Equitable redemption before sale (pay the debt); statutory redemption after sale only where a statute grants it (NY generally: none for mortgages)."]], "Senior survives, junior cut off, surplus to debtor."],
+["damages", "Damages formula", "Contracts", "Formula", [["Expectation", "Loss in value + other loss (incidental/consequential) − cost avoided − loss avoided. Hadley foreseeability caps consequential loss."], ["UCC buyer cover", "UCC § 2-712 — Cover: cover price − contract price + incidental/consequential − expenses saved."], ["UCC seller resale / market", "UCC § 2-706 — Resale: contract price − resale price; UCC § 2-708 — Seller's Damages: contract − market, or lost profits for a lost-volume seller."], ["Tort compensatory", "Past + future economic loss, pain and suffering; mitigation required; collateral-source and comparative-fault reductions where they apply (NY CPLR 1411 — Pure Comparative Negligence)."], ["Liquidated damages", "Enforceable if a reasonable forecast of hard-to-estimate loss at contracting; a penalty is not."]], "Formula first: value lost + extras − saved."],
+["formation", "Formation checklist", "Contracts", "Checklist", [["Governing law", "UCC Article 2 — Sales for goods (predominant purpose for mixed deals); common law otherwise."], ["Offer", "Definite terms, commitment, communicated; ads/quotes usually invitations."], ["Acceptance", "Mirror image at common law; UCC § 2-207 — Additional Terms for goods; mailbox rule for dispatched acceptances."], ["Consideration", "Bargained-for exchange; past consideration and pre-existing duty generally fail (UCC § 2-209 — Modification needs no new consideration, good faith required)."], ["Defenses + writing", "Capacity, fraud, mistake, unconscionability; Statute of Frauds (MYLEGS; UCC § 2-201 — Formal Requirements for goods $500+)."]], "Law → offer → acceptance → consideration → defenses."],
+["warrant", "Warrant-exception map", "Criminal Law & Procedure", "Map", [["Search incident to arrest", "Area within immediate control; vehicle search incident only if arrestee unsecured or evidence of the crime of arrest in the vehicle (Gant)."], ["Automobile exception", "Probable cause to believe the vehicle contains contraband/evidence — search every part that might conceal it."], ["Plain view / open fields", "Lawful vantage + incriminating character immediately apparent + lawful access; open fields are not curtilage."], ["Consent / exigency / hot pursuit", "Voluntary consent (scope limited); exigent circumstances and hot pursuit excuse the warrant, not probable cause."], ["Stop and frisk / special needs", "Terry: reasonable suspicion to stop, separate justification to frisk for weapons; inventory, border, school and checkpoint doctrines are narrower than they look."], ["NY flag", "NY Constitution Article I, § 12 — Search and Seizure is read more protectively in places (e.g. People v. De Bour street-encounter levels; automobile search limits)."]], "An exception excuses probable cause or warrant, rarely both."],
+["miranda", "Miranda trigger card", "Criminal Law & Procedure", "Trigger", [["Trigger = custody + interrogation", "Both required. Custody is objective (would a reasonable person feel free to terminate?); interrogation includes words/actions reasonably likely to elicit an incriminating response."], ["Warnings + waiver", "Silence, use of statements, counsel, appointed counsel; waiver must be knowing, intelligent and voluntary — implied waiver is possible."], ["Invocation", "Right to silence / counsel must be invoked unambiguously; counsel invocation bars police-initiated re-approach (Edwards)."], ["Exceptions + fruits", "Public-safety exception (Quarles); volunteered statements are outside Miranda; physical fruits of a voluntary but unwarned statement may be admissible (Patane)."], ["NY flag", "NY CPL Article 60 — Rules of Evidence and People v. Huntley hearings test voluntariness; NY counsel right can attach earlier (indelible right) than federal law."]], "Check the trigger before the warnings."]
+];
+function bfG100State() {
+var x = bfX();
+if (!x.g100 || typeof x.g100 !== "object") x.g100 = {};
+var g = x.g100;
+if (!g.group) g.group = "today";
+if (!g.served || typeof g.served !== "object") g.served = {};
+if (!g.charts || typeof g.charts !== "object") g.charts = {};
+if (!g.cal || !Array.isArray(g.cal)) g.cal = [];
+if (!g.pred || !Array.isArray(g.pred)) g.pred = [];
+if (!g.learn || typeof g.learn !== "object") g.learn = { subj: "Civil Procedure", chunkIdx: 0, nyMode: "all" };
+if (g.lowYieldSuppress == null) g.lowYieldSuppress = true;
+return g;
+}
+function bfG100Hash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+function bfG100Seeded(arr, seed) { return arr.slice().sort(function (a, b) { return bfG100Hash(seed + "|" + (a.id || a)) - bfG100Hash(seed + "|" + (b.id || b)); }); }
+function bfG100Keywords(text) {
+var stop = { the:1, and:1, for:1, with:1, that:1, this:1, from:1, under:1, when:1, which:1, court:1, party:1, rule:1, case:1, must:1, will:1, than:1, then:1, into:1, upon:1, such:1, only:1, also:1, been:1, were:1, does:1, have:1 };
+var out = [], seen = {};
+String(text || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).forEach(function (w) {
+if (w.length >= 5 && !stop[w] && !seen[w]) { seen[w] = 1; out.push(w); }
+});
+return out;
+}
+function bfG100Coverage(text, target) {
+var terms = bfG100Keywords(target).slice(0, 40), said = String(text || "").toLowerCase();
+var hit = terms.filter(function (t) { return said.indexOf(t.slice(0, Math.max(5, t.length - 2))) >= 0; });
+return { pct: terms.length ? Math.round(100 * hit.length / terms.length) : 0,
+missing: terms.filter(function (t) { return hit.indexOf(t) < 0; }).slice(0, 10) };
+}
+function bfG100Sentences(text) {
+return (String(text || "").replace(/\s+/g, " ").match(/[^.!?]+[.!?]+["')]?|[^.!?]+$/g) || [])
+.map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 25; });
+}
+function bfG100FreshQ(subj, seed, wantMulti) {
+var g = bfG100State();
+var pool = QUESTIONS.filter(function (q) {
+return q.subject === subj && q.type !== "reveal" && !g.served[q.id] && P.mq.indexOf(q.id) < 0 &&
+(wantMulti == null || (q.type === "multi2of6") === !!wantMulti);
+});
+if (!pool.length) pool = QUESTIONS.filter(function (q) { return q.subject === subj && q.type !== "reveal" && P.mq.indexOf(q.id) < 0; });
+if (!pool.length) return null;
+var q = bfG100Seeded(pool, seed + "|" + Object.keys(g.served).length)[0];
+g.served[q.id] = localDateStr(); save();
+return q;
+}
+function bfG100WeakOrder() {
+var stats = {}; bfSubjectStats().forEach(function (r) { stats[r.subject] = r; });
+return SUBJECTS.slice().map(function (s) {
+var r = stats[s], weak = r.acc == null ? .55 : 1 - r.acc;
+var gain = (BF_RR_WEIGHT[s] || .1) * (0.35 + weak) * (1 + Math.min(.5, r.mistakes * .05));
+return { subject: s, acc: r.acc, mistakes: r.mistakes, mastery: r.mastery, weight: BF_RR_WEIGHT[s] || .1, gain: gain };
+}).sort(function (a, b) { return b.gain - a.gain; });
+}
+function bfG100ConfWrong() {
+return bfX().hist.filter(function (h) { return h.conf === "high" && !h.ok; }).slice(-30).reverse();
+}
+function bfG100Tabs(active) {
+return '<div style="display:flex;flex-wrap:wrap;gap:.4rem;margin:.25rem 0 .75rem" role="tablist" aria-label="Grouped improvements">' +
+BF_G100_GROUPS.map(function (gr) {
+return '<button type="button" class="ghostbtn chipbtn" data-act="bfG100Group" data-group="' + gr[0] +
+'" aria-pressed="' + (active === gr[0]) + '"' + (active === gr[0] ? ' style="outline:2px solid #c9a227"' : "") + ">" + esc(gr[1]) + "</button>";
+}).join("") + "</div>";
+}
+function bfG100ItemsFor(group) {
+var items = BF_G100_ITEMS.filter(function (i) { return i.group === group; });
+return '<details class="card mt"><summary class="small gold" style="cursor:pointer;font-weight:600">What lives here (' + items.length + ' of the 100)</summary>' +
+'<p class="small dim" style="line-height:1.7;margin:.5rem 0 0">' +
+items.map(function (i) { return i.n + " " + esc(i.name); }).join(" · ") + "</p></details>";
+}
+function bfRenderG100() {
+var g = bfG100State(), group = S.g100Group || g.group || "today";
+g.group = group;
+var meta = BF_G100_GROUPS.filter(function (x) { return x[0] === group; })[0] || BF_G100_GROUPS[0];
+var html = backHead("100 Improvements — Grouped") +
+'<p class="small dim" style="margin-top:0;line-height:1.6">Six workflows, not 100 buttons — inside the same 5 hubs. ' +
+esc(meta[1]) + ": " + esc(meta[2]) + ". Heuristics are labelled; BarForge-created practice is never official.</p>" +
+bfG100Tabs(group);
+if (group === "learn") html += bfG100LearnHtml();
+else if (group === "practice") html += bfG100PracticeHtml();
+else if (group === "repair") html += bfG100RepairHtml();
+else if (group === "exam") html += bfG100ExamHtml();
+else if (group === "progress") html += bfG100ProgressHtml();
+else html += bfG100TodayHtml();
+return html + bfG100ItemsFor(group);
+}
+function bfG100ContinueHtml() {
+var g = bfG100State(), q = bfRRQueue(), rows = [];
+if (q && q.idx < q.items.length) rows.push(["bfRRStart", "▶ Continue today's queue — item " + (q.idx + 1) + " of " + q.items.length, "Exactly where you left off · ≈" + bfRRQueueMins(q) + " min left", ""]);
+if (g.practice && g.practice.idx < g.practice.items.length) rows.push(["bfG100Go", "▶ Continue Practice — " + g.practice.mode + " " + (g.practice.idx + 1) + "/" + g.practice.items.length, "Same set, same place — no fresh draw", "practice"]);
+if (g.exam && !g.exam.done) rows.push(["bfG100Go", "▶ Continue Exam simulator — step " + (g.exam.step + 1) + " of " + BF_G100_EXAM_STEPS.length, "Drafts and timers saved on this device", "exam"]);
+if (!rows.length) return "";
+return '<div class="stack" style="gap:.4rem;margin-bottom:.75rem">' + rows.map(function (r) {
+return bfRow(r[0], r[1], r[2], "", r[3] ? ' data-group="' + r[3] + '"' : "");
+}).join("") + "</div>";
+}
+function bfG100SleepHtml() {
+var g = bfG100State(), today = localDateStr();
+var s = g.sleep;
+if (!s || s.date !== today) {
+var order = bfG100WeakOrder(), items = [];
+for (var i = 0; i < 3; i++) {
+var subj = bfQTSubject(order[i % order.length].subject);
+var ci = Math.floor(bfG100Hash(today + subj.s) * subj.chunks.length);
+items.push({ subj: subj.s, chunkIdx: ci });
+}
+s = g.sleep = { date: today, idx: 0, items: items, draft: "", revealed: false, done: false };
+save();
+}
+if (s.done) return '<div class="card mt" style="opacity:.92"><h3 style="margin:0 0 .4rem">🌙 Sleep-friendly session — done</h3><p class="small dim" style="margin:0;line-height:1.65">Three light recalls, no score pressure. Sleep consolidates it; tomorrow\'s queue is the delayed proof.</p></div>';
+var it = s.items[s.idx], chunk = bfQTSubject(it.subj).chunks[it.chunkIdx];
+var html = '<div class="card mt" style="opacity:.95"><h3 style="margin:0 0 .4rem">🌙 Sleep-friendly session · ' + (s.idx + 1) + "/3</h3>" +
+'<p class="small dim" style="line-height:1.65;margin:0">Dim, light, untimed. Say the chunk aloud (audio recall), then reveal. Nothing here counts against you.</p>' +
+'<p class="small" style="line-height:1.65"><strong class="gold">' + esc(it.subj) + " — " + esc(chunk.t) + "</strong><br>" + esc(chunk.h) + "</p>" +
+'<div class="grid2"><button type="button" class="ghostbtn" data-act="bfG100SleepListen">🔊 Listen</button>' +
+(s.revealed ? '<button type="button" class="goldbtn" data-act="bfG100SleepNext">' + (s.idx >= 2 ? "Finish — sleep on it" : "Next light recall") + "</button>"
+: '<button type="button" class="goldbtn" data-act="bfG100SleepReveal">I said it — reveal</button>') + "</div>";
+if (s.revealed) html += '<div class="expl mt"><p class="small" style="line-height:1.65;margin:0">' +
+chunk.items.map(function (x, j) { return "<strong class=\"gold\">" + (j + 1) + ".</strong> " + esc(x); }).join("<br>") +
+'<br><span class="dim">Trap: ' + esc(chunk.trap) + "</span></p></div>";
+return html + "</div>";
+}
+function bfG100TodayHtml() {
+var g = bfG100State(), q = bfRRQueue(), r = bfRRState(), today = localDateStr();
+var due = Object.keys(r.due).filter(function (k) { return r.due[k].due <= today; }).length;
+var cw = bfG100ConfWrong().length, order = bfG100WeakOrder();
+var mastered = Object.keys(r.model).filter(function (k) { return r.model[k].stage === "mastered"; }).length;
+var lowYield = order.slice(-3).filter(function (o) { return o.mastery >= 60 || (o.acc != null && o.acc >= .8); });
+var html = bfG100ContinueHtml();
+html += '<button type="button" class="rowbtn hero" data-act="bfRRStart" style="width:100%"><span class="grow">' +
+'<span class="t gold">' + (q && q.idx < q.items.length ? "▶ Resume — item " + (q.idx + 1) + " of " + q.items.length : "▶ Start today — one queue, zero decisions") + "</span>" +
+'<span class="s">Highest gain per minute first: due spaced returns → confident-but-wrong → mistake variants → weak chunks → confusable pairs → blank outline → fresh questions → writing slice. ' +
+due + " due · " + P.mq.length + " active mistakes · " + cw + " confident-wrong in recent history</span></span><span class=\"chev\">›</span></button>";
+if (q && q.items.length) {
+html += '<div class="card mt"><h3 style="margin:0 0 .4rem">Why this order (gain/minute, heuristic)</h3>' +
+q.items.slice(0, 6).map(function (it, i) {
+return '<p class="small" style="margin:0 0 .3rem;line-height:1.55"><strong class="gold">' + (i + 1) + ".</strong> " +
+esc(bfRRItemTitle(it)) + ' <span class="dim">— ' + esc(it.why) + " · gain " + it.gain + "/min · ≈" + it.mins + " min</span></p>";
+}).join("") + '<p class="small dim" style="margin:.4rem 0 0;line-height:1.6">Exam weight × weakness × forgetting × confidence error ÷ time. A ranking heuristic, not a score prediction. Mastered items (' + mastered + ') are suppressed until their delayed check is due; nothing graduates on same-session memory.</p></div>';
+}
+html += '<div class="card mt"><h3 style="margin:0 0 .4rem">High-yield first · low-yield suppression</h3>' +
+order.slice(0, 4).map(function (o) {
+return '<div class="statrow"><span class="small">' + esc(o.subject) + '</span><span class="small dim num">weight ' +
+Math.round(o.weight * 100) + "% · " + (o.acc == null ? "no answers yet" : Math.round(o.acc * 100) + "%") + " · " + o.mistakes + " mistakes</span></div>";
+}).join("") +
+'<p class="small dim" style="line-height:1.65">Low-yield suppression is <strong class="gold">' + (g.lowYieldSuppress ? "ON" : "OFF") + "</strong>: " +
+(g.lowYieldSuppress
+? (lowYield.length ? lowYield.map(function (o) { return esc(o.subject); }).join(", ") + " currently suppressed from fresh Practice picks (lower weight + already strong) until delayed checks come due." : "nothing is suppressed right now — suppression only bites when a lower-weight subject is already strong (≥80% or ≥60% mastery).")
+: "fresh Practice picks may include lower-weight subjects you have already mastered.") +
+'</p><button type="button" class="ghostbtn full" data-act="bfG100LowYield">' + (g.lowYieldSuppress ? "Turn suppression off" : "Turn suppression on") + "</button></div>";
+html += '<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfRRRebuild" data-mode="evening">🌆 Evening recap — 5 light (≈6 min)</button>' +
+'<button type="button" class="ghostbtn" data-act="bfScreen" data-screen="repair">Queue dashboard — calibration & forecast</button></div>';
+html += bfG100SleepHtml();
+html += '<p class="small dim mt" style="line-height:1.65">Exam-date spacing: ≈' + bfRRExamDays() +
+" days to the July 1, 2028 spacing anchor; intervals capped at " + bfRRIntervalCap() +
+" days at this distance and tightening as July 2028 nears. Forgetting forecast and calibration live in the queue dashboard.</p>";
+return html;
+}
+function bfG100IsNYChunk(c) { return /\bNY\b|New York|CPLR|Penal Law|EPTL|RPL|RPAPL/.test(c.t + " " + c.h + " " + c.items.join(" ") + " " + c.trap); }
+function bfG100WorkedQ(subj, chunk) {
+var terms = bfG100Keywords(chunk.t + " " + chunk.h).slice(0, 6);
+var best = null, bestScore = -1;
+QUESTIONS.forEach(function (q) {
+if (q.subject !== subj || q.type === "reveal") return;
+var text = (bfTopicOf(q).topic + " " + q.stem).toLowerCase(), score = 0;
+terms.forEach(function (t) { if (text.indexOf(t) >= 0) score++; });
+if (score > bestScore) { bestScore = score; best = q; }
+});
+return best;
+}
+function bfG100LearnHtml() {
+var g = bfG100State(), L = g.learn;
+var subj = bfQTSubject(L.subj || "Civil Procedure");
+if (L.chart) return bfG100ChartHtml(L.chart);
+var chunks = subj.chunks.map(function (c, i) { return { c: c, i: i }; })
+.filter(function (x) { return L.nyMode === "all" || (L.nyMode === "ny") === bfG100IsNYChunk(x.c); });
+var ci = Math.min(L.chunkIdx || 0, subj.chunks.length - 1), chunk = subj.chunks[ci];
+var known = bfQTState().known[subj.s + "|" + ci];
+var html = '<div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.6rem">' + SUBJECTS.map(function (s) {
+return '<button type="button" class="ghostbtn chipbtn" data-act="bfG100LearnSubj" data-subject="' + esc(s) + '" aria-pressed="' + (s === subj.s) + '"' +
+(s === subj.s ? ' style="outline:2px solid #c9a227"' : "") + ">" + esc(s.replace(" Law & Procedure", "").replace("Constitutional", "ConLaw").replace("Civil Procedure", "CivPro").replace("Business Associations", "BusAssoc").replace("Real Property", "Property")) + "</button>";
+}).join("") + "</div>";
+html += '<div class="card"><p class="small" style="margin:0;line-height:1.65"><strong class="gold">What\'s tested — ' + esc(subj.s) + ".</strong> " + esc(subj.w) + "</p>" +
+'<p class="small dim" style="margin:.4rem 0 0;line-height:1.6">Federal vs NY toggle filters this subject\'s chunks; NY chunks carry CPLR / Penal Law / EPTL / RPL names, never bare numbers.</p>' +
+'<div class="grid3 mt">' + [["all", "All"], ["fed", "Federal / general"], ["ny", "New York"]].map(function (m) {
+return '<button type="button" class="ghostbtn" data-act="bfG100NyMode" data-mode="' + m[0] + '" aria-pressed="' + (L.nyMode === m[0]) + '"' +
+(L.nyMode === m[0] ? ' style="outline:2px solid #c9a227"' : "") + ">" + m[1] + "</button>";
+}).join("") + "</div></div>";
+html += '<div class="stack mt" style="gap:.4rem">' + (chunks.length ? chunks.map(function (x) {
+return bfRow("bfG100LearnChunk", (x.i + 1) + " · " + x.c.t, x.c.k + (bfG100IsNYChunk(x.c) ? " · NY" : "") + " — " + x.c.h,
+bfQTState().known[subj.s + "|" + x.i] ? "✓" : "", ' data-i="' + x.i + '"');
+}).join("") : '<p class="small dim">No chunks match this toggle in ' + esc(subj.s) + " — switch to All.</p>") + "</div>";
+var worked = bfG100WorkedQ(subj.s, chunk);
+var cloze = bfG100ClozeFor(subj.s, ci, chunk);
+var hypo = L.hypo && L.hypo.subj === subj.s && L.hypo.chunkIdx === ci ? L.hypo : null;
+var hq = hypo ? QBYID[hypo.qid] : null;
+html += '<div class="card mt" id="bf-g100-chunk"><p style="margin:0;line-height:1.5"><span class="badge">' + esc(chunk.k) + '</span> <strong>' +
+esc(chunk.t) + "</strong>" + (known ? ' <span class="gold small">✓ known</span>' : "") + "</p>" +
+'<h3 style="margin:.7rem 0 .25rem">1 · Gist first</h3><p class="small gold" style="margin:0;line-height:1.65">' + esc(chunk.h) + "</p>" +
+'<h3 style="margin:.7rem 0 .25rem">2 · Black letter second (element grid)</h3><div class="stack" style="gap:.4rem">' +
+chunk.items.map(function (it, j) {
+return '<p class="small" style="margin:0;line-height:1.6;padding:.45rem .6rem;border:1px solid rgba(201,162,39,.25);border-radius:.6rem"><strong class="gold">' + (j + 1) + ".</strong> " + esc(it) + "</p>";
+}).join("") + "</div>" +
+'<p class="small" style="margin:.6rem 0 0;line-height:1.65"><strong class="gold">3 · Trap line:</strong> ' + esc(chunk.trap) + "</p>" +
+'<p class="small dim" style="margin:.4rem 0 0;line-height:1.65"><strong class="gold">4 · Why this rule exists:</strong> ' + esc(BF_G100_WHY[subj.s] || "") + "</p>" +
+'<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfG100LearnListen">🔊 Listen (audio recall)</button>' +
+'<button type="button" class="ghostbtn" data-act="bfG100LearnKnown">' + (known ? "Mark not known yet" : "✓ Mark chunk known") + "</button></div>";
+if (worked) {
+html += '<details class="mt"><summary class="small gold" style="cursor:pointer;font-weight:600">5 · Worked example — read, predict, then open</summary>' +
+'<div class="expl mt"><p class="small dim" style="margin:0 0 .4rem">' + esc(bfTopicOf(worked).topic) + " · " + esc(worked.subject) + "</p>" + stemHtml(worked.stem) +
+'<p class="small" style="line-height:1.65"><strong class="gold">Answer:</strong> ' +
+worked.correct.map(function (i) { return LETTERS[i] + ". " + esc(worked.options[i]); }).join("<br>") + "</p>" +
+'<p class="small dim" style="line-height:1.65">' + esc(bfSnippet(bfExpl(worked), 600)) + "</p></div></details>";
+}
+html += '<h3 style="margin:.8rem 0 .25rem">6 · Completion example (cloze)</h3>' +
+'<p class="small" style="line-height:1.65;margin:0">' + esc(cloze.text) + "</p>" +
+'<label class="lbl small mt" for="bf-g100-cloze">Missing term</label>' +
+'<input id="bf-g100-cloze" class="field" data-bind="bfG100Cloze" value="' + esc(L.clozeDraft || "") + '" placeholder="Type the missing term…" />' +
+'<button type="button" class="goldbtn full mt" data-act="bfG100ClozeCheck">Check completion</button>' +
+(L.clozeResult ? '<p class="small mt" role="status" style="line-height:1.65">' + esc(L.clozeResult) + "</p>" : "");
+html += '<h3 style="margin:.8rem 0 .25rem">7 · Teach-back</h3>' +
+'<textarea class="field" rows="3" data-bind="bfG100Teach" placeholder="Teach this chunk in your own words — gist, elements, trap…">' + esc(L.teachDraft || "") + "</textarea>" +
+'<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfG100TeachScore">Score teach-back</button>' +
+'<button type="button" class="ghostbtn" data-act="bfG100TeachVoice">🎙 Voice teach-back</button></div>' +
+(L.teachResult ? '<p class="small mt" role="status" style="line-height:1.65">' + esc(L.teachResult) + "</p>" : "");
+html += '<h3 style="margin:.8rem 0 .25rem">8 · Independent hypo (fresh question, never repeated here)</h3>';
+if (!hq) html += '<button type="button" class="goldbtn full" data-act="bfG100Hypo">Give me an independent hypo</button>';
+else {
+html += '<p class="small dim" style="margin:0">' + esc(bfTopicOf(hq).topic) + (hq.type === "multi2of6" ? " · select two" : "") + "</p>" + stemHtml(hq.stem) +
+'<div class="stack" style="gap:.4rem">' + hq.options.map(function (o, i) {
+var picked = hypo.picked.indexOf(i) >= 0, isC = hq.correct.indexOf(i) >= 0;
+return '<button type="button" class="rowbtn" data-act="bfG100HypoPick" data-i="' + i + '" aria-pressed="' + picked + '"' +
+(hypo.phase === "feedback" && isC ? ' style="outline:2px solid #34d399"' : picked ? ' style="outline:2px solid #c9a227"' : "") +
+'><span class="grow"><span class="t" style="font-weight:500">' + LETTERS[i] + ". " + esc(o) + "</span></span></button>";
+}).join("") + "</div>" +
+(hypo.phase === "feedback"
+? '<p class="small mt" role="status" style="line-height:1.65"><strong class="gold">' + (hypo.ok ? "✓ Correct." : "✗ Not yet — this is now scheduled for repair.") + "</strong> " + esc(bfSnippet(bfExpl(hq), 500)) + "</p>" +
+bfAutopsyHtml(hq) + '<button type="button" class="ghostbtn full mt" data-act="bfG100Hypo">Another fresh hypo</button>'
+: '<button type="button" class="goldbtn full mt" data-act="bfG100HypoCheck"' + (hypo.picked.length ? "" : " disabled") + ">Check — immediate feedback</button>");
+}
+html += "</div>";
+var dueCharts = BF_G100_CHARTS.filter(function (c) { var r = g.charts[c[0]]; return r && r.due && r.due <= localDateStr(); }).length;
+html += '<h2 class="mt2">Charts, ladders & maps' + (dueCharts ? ' <span class="gold small">(' + dueCharts + " due for recall)</span>" : "") + '</h2>' +
+'<p class="small dim" style="line-height:1.65;margin-top:0">Element grids, contrast tables, timelines, case/statute anchors, exception/burden/remedy/defense maps, jurisdiction & hearsay flowcharts, scrutiny & mens rea ladders, estates, recording acts, foreclosure, damages, formation, warrant exceptions, Miranda. Recall first, then reveal and grade — grades schedule the next recall.</p>' +
+'<div class="stack" style="gap:.4rem">' + BF_G100_CHARTS.map(function (c) {
+var r = g.charts[c[0]];
+return bfRow("bfG100Chart", c[1], c[3] + " · " + c[2] + (r ? " · last grade " + r.grade + " · next recall " + r.due : " · not recalled yet"),
+r && r.due <= localDateStr() ? "due" : "", ' data-chart="' + c[0] + '"');
+}).join("") + "</div>" +
+'<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfScreen" data-screen="diagrams">Diagram redraw drills</button>' +
+'<button type="button" class="ghostbtn" data-act="bfScreen" data-screen="nydist">NY distinctions (' + (bfSub().nyDistinctions || []).length + ")</button></div>";
+return html;
+}
+function bfG100ClozeFor(subj, ci, chunk) {
+var item = chunk.items[Math.floor(bfG100Hash(subj + ci + localDateStr()) * chunk.items.length)] || chunk.h;
+var words = item.split(/\s+/), best = null;
+words.forEach(function (w) { var clean = w.replace(/[^A-Za-z-]/g, ""); if (clean.length >= 7 && (!best || clean.length > best.length)) best = clean; });
+if (!best) best = words[0] || "rule";
+return { answer: best.toLowerCase(), text: item.replace(best, "________") };
+}
+function bfG100ChartHtml(id) {
+var g = bfG100State(), chart = BF_G100_CHARTS.filter(function (c) { return c[0] === id; })[0] || BF_G100_CHARTS[0];
+var st = g.learn.chartState || {};
+var html = '<button type="button" class="ghostbtn" data-act="bfG100ChartBack">← All chunks & charts</button>' +
+'<div class="card mt"><p style="margin:0"><span class="badge">' + esc(chart[3]) + '</span> <strong>' + esc(chart[1]) + '</strong> <span class="dim small">' + esc(chart[2]) + "</span></p>" +
+'<p class="small dim" style="line-height:1.65">Produce before reveal: write or say every row from memory (blank-outline style), then reveal and grade honestly.</p>' +
+'<textarea class="field" rows="5" data-bind="bfG100ChartDraft" placeholder="Recall the rows here — labels first, then the rule…">' + esc(st.draft || "") + "</textarea>" +
+'<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfG100ChartListen">🔊 Listen after recall</button>' +
+(st.revealed ? '<button type="button" class="goldbtn" data-act="bfG100ChartHide">Hide again</button>'
+: '<button type="button" class="goldbtn" data-act="bfG100ChartReveal">Reveal ' + esc(chart[1]) + "</button>") + "</div>";
+if (st.revealed) {
+var cov = bfG100Coverage(st.draft, chart[4].map(function (r) { return r[0] + " " + r[1]; }).join(" "));
+html += '<p class="small mt" role="status">Recall coverage ≈ <strong class="gold">' + cov.pct + "%</strong> of key terms" +
+(cov.missing.length ? ' · missing: <span class="dim">' + esc(cov.missing.join(", ")) + "</span>" : "") + "</p>" +
+'<div class="stack" style="gap:.4rem">' + chart[4].map(function (r, j) {
+return '<p class="small" style="margin:0;line-height:1.6;padding:.5rem .6rem;border:1px solid rgba(201,162,39,.25);border-radius:.6rem"><strong class="gold">' + esc(r[0]) + "</strong><br>" + esc(r[1]) + "</p>";
+}).join("") + "</div>" +
+'<p class="small" style="line-height:1.65"><strong class="gold">Trap:</strong> ' + esc(chart[5]) + "</p>" +
+'<p class="small dim" style="margin:.5rem 0 .3rem">Grade — this schedules spaced recall:</p><div class="grid3">' +
+[["again", "Again · tomorrow"], ["hard", "Hard · 3 days"], ["known", "Known · 7 days"]].map(function (gr) {
+return '<button type="button" class="ghostbtn" data-act="bfG100ChartGrade" data-grade="' + gr[0] + '">' + gr[1] + "</button>";
+}).join("") + "</div>";
+}
+return html + "</div>";
+}
+var BF_G100_MODES = [
+["flip", "Flip-one-fact", "One fact flips — still true?"],
+["nonexample", "Non-example", "Which one does NOT belong?"],
+["trigger", "Trigger facts", "Tap the sentences that trigger the rule"],
+["controlling", "Controlling fact", "Which fact decides the answer?"],
+["blocked", "Blocked → interleaved", "5 foundation, then mixed"],
+["timed", "Timed interleaved", "10 mixed, 90 sec each"]
+];
+var BF_G100_FLIPS = [["always", "never"], ["before", "after"], ["plaintiff", "defendant"], ["buyer", "seller"],
+["landlord", "tenant"], ["grantor", "grantee"], ["offeror", "offeree"], ["admissible", "inadmissible"],
+["permitted", "prohibited"], ["required", "not required"], ["greater", "less"], ["written", "oral"],
+["federal", "state"], ["majority", "minority"], ["valid", "invalid"], ["liable", "not liable"]];
+function bfG100FlipItem(seed) {
+var order = bfG100WeakOrder(), subj = order[Math.abs(seed.split('').reduce(function(a,c){return a+c.charCodeAt(0);},0)) % 4].subject;
+var pool = QUESTIONS.filter(function (q) {
+return q.subject === subj && q.type !== "reveal" && q.correct.length === 1 &&
+BF_G100_FLIPS.some(function (p) { return new RegExp("\\b" + p[0] + "\\b", "i").test(q.options[q.correct[0]]); });
+});
+if (!pool.length) return null;
+var q = bfG100Seeded(pool, seed)[0], orig = q.options[q.correct[0]];
+var pair = BF_G100_FLIPS.filter(function (p) { return new RegExp("\\b" + p[0] + "\\b", "i").test(orig); })[0];
+var flipIt = bfG100Hash(seed + "flip") < .65;
+var stmt = flipIt ? orig.replace(new RegExp("\\b" + pair[0] + "\\b", "i"), pair[1]) : orig;
+return { kind: "flip", qid: q.id, subj: subj, statement: stmt, orig: orig, answer: flipIt ? 1 : 0,
+options: ["True — still a correct statement of the rule", "False — the flipped fact breaks it"],
+expl: (flipIt ? "Flipping “" + pair[0] + "” to “" + pair[1] + "” breaks the rule. " : "No fact was flipped — this is the correct statement. ") + bfSnippet(bfExpl(q), 420) };
+}
+function bfG100BuildPractice(mode) {
+var g = bfG100State(), seed = localDateStr() + "|" + mode + "|" + Date.now(), items = [], i, q;
+var order = bfG100WeakOrder();
+var freshSubj = function (s, tag) {
+if (g.lowYieldSuppress) {
+var low = order.slice(-3).filter(function (o) { return o.mastery >= 60 || (o.acc != null && o.acc >= .8); })
+.map(function (o) { return o.subject; });
+if (low.indexOf(s) >= 0) s = order[0].subject;
+}
+return bfG100FreshQ(s, seed + tag, null);
+};
+if (mode === "flip") { for (i = 0; i < 24 && items.length < 8; i++) { var f = bfG100FlipItem(seed + i); if (f && !items.some(function (x) { return x.qid === f.qid; })) items.push(f); } }
+else if (mode === "nonexample") {
+for (i = 0; i < 8; i++) {
+var subj = bfQTSubject(order[i % 4].subject), ci = Math.floor(bfG100Hash(seed + i) * subj.chunks.length), chunk = subj.chunks[ci];
+var other = bfQTSubject(order[(i + 3) % order.length].subject);
+var foreign = other.chunks[Math.floor(bfG100Hash(seed + "f" + i) * other.chunks.length)];
+var opts = bfG100Seeded(chunk.items.slice(0, 3).concat([foreign.items[0]]), seed + i);
+items.push({ kind: "nonexample", subj: subj.s, chunkIdx: ci, options: opts, answer: opts.indexOf(foreign.items[0]),
+prompt: "Which is NOT part of “" + chunk.t + "” (" + subj.s + ")? The non-example comes from " + other.s + " — " + foreign.t + ".",
+expl: "Chunk gist: " + chunk.h + " Trap: " + chunk.trap });
+}
+} else if (mode === "trigger" || mode === "controlling") {
+for (i = 0; i < 160 && items.length < 6; i++) {
+q = freshSubj(order[i % order.length].subject, mode + i); if (!q) continue;
+var sents = bfG100Sentences(q.stem); if (sents.length < 2) continue;
+if (mode === "trigger") {
+var trig = sents.map(function (s, j) {
+return /\b(unless|except|only|before|after|days|years|months|\$|intent|knowingly|reckless|negligent|New York|CPLR|written|oral|notice|consent|warrant|custody|minor|deadline|filed|served|signed|agreed|refused|failed|died|born|married|divorced|arrested|searched|promised|paid|delivered|recorded)\b/i.test(s) ? j : -1;
+}).filter(function (j) { return j >= 0; });
+if (!trig.length || trig.length === sents.length) continue;
+items.push({ kind: "trigger", qid: q.id, subj: q.subject, options: sents.slice(0, 6), answers: trig.filter(function (j) { return j < 6; }),
+expl: "Trigger sentences carry the timing, mental-state, notice or NY fact the rule turns on (keyword heuristic — the explanation controls). " + bfSnippet(bfExpl(q), 380) });
+} else {
+var target = bfG100Keywords(q.correct.map(function (c) { return q.options[c]; }).join(" ") + " " + bfExpl(q));
+var scored = sents.map(function (s, j) {
+var low = s.toLowerCase(); return { j: j, score: target.filter(function (t) { return low.indexOf(t) >= 0; }).length };
+}).sort(function (a, b) { return b.score - a.score; });
+items.push({ kind: "controlling", qid: q.id, subj: q.subject, options: sents.slice(0, 6), answer: Math.min(scored[0].j, 5),
+expl: "Controlling-fact pick is a keyword-overlap heuristic; the explanation controls. Correct answer: " +
+q.correct.map(function (c) { return LETTERS[c] + ". " + q.options[c]; }).join(" ") + " " + bfSnippet(bfExpl(q), 380) });
+}
+}
+} else {
+var subjects = mode === "blocked"
+? [order[0].subject, order[0].subject, order[0].subject, order[0].subject, order[0].subject,
+order[1].subject, order[2].subject, order[3].subject, order[1].subject, order[2].subject]
+: order.concat(order.slice(0, 1)).map(function (o) { return o.subject; });
+subjects.forEach(function (s, j) {
+q = freshSubj(s, mode + j); if (!q) return;
+items.push({ kind: "q", qid: q.id, subj: q.subject, phase: j < 5 && mode === "blocked" ? "Blocked foundation — " + s : "Interleaved — mixed subjects" });
+});
+}
+g.practice = { mode: mode, idx: 0, items: items, picked: [], conf: null, phase: "answer", score: 0, recorded: {}, startedAt: Date.now(), itemAt: Date.now() };
+save();
+return g.practice;
+}
+function bfG100PracticeHtml() {
+var g = bfG100State(), p = g.practice;
+var html = '<div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.6rem">' + BF_G100_MODES.map(function (m) {
+return '<button type="button" class="ghostbtn chipbtn" data-act="bfG100Mode" data-mode="' + m[0] + '" aria-pressed="' + (!!p && p.mode === m[0]) + '"' +
+(p && p.mode === m[0] ? ' style="outline:2px solid #c9a227"' : "") + ">" + esc(m[1]) + "</button>";
+}).join("") + "</div>" +
+'<p class="small dim" style="line-height:1.65;margin-top:0">Produce before reveal, rate confidence, get immediate feedback with why each option fails. Fresh questions are never repeated in this Practice (served set persisted); Mistakes-Only variants and exact resume live in the queue and tests. Audio/voice: Speak the Answer in Practice hub; chunk listening in Learn.</p>';
+if (!p || !p.items.length) return html + '<div class="card center"><p class="dim" style="line-height:1.65">Pick a mode above — blocked first learning for a new doctrine, interleaved once the foundation holds, flip/trigger/controlling to repair discrimination.</p></div>';
+if (p.idx >= p.items.length) {
+return html + '<div class="card center"><p class="gold num" style="font-size:1.6rem;font-weight:700;margin:0">' + p.score + " / " + p.items.length +
+'</p><p class="dim" style="line-height:1.65">' + esc(p.mode) + " complete. Misses are scheduled into the daily queue; calibration updates in Progress.</p>" +
+'<div class="grid2"><button type="button" class="goldbtn" data-act="bfG100Mode" data-mode="' + p.mode + '">Fresh set — no repeats</button>' +
+'<button type="button" class="ghostbtn" data-act="bfG100Go" data-group="today">Today queue</button></div></div>';
+}
+var it = p.items[p.idx], q = it.qid ? QBYID[it.qid] : null;
+var elapsed = Math.round((Date.now() - (p.itemAt || p.startedAt)) / 1000);
+html += '<div class="card"><p class="small dim" style="margin:0">' + esc(p.mode) + " · " + (p.idx + 1) + "/" + p.items.length +
+" · " + esc(it.subj || "") + (it.phase ? " · " + esc(it.phase) : "") +
+(p.mode === "timed" ? ' · <span class="num">target 90s · elapsed ' + elapsed + "s</span>" : "") + "</p>";
+if (it.kind === "flip") html += '<p style="line-height:1.7;font-size:1.02rem">“' + esc(it.statement) + '”</p><p class="prompt">Flip-one-fact: is this still a correct statement?</p>';
+else if (it.kind === "nonexample") html += '<p class="prompt" style="line-height:1.65">' + esc(it.prompt) + "</p>";
+else if (it.kind === "trigger") html += stemHtml(q.stem) + '<p class="prompt">Tap every sentence that carries a trigger fact (timing, mental state, notice, NY, condition), then check.</p>';
+else if (it.kind === "controlling") html += stemHtml(q.stem) + '<p class="small" style="line-height:1.65"><strong class="gold">Correct answer:</strong> ' +
+q.correct.map(function (c) { return LETTERS[c] + ". " + esc(q.options[c]); }).join("<br>") + '</p><p class="prompt">Which fact in the stem controls that answer?</p>';
+else if (q) html += '<p class="small dim" style="margin:.3rem 0 0">' + esc(bfTopicOf(q).topic) + (q.type === "multi2of6" ? " · select two" : "") + "</p>" + stemHtml(q.stem);
+var opts = it.kind === "q" ? q.options : it.options;
+html += '<div class="stack" style="gap:.4rem">' + opts.map(function (o, i) {
+var picked = p.picked.indexOf(i) >= 0;
+var isC = p.phase === "feedback" && (it.kind === "q" ? q.correct.indexOf(i) >= 0 : it.answers ? it.answers.indexOf(i) >= 0 : it.answer === i);
+return '<button type="button" class="rowbtn" data-act="bfG100Pick" data-i="' + i + '" aria-pressed="' + picked + '"' +
+(isC ? ' style="outline:2px solid #34d399"' : picked ? ' style="outline:2px solid #c9a227"' : "") +
+'><span class="grow"><span class="t" style="font-weight:500">' + LETTERS[i] + ". " + esc(o) + "</span></span></button>";
+}).join("") + "</div>";
+html += '<p class="small dim" style="margin:.7rem 0 .3rem">Confidence before reveal:</p><div class="grid3">' +
+[["low", "Low"], ["med", "Med"], ["high", "High"]].map(function (c) {
+return '<button type="button" class="ghostbtn" data-act="bfG100Conf" data-conf="' + c[0] + '" aria-pressed="' + (p.conf === c[0]) + '"' +
+(p.conf === c[0] ? ' style="outline:2px solid #c9a227"' : "") + ">" + c[1] + "</button>";
+}).join("") + "</div>";
+if (p.phase === "feedback") {
+html += '<p class="small mt" role="status" style="line-height:1.65"><strong class="gold">' + (p.lastOk ? "✓ Correct." : "✗ Not yet.") + "</strong> " +
+esc(it.kind === "q" ? bfSnippet(bfExpl(q), 520) : it.expl || "") + "</p>" +
+(q ? bfAutopsyHtml(q) : "") +
+'<button type="button" class="goldbtn full mt" data-act="bfG100Next">' + (p.idx + 1 >= p.items.length ? "Finish set" : "Next") + "</button>";
+} else {
+html += '<button type="button" class="goldbtn full mt" data-act="bfG100Check"' + (p.picked.length ? "" : " disabled") + ">Check — immediate feedback</button>" +
+'<button type="button" class="ghostbtn full mt" data-act="bfG100Restart">Start Over this set (fresh, no repeats)</button>';
+}
+return html + "</div>";
+}
+function bfG100RepairHtml() {
+var r = bfRRState(), cw = bfG100ConfWrong();
+var saved = bfHlEntries().filter(function (e) { return String(e.id || "").indexOf("rr-") === 0; });
+var errKeys = Object.keys(r.err).sort(function (a, b) { return r.err[b] - r.err[a]; });
+var errTotal = errKeys.reduce(function (a, k) { return a + r.err[k]; }, 0);
+var causeMode = { "rule-gap": "blocked", "misread": "trigger", "trap-absolute": "flip", "wrong-standard": "controlling",
+"wrong-party": "controlling", "timing-number": "trigger", "ny-swap": "nonexample", "guess": "blocked" };
+var html = '<div class="card"><p style="margin:0;line-height:1.65"><strong class="gold">' + P.mq.length + " active mistakes</strong> · " +
+cw.length + " confident-but-wrong in recent history · " + saved.length + " auto-saved repair entries (flashcard + outline + black-letter, deduped).</p>" +
+'<p class="small dim" style="line-height:1.65">Every missed explanation transforms into a flashcard, an outline node and a black-letter entry, with a spaced retest variant — same issue, different question, never the same question twice. Graduation needs a delayed transfer pass.</p>' +
+'<div class="grid2 mt"><button type="button" class="goldbtn" data-act="mistakesQuiz">Mistakes-Only variants (' + P.mq.length + ")</button>" +
+'<button type="button" class="ghostbtn" data-act="bfRRStart">Daily repair queue</button></div>' +
+'<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="notebook">Notebook — outlines & black letter</button>' +
+'<button type="button" class="ghostbtn" data-act="bfScreen" data-screen="patterns">Wrong-answer patterns</button></div></div>';
+html += '<div class="card mt"><h3 style="margin:0 0 .4rem">Error causes → root-cause repair</h3>' +
+(errTotal ? errKeys.map(function (k) {
+return '<div class="statrow"><span class="small">' + esc(BF_RR_CAUSES[k] || k) + '</span><span class="small dim num">' + r.err[k] +
+" (" + Math.round(100 * r.err[k] / errTotal) + '%)</span></div>' +
+'<button type="button" class="ghostbtn full" style="margin:.25rem 0 .5rem" data-act="bfG100Mode" data-mode="' + (causeMode[k] || "blocked") +
+'">Repair this cause — ' + esc(causeMode[k] || "blocked") + " drill</button>";
+}).join("") : '<p class="small dim" style="margin:0;line-height:1.65">No tagged errors yet. Misses in the queue and tests are auto-tagged (rule gap, misread, trap, standard, party, timing, NY swap, guess) and each cause gets a different repair drill here.</p>') + "</div>";
+if (cw.length) {
+html += '<div class="card mt"><h3 style="margin:0 0 .4rem">Confident-but-wrong — repair first</h3>' + cw.slice(0, 6).map(function (h) {
+var q = QBYID[h.id]; if (!q) return "";
+return '<p class="small" style="margin:0 0 .35rem;line-height:1.6"><strong class="gold">' + esc(h.subj) + "</strong> · " +
+esc(bfTopicOf(q).topic) + ' <span class="dim">— high confidence, wrong. The queue pulls a variant of this doctrine first.</span></p>';
+}).join("") + "</div>";
+}
+html += '<div class="card mt"><h3 style="margin:0 0 .4rem">Cloze · blank outline · teach-back repair</h3>' +
+'<p class="small dim" style="line-height:1.65;margin:0">The daily queue rotates cloze deletion, blank-outline reconstruction, diagram redraw, confusable pairs and teach-back for weak chunks — produce before reveal, every time.</p>' +
+'<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfRRStart">Open today\'s repair mix</button>' +
+'<button type="button" class="ghostbtn" data-act="bfG100Go" data-group="learn">Learn the chunk first</button></div></div>';
+return html;
+}
+var BF_G100_EXAM_STEPS = [
+["issues", "Issue-spotting speed", "90 sec target · list every issue"],
+["research", "Legal-research drill", "Find the governing rule + sources"],
+["short", "Short-answer drill", "≈3 min · 80–150 words"],
+["medium", "Medium-answer drill", "≈8 min · 250–400 words, IRAC"],
+["drafting", "Drafting drill", "Clause / memo paragraph that works"],
+["counseling", "Counseling drill", "Plain-English advice, no guarantees"],
+["performance", "Performance slice", "Timed work product from the file"]
+];
+function bfG100ExamNew() {
+var g = bfG100State(), pts = bfPtAll();
+var ptIdx = Math.floor(bfG100Hash(localDateStr() + Date.now()) * pts.length);
+var weak = bfG100WeakOrder()[0].subject;
+var essays = ESSAYS.filter(function (e) { return e.subject === weak; });
+var essay = essays[Math.floor(bfG100Hash(localDateStr() + weak) * Math.max(1, essays.length))] || ESSAYS[0];
+g.exam = { ptIdx: ptIdx, essayId: essay ? essay.id : null, subj: weak, step: 0, steps: {}, pred: null,
+startedAt: Date.now(), stepAt: Date.now(), done: false, actual: null };
+save(); return g.exam;
+}
+function bfG100Rubric(text) {
+var t = String(text || "").toLowerCase();
+var groups = [["Issue framed", /whether|issue|question is/], ["Rule stated (number + name where it applies)", /rule|statute|amendment|article|section|§|element/],
+["Facts applied", /because|here|fact|when|since/], ["Both sides / counterargument", /however|counter|argue|on the other|defense|exception/],
+["New York distinction checked", /new york|\bny\b|cplr|penal law/], ["Risk / uncertainty named", /risk|uncertain|depends|likely|may|could/],
+["Conclusion / next step", /therefore|conclude|next|should|recommend|file|advise/]];
+var rows = groups.map(function (gr) { return { label: gr[0], ok: gr[1].test(t) }; });
+return { rows: rows, pct: Math.round(100 * rows.filter(function (r) { return r.ok; }).length / rows.length), words: bfWordCount(text) };
+}
+function bfG100ExamHtml() {
+var g = bfG100State(), ex = g.exam;
+var html = '<p class="small dim" style="line-height:1.65;margin-top:0">One integrated NextGen-style set (simulator-lite, BarForge-created — not the official exam): issue speed → research → short → medium/IRAC → drafting → counseling → performance slice. Drafts, step and timers persist; resume exactly. MCQ simulator and official essays stay where they are.</p>';
+if (!ex) return html + '<div class="card center"><p class="dim" style="line-height:1.65">Weakest subject first. Predict your score before you start — predicted-vs-actual is tracked in Progress.</p>' +
+'<button type="button" class="goldbtn full" data-act="bfG100ExamNew">Start integrated set</button></div>' + bfG100OutlineHtml();
+var essay = ESSAYS.filter(function (e) { return e.id === ex.essayId; })[0];
+var pt = bfPtAll()[ex.ptIdx] || ["Performance task", ""];
+if (ex.done) {
+return html + '<div class="card center"><p class="gold num" style="font-size:1.6rem;font-weight:700;margin:0">' + ex.actual + "%</p>" +
+'<p class="dim" style="line-height:1.65">Integrated set complete · predicted ' + (ex.pred == null ? "—" : ex.pred + "%") +
+" · actual rubric/self-grade " + ex.actual + "% (keyword rubric approximation, not an official grade). Weak steps are scheduled into the daily queue.</p>" +
+'<div class="grid2"><button type="button" class="goldbtn" data-act="bfG100ExamNew">New integrated set</button>' +
+'<button type="button" class="ghostbtn" data-act="bfScreen" data-screen="simulator">MCQ simulator</button></div></div>' + bfG100OutlineHtml();
+}
+var step = BF_G100_EXAM_STEPS[ex.step], st = ex.steps[step[0]] || (ex.steps[step[0]] = { draft: "", picked: null, grade: null, checks: {} });
+var elapsed = Math.round((Date.now() - (ex.stepAt || ex.startedAt)) / 1000);
+html += '<div class="card"><p class="small dim" style="margin:0">Step ' + (ex.step + 1) + "/" + BF_G100_EXAM_STEPS.length +
+" · " + esc(ex.subj) + ' · <span class="num">elapsed ' + fmtClock(elapsed) + "</span></p>" +
+"<h3 style=\"margin:.4rem 0\">" + esc(step[1]) + '</h3><p class="small dim" style="margin:0">' + esc(step[2]) + "</p>";
+if (ex.pred == null) {
+html += '<p class="small mt" style="line-height:1.65">First: predict your set score (predicted-vs-actual calibration).</p><div class="grid3">' +
+[40, 55, 70, 80, 90, 100].map(function (n) {
+return '<button type="button" class="ghostbtn" data-act="bfG100Pred" data-n="' + n + '">' + n + "%</button>";
+}).join("") + "</div>";
+}
+var prompt = "";
+if (step[0] === "issues" || step[0] === "short" || step[0] === "medium")
+prompt = essay ? (essay.exam + " Essay " + essay.number + " · " + essay.subject + "\n\n" + essay.text) : pt[1];
+else if (step[0] === "performance" || step[0] === "research") prompt = pt[0] + "\n\n" + pt[1];
+else if (step[0] === "drafting") prompt = "Draft for this file: " + pt[0] + ". Write one operative clause or memo paragraph — defined terms, a condition, a remedy/consequence, and a New York choice-of-law or forum flag where it matters. Ambiguity is the enemy: who must do what, by when, and what happens if they do not?";
+else prompt = "Counsel the client in this file: " + pt[0] + ". Choose the sound approach, then write the explanation you would actually give — plain English, options, risks, costs, next step, no guaranteed outcome.";
+html += '<details class="mt" open><summary class="small gold" style="cursor:pointer;font-weight:600">File / fact pattern</summary>' +
+'<div class="expl mt"><p class="preline small" style="margin:0;line-height:1.65">' + esc(bfSnippet(prompt, 2600)) + "</p></div></details>";
+if (step[0] === "research") {
+var subj = bfQTSubject(ex.subj), correctChunk = subj.chunks[Math.floor(bfG100Hash(ex.essayId || ex.subj) * subj.chunks.length)];
+if (!st.options) {
+var others = bfG100WeakOrder().slice(1, 4).map(function (o) { var s2 = bfQTSubject(o.subject); return s2.chunks[0].t + " (" + o.subject + ")"; });
+st.options = bfG100Seeded([correctChunk.t + " (" + ex.subj + ")"].concat(others), "research" + ex.startedAt);
+st.answer = st.options.indexOf(correctChunk.t + " (" + ex.subj + ")"); save();
+}
+html += '<p class="prompt">Which doctrine governs first — and what would you check?</p><div class="stack" style="gap:.4rem">' +
+st.options.map(function (o, i) {
+return '<button type="button" class="rowbtn" data-act="bfG100ExamPick" data-i="' + i + '" aria-pressed="' + (st.picked === i) + '"' +
+(st.picked === i ? ' style="outline:2px solid #c9a227"' : "") + '><span class="grow"><span class="t" style="font-weight:500">' + LETTERS[i] + ". " + esc(o) + "</span></span></button>";
+}).join("") + '</div><div class="stack mt" style="gap:.4rem">' +
+["Primary source text (rule/statute with number + name)", "NY distinction / CPLR or Penal Law check", "Controlling case anchor", "Deadline / limitations check"].map(function (c, i) {
+return '<button type="button" class="rowbtn" data-act="bfG100ExamCheck" data-i="' + i + '" aria-pressed="' + !!st.checks[i] + '"><span class="grow"><span class="t" style="font-weight:500">' +
+(st.checks[i] ? "☑ " : "☐ ") + esc(c) + "</span></span></button>";
+}).join("") + "</div>";
+}
+if (step[0] === "counseling") {
+var copts = ["Explain options, risks, costs and next step in plain English; let the client decide; confirm in writing",
+"Guarantee the outcome so the client feels confident", "Send the legal analysis in full legalese and let the client work it out",
+"Decide for the client without discussing alternatives"];
+if (!st.options) { st.options = bfG100Seeded(copts, "counsel" + ex.startedAt); st.answer = st.options.indexOf(copts[0]); save(); }
+html += '<p class="prompt">Sound counseling approach?</p><div class="stack" style="gap:.4rem">' + st.options.map(function (o, i) {
+return '<button type="button" class="rowbtn" data-act="bfG100ExamPick" data-i="' + i + '" aria-pressed="' + (st.picked === i) + '"' +
+(st.picked === i ? ' style="outline:2px solid #c9a227"' : "") + '><span class="grow"><span class="t" style="font-weight:500">' + LETTERS[i] + ". " + esc(o) + "</span></span></button>";
+}).join("") + "</div>";
+}
+var rubric = bfG100Rubric(st.draft);
+html += '<label class="lbl mt" for="bf-g100-exam-draft">Your work — saves automatically · ' + rubric.words + " words</label>" +
+'<textarea id="bf-g100-exam-draft" class="field" rows="' + (step[0] === "issues" ? 5 : 9) + '" data-bind="bfG100ExamDraft" placeholder="' +
+(step[0] === "issues" ? "One issue per line, rule names included — beat the 90-second target…" : "Write here. IRAC: issue, rule (number + name), application to these facts, conclusion…") +
+'">' + esc(st.draft || "") + "</textarea>" +
+'<div class="expl mt"><h3>Rubric feedback (keyword approximation)</h3>' + rubric.rows.map(function (r) {
+return '<p class="small" style="margin:0 0 .25rem;line-height:1.55">' + (r.ok ? "✓ " : "○ ") + esc(r.label) + "</p>";
+}).join("") + '<p class="small dim" style="margin:.4rem 0 0">Rubric ≈ ' + rubric.pct + "% · self-grade honestly against the file; this is not an official grade.</p>" +
+'<div class="grid3 mt">' + [1, 2, 3, 4, 5, 6].map(function (n) {
+return '<button type="button" class="ghostbtn" data-act="bfG100ExamGrade" data-n="' + n + '" aria-pressed="' + (st.grade === n) + '"' +
+(st.grade === n ? ' style="outline:2px solid #c9a227"' : "") + ">" + n + "</button>";
+}).join("") + "</div></div>" +
+'<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfG100ExamBack"' + (ex.step === 0 ? " disabled" : "") + ">← Back</button>" +
+'<button type="button" class="goldbtn" data-act="bfG100ExamNext">' + (ex.step + 1 >= BF_G100_EXAM_STEPS.length ? "Finish set" : "Next step →") + "</button></div>" +
+'<button type="button" class="ghostbtn full mt" data-act="bfG100ExamNew">Start Over — new integrated set</button></div>';
+return html + bfG100OutlineHtml();
+}
+function bfG100OutlineHtml() {
+var g = bfG100State(), o = g.outline;
+var html = '<div class="card mt"><h3 style="margin:0 0 .4rem">Essay outline recall</h3>' +
+'<p class="small dim" style="line-height:1.65;margin:0">Official essay, questions hidden: reconstruct the outline from the facts, then reveal what was asked.</p>';
+if (!o) return html + '<button type="button" class="goldbtn full mt" data-act="bfG100OutlineNew">New outline recall</button></div>';
+var e = ESSAYS.filter(function (x) { return x.id === o.essayId; })[0];
+if (!e) return html + '<button type="button" class="goldbtn full mt" data-act="bfG100OutlineNew">New outline recall</button></div>';
+html += '<p class="small dim mt" style="margin-bottom:.3rem">' + esc(e.exam) + " Essay " + e.number + " · " + esc(e.subject) + " (official essay; BarForge grading approximation)</p>" +
+'<details><summary class="small gold" style="cursor:pointer;font-weight:600">Fact pattern</summary><div class="expl mt"><p class="preline small" style="margin:0;line-height:1.65">' + esc(bfSnippet(e.text, 2200)) + "</p></div></details>" +
+'<textarea class="field mt" rows="6" data-bind="bfG100OutlineDraft" placeholder="Your outline: issues in order, rule (number + name), key facts, conclusion…">' + esc(o.draft || "") + "</textarea>";
+if (o.revealed) {
+var grade = bfIssueGrade(e, o.draft || "");
+html += '<p class="small mt" role="status">Asked issues touched: <strong class="gold">' + grade.found + "/" + grade.total + "</strong> (keyword check)</p>" +
+grade.rows.map(function (r) { return '<p class="small" style="margin:0 0 .25rem;line-height:1.55">' + (r.found ? "✓ " : "✗ Missed: ") + esc(r.asked) + "</p>"; }).join("") +
+'<button type="button" class="ghostbtn full mt" data-act="bfG100OutlineNew">Another essay outline</button>';
+} else html += '<button type="button" class="goldbtn full mt" data-act="bfG100OutlineReveal">Reveal asked issues & grade</button>';
+return html + "</div>";
+}
+function bfG100ProgressHtml() {
+var g = bfG100State(), r = bfRRState(), cal = bfRRCalibration(), pred = bfPredictor();
+var delayed = r.log.filter(function (l) { return l.delayed; });
+var delayedOk = delayed.filter(function (l) { return l.ok; }).length;
+var stages = { learning: 0, repair: 0, "awaiting-delayed": 0, mastered: 0 };
+Object.keys(r.model).forEach(function (k) { if (stages[r.model[k].stage] != null) stages[r.model[k].stage]++; });
+var doctrines = Object.keys(r.model).map(function (k) {
+var parts = k.split("|"), label = k;
+if (parts[0] === "c" && bfQTSubject(parts[1]).chunks[+parts[2]]) label = parts[1] + " — " + bfQTSubject(parts[1]).chunks[+parts[2]].t;
+else if (parts[0] === "q") label = parts[1] + " — " + parts.slice(2).join("|");
+return { label: label, mean: bfRRMean(k), stage: r.model[k].stage };
+}).sort(function (a, b) { return a.mean - b.mean; });
+var order = bfG100WeakOrder();
+var studyDays = Object.keys(bfX().activity).length;
+var html = '<div class="card"><h3 style="margin:0 0 .4rem">Progress by delayed recall — the honest number</h3>' +
+'<p class="small" style="line-height:1.65;margin:0">' + (delayed.length
+? "<strong class=\"gold num\">" + Math.round(100 * delayedOk / delayed.length) + "%</strong> delayed-transfer pass (" + delayedOk + "/" + delayed.length +
+" later-day proofs). Same-session correct answers do not count here — they only earn a delayed check."
+: "No delayed proofs yet. Answer in the daily queue today; tomorrow's variants are the first honest measurement.") + "</p>" +
+'<p class="small dim" style="line-height:1.65">Doctrine model: ' + stages.mastered + " mastered (delayed proof passed) · " +
+stages["awaiting-delayed"] + " awaiting delayed proof · " + stages.repair + " in repair · " + stages.learning + " learning.</p></div>";
+html += '<div class="card mt"><h3 style="margin:0 0 .4rem">Weakness map · mastery by subject</h3>' + order.map(function (o) {
+return '<div class="statrow"><span class="small">' + esc(o.subject) + '</span><span class="small dim num">' + o.mastery + "% mastery · " +
+(o.acc == null ? "—" : Math.round(o.acc * 100) + "%") + " · " + o.mistakes + ' mistakes</span></div>' +
+'<div class="progress" style="margin:.25rem 0 .5rem"><div style="width:' + o.mastery + '%"></div></div>';
+}).join("") + '<button type="button" class="ghostbtn full" data-act="bfScreen" data-screen="analytics">Full analytics — heatmap, traps, predictor</button></div>';
+if (doctrines.length) html += '<div class="card mt"><h3 style="margin:0 0 .4rem">Mastery by doctrine (weakest first)</h3>' +
+doctrines.slice(0, 8).map(function (d) {
+return '<div class="statrow"><span class="small">' + esc(bfSnippet(d.label, 64)) + '</span><span class="small dim num">' +
+Math.round(d.mean * 100) + "% · " + esc(d.stage) + "</span></div>";
+}).join("") + '<p class="small dim" style="line-height:1.6">Beta-mean study gauge per chunk/topic (heuristic), not a grade.</p></div>';
+var gcal = { low: [0, 0], med: [0, 0], high: [0, 0] };
+g.cal.forEach(function (c) { if (gcal[c.conf]) { gcal[c.conf][0]++; if (c.ok) gcal[c.conf][1]++; } });
+html += '<div class="card mt"><h3 style="margin:0 0 .4rem">Calibration</h3><p class="small" style="line-height:1.65;margin:0">' +
+(cal.n ? "Queue: " + ["low", "med", "high"].map(function (k) {
+var row = cal.rows[k]; return k + " " + (row.n ? Math.round(100 * row.ok / row.n) + "% of " + row.n : "—");
+}).join(" · ") + (cal.brier != null ? " · Brier-style score " + cal.brier + " (lower is better, heuristic)" : "")
+: "No confidence-rated queue answers yet.") +
+"<br>Practice: " + ["low", "med", "high"].map(function (k) {
+return k + " " + (gcal[k][0] ? Math.round(100 * gcal[k][1] / gcal[k][0]) + "% of " + gcal[k][0] : "—");
+}).join(" · ") + "</p>" +
+'<p class="small dim" style="line-height:1.65">High-confidence wrong is the danger zone — it jumps the queue. Low-confidence right means the rule is there but not trusted yet.</p></div>';
+html += '<div class="card mt"><h3 style="margin:0 0 .4rem">Predicted vs actual</h3><p class="small" style="line-height:1.65;margin:0">' +
+(pred.ready ? "Practice estimate <strong class=\"gold\">" + pred.low + "–" + pred.high + "%</strong> (rough heuristic, never an official score). " : esc(pred.note) + " ") +
+(g.pred.length ? "Integrated sets: " + g.pred.slice(-5).map(function (p) { return "predicted " + p.pred + "% → actual " + p.actual + "%"; }).join(" · ") + "."
+: "Finish an integrated Exam set with a prediction to start this log.") + "</p></div>";
+html += '<div class="card mt"><h3 style="margin:0 0 .4rem">Streak without guilt</h3><p class="small" style="line-height:1.65;margin:0">' +
+(P.streak.count ? "🔥 " + P.streak.count + "-day streak · " : "") + studyDays + " study day(s) on record. " +
+"Rest days do not erase progress — delayed recall is the measure, and sleep is part of the method. A missed day just means tomorrow's queue carries the due items.</p></div>";
+var prereqRows = [];
+Object.keys(BF_RR_PREREQ).forEach(function (subj) {
+Object.keys(BF_RR_PREREQ[subj]).forEach(function (ci) {
+var s2 = bfQTSubject(subj);
+if (s2.chunks[+ci] && s2.chunks[BF_RR_PREREQ[subj][ci]])
+prereqRows.push(s2.chunks[BF_RR_PREREQ[subj][ci]].t + " → " + s2.chunks[+ci].t + " (" + subj + ")");
+});
+});
+html += '<details class="card mt"><summary class="small gold" style="cursor:pointer;font-weight:600">Prerequisite graph (' + prereqRows.length + ' foundation links)</summary>' +
+'<p class="small dim" style="line-height:1.7;margin:.5rem 0 0">' + prereqRows.map(esc).join("<br>") +
+"<br>The queue teaches the foundation chunk before the dependent one when both are weak.</p></details>";
+var countsBefore = { P: 0, Pa: 0, M: 0 };
+BF_G100_ITEMS.forEach(function (i) { countsBefore[i.before]++; });
+html += '<div class="card mt"><h3 style="margin:0 0 .4rem">The 100, grouped — audit</h3>' +
+'<p class="small" style="line-height:1.65;margin:0">Before this build: <strong class="gold">' + countsBefore.P + " present · " +
+countsBefore.Pa + " partial · " + countsBefore.M + " missing</strong>. Partial/missing items are implemented in the six workflows above (tap a group).</p>" +
+'<div class="stack mt" style="gap:.4rem">' + BF_G100_GROUPS.map(function (gr) {
+var items = BF_G100_ITEMS.filter(function (i) { return i.group === gr[0]; });
+return bfRow("bfG100Go", gr[1] + " — " + items.length + " items", items.map(function (i) { return i.n; }).join(", "), "", ' data-group="' + gr[0] + '"');
+}).join("") + "</div></div>";
+html += '<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfScreen" data-screen="searchAll">Search everything</button>' +
+'<button type="button" class="ghostbtn" data-act="transfer">Export / import progress</button></div>' +
+'<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfScreen" data-screen="backup">Offline cache & backup</button>' +
+'<button type="button" class="ghostbtn" data-act="bfScreen" data-screen="testsSetup">Tests — resume / Start Over</button></div>' +
+'<p class="small dim mt" style="line-height:1.65">Resume exactly and Start Over are built into every test, quiz and queue; progress export/import and offline cache keep their honest limits (cold offline launch depends on the host shell).</p>';
+return html;
+}
+function bfG100ScheduleChunk(subj, ci, ok) {
+var r = bfRRState(), key = bfRRChunkKey(subj, ci);
+if (!r.due[key] || !ok) r.due[key] = { due: bfRRDatePlus(ok ? 3 : 1), kind: "chunk", subject: subj, chunkIdx: ci,
+interval: ok ? 3 : 1, reps: 0, lapses: ok ? 0 : 1, scheduledOn: localDateStr() };
+}
+function bfG100Click(act, el) {
+var g = bfG100State(), L = g.learn;
+function rerender() { save(); render(); }
+switch (act) {
+case "bfG100Go": case "bfG100Group":
+g.group = el.getAttribute("data-group") || "today"; save();
+go({ screen: "g100", g100Group: g.group }); return true;
+case "bfG100LowYield": g.lowYieldSuppress = !g.lowYieldSuppress; rerender(); return true;
+case "bfG100SleepReveal": g.sleep.revealed = true; rerender(); return true;
+case "bfG100SleepNext":
+if (g.sleep.idx >= 2) g.sleep.done = true; else { g.sleep.idx++; g.sleep.revealed = false; }
+bfTouchActivity(); rerender(); return true;
+case "bfG100SleepListen": {
+var it = g.sleep.items[g.sleep.idx], s2 = bfQTSubject(it.subj);
+readAloudText(bfQTChunkText(s2, s2.chunks[it.chunkIdx])); return true;
+}
+case "bfG100LearnSubj": L.subj = el.getAttribute("data-subject"); L.chunkIdx = 0; L.hypo = null; L.clozeResult = ""; L.teachResult = ""; rerender(); return true;
+case "bfG100NyMode": L.nyMode = el.getAttribute("data-mode"); rerender(); return true;
+case "bfG100LearnChunk": L.chunkIdx = +el.getAttribute("data-i"); L.hypo = null; L.clozeResult = ""; L.teachResult = ""; L.clozeDraft = ""; rerender();
+var card = document.getElementById("bf-g100-chunk"); if (card && card.scrollIntoView) card.scrollIntoView(); return true;
+case "bfG100LearnListen": { var sb = bfQTSubject(L.subj); readAloudText(bfQTChunkText(sb, sb.chunks[L.chunkIdx || 0])); return true; }
+case "bfG100LearnKnown": {
+var qt = bfQTState(), key = L.subj + "|" + (L.chunkIdx || 0);
+if (qt.known[key]) delete qt.known[key]; else qt.known[key] = 1;
+bfTouchActivity(); rerender(); return true;
+}
+case "bfG100ClozeCheck": {
+var sb2 = bfQTSubject(L.subj), cz = bfG100ClozeFor(L.subj, L.chunkIdx || 0, sb2.chunks[L.chunkIdx || 0]);
+var okC = String(L.clozeDraft || "").trim().toLowerCase().indexOf(cz.answer.slice(0, Math.max(4, cz.answer.length - 2))) >= 0;
+L.clozeResult = okC ? "✓ Completion correct — “" + cz.answer + "”. Scheduled for spaced recall."
+: "✗ The missing term was “" + cz.answer + "”. Say the full sentence aloud once, then it returns in the queue.";
+bfG100ScheduleChunk(L.subj, L.chunkIdx || 0, okC); bfTouchActivity(); rerender(); return true;
+}
+case "bfG100TeachScore": {
+var sb3 = bfQTSubject(L.subj), ch = sb3.chunks[L.chunkIdx || 0];
+var cov = bfG100Coverage(L.teachDraft, ch.t + " " + ch.h + " " + ch.items.join(" ") + " " + ch.trap);
+L.teachResult = "Teach-back coverage ≈ " + cov.pct + "% of key terms" + (cov.missing.length ? " — missing: " + cov.missing.join(", ") + "." : " — full coverage.") +
+" Keyword approximation; judge substance against the black letter above.";
+bfG100ScheduleChunk(L.subj, L.chunkIdx || 0, cov.pct >= 50); bfTouchActivity(); rerender(); return true;
+}
+case "bfG100TeachVoice":
+if (!srSupported()) { L.teachResult = "Voice recognition is not available in this browser — type the teach-back instead."; rerender(); return true; }
+listenOnce(function (t) { if (t) L.teachDraft = ((L.teachDraft || "") + " " + t).trim(); save(); if (S.screen === "g100") render(); });
+return true;
+case "bfG100Hypo": {
+var q = bfG100FreshQ(L.subj, "hypo" + Date.now(), null);
+L.hypo = q ? { qid: q.id, subj: L.subj, chunkIdx: L.chunkIdx || 0, picked: [], phase: "answer", ok: false, recorded: false } : null;
+rerender(); return true;
+}
+case "bfG100HypoPick": {
+if (!L.hypo || L.hypo.phase === "feedback") return true;
+var i = +el.getAttribute("data-i"), at = L.hypo.picked.indexOf(i);
+if (at >= 0) L.hypo.picked.splice(at, 1); else L.hypo.picked.push(i);
+rerender(); return true;
+}
+case "bfG100HypoCheck": {
+var hq = QBYID[L.hypo.qid];
+L.hypo.ok = isCorrectSel(hq, L.hypo.picked); L.hypo.phase = "feedback";
+if (!L.hypo.recorded) { L.hypo.recorded = true; S.selected = L.hypo.picked.slice(); recordAnswer(hq, L.hypo.ok, false); }
+rerender(); return true;
+}
+case "bfG100Chart": L.chart = el.getAttribute("data-chart"); L.chartState = { draft: "", revealed: false }; rerender(); window.scrollTo(0, 0); return true;
+case "bfG100ChartBack": L.chart = null; rerender(); return true;
+case "bfG100ChartReveal": L.chartState.revealed = true; rerender(); return true;
+case "bfG100ChartHide": L.chartState.revealed = false; rerender(); return true;
+case "bfG100ChartListen": {
+var chart = BF_G100_CHARTS.filter(function (c) { return c[0] === L.chart; })[0];
+if (chart) readAloudText(chart[1] + ". " + chart[4].map(function (r) { return r[0] + ". " + r[1]; }).join(" ") + " Trap. " + chart[5]);
+return true;
+}
+case "bfG100ChartGrade": {
+var grade = el.getAttribute("data-grade");
+g.charts[L.chart] = { grade: grade, at: localDateStr(), due: bfRRDatePlus(grade === "known" ? 7 : grade === "hard" ? 3 : 1) };
+L.chart = null; bfTouchActivity(); rerender(); return true;
+}
+case "bfG100Mode":
+bfG100BuildPractice(el.getAttribute("data-mode")); g.group = "practice"; save();
+go({ screen: "g100", g100Group: "practice" }); return true;
+case "bfG100Restart": if (g.practice) bfG100BuildPractice(g.practice.mode); rerender(); return true;
+case "bfG100Pick": {
+var p = g.practice; if (!p || p.phase === "feedback") return true;
+var pi = +el.getAttribute("data-i"), pat = p.picked.indexOf(pi);
+var multi = p.items[p.idx].kind === "trigger" || (p.items[p.idx].qid && QBYID[p.items[p.idx].qid] && QBYID[p.items[p.idx].qid].type === "multi2of6");
+if (pat >= 0) p.picked.splice(pat, 1); else { if (!multi) p.picked = []; p.picked.push(pi); }
+rerender(); return true;
+}
+case "bfG100Conf": if (g.practice) g.practice.conf = el.getAttribute("data-conf"); rerender(); return true;
+case "bfG100Check": {
+var p2 = g.practice, it2 = p2.items[p2.idx], ok;
+if (it2.kind === "q") { var qq = QBYID[it2.qid]; ok = isCorrectSel(qq, p2.picked); }
+else if (it2.kind === "trigger") {
+var hits = p2.picked.filter(function (x) { return it2.answers.indexOf(x) >= 0; }).length;
+ok = hits >= Math.ceil(it2.answers.length / 2) && p2.picked.length - hits <= hits;
+} else ok = p2.picked.length === 1 && p2.picked[0] === it2.answer;
+p2.lastOk = ok; p2.phase = "feedback"; if (ok) p2.score++;
+if (p2.conf) { g.cal.push({ conf: p2.conf, ok: ok, mode: p2.mode, ts: Date.now() }); if (g.cal.length > 500) g.cal = g.cal.slice(-500); }
+if (it2.kind === "q" && !p2.recorded[it2.qid]) {
+p2.recorded[it2.qid] = 1; S.selected = p2.picked.slice(); S.conf = p2.conf;
+recordAnswer(QBYID[it2.qid], ok, false);
+}
+if (!ok && it2.subj) {
+var sb4 = bfQTSubject(it2.subj);
+bfG100ScheduleChunk(it2.subj, it2.chunkIdx != null ? it2.chunkIdx : Math.floor(bfG100Hash(it2.qid || it2.subj) * sb4.chunks.length), false);
+}
+bfTouchActivity(); rerender(); return true;
+}
+case "bfG100Next": {
+var p3 = g.practice; p3.idx++; p3.picked = []; p3.conf = null; p3.phase = "answer"; p3.itemAt = Date.now();
+rerender(); window.scrollTo(0, 0); return true;
+}
+case "bfG100ExamNew": bfG100ExamNew(); g.group = "exam"; save(); go({ screen: "g100", g100Group: "exam" }); return true;
+case "bfG100Pred": if (g.exam) g.exam.pred = +el.getAttribute("data-n"); rerender(); return true;
+case "bfG100ExamPick": { var ex1 = g.exam, st1 = ex1.steps[BF_G100_EXAM_STEPS[ex1.step][0]]; st1.picked = +el.getAttribute("data-i"); rerender(); return true; }
+case "bfG100ExamCheck": { var ex2 = g.exam, st2 = ex2.steps[BF_G100_EXAM_STEPS[ex2.step][0]]; var ci2 = el.getAttribute("data-i"); st2.checks[ci2] = !st2.checks[ci2]; rerender(); return true; }
+case "bfG100ExamGrade": { var ex3 = g.exam; ex3.steps[BF_G100_EXAM_STEPS[ex3.step][0]].grade = +el.getAttribute("data-n"); rerender(); return true; }
+case "bfG100ExamBack": if (g.exam && g.exam.step > 0) { g.exam.step--; g.exam.stepAt = Date.now(); } rerender(); return true;
+case "bfG100ExamNext": {
+var ex4 = g.exam;
+if (ex4.step + 1 >= BF_G100_EXAM_STEPS.length) {
+var scores = BF_G100_EXAM_STEPS.map(function (s3) {
+var st3 = ex4.steps[s3[0]] || { draft: "" }, rub = bfG100Rubric(st3.draft).pct;
+var pickScore = st3.answer != null ? (st3.picked === st3.answer ? 100 : 30) : null;
+var selfScore = st3.grade ? Math.round(st3.grade / 6 * 100) : null;
+var parts = [rub, pickScore, selfScore].filter(function (x) { return x != null; });
+return Math.round(parts.reduce(function (a, b) { return a + b; }, 0) / parts.length);
+});
+ex4.actual = Math.round(scores.reduce(function (a, b) { return a + b; }, 0) / scores.length);
+ex4.done = true;
+if (ex4.pred != null) { g.pred.push({ pred: ex4.pred, actual: ex4.actual, date: localDateStr() }); if (g.pred.length > 50) g.pred = g.pred.slice(-50); }
+var weakStep = scores.indexOf(Math.min.apply(null, scores));
+if (scores[weakStep] < 60) bfG100ScheduleChunk(ex4.subj, 0, false);
+bfTouchActivity();
+} else { ex4.step++; ex4.stepAt = Date.now(); }
+rerender(); window.scrollTo(0, 0); return true;
+}
+case "bfG100OutlineNew": {
+var e2 = ESSAYS[Math.floor(bfG100Hash("outline" + Date.now()) * ESSAYS.length)];
+g.outline = { essayId: e2.id, draft: "", revealed: false }; rerender(); return true;
+}
+case "bfG100OutlineReveal": if (g.outline) g.outline.revealed = true; bfTouchActivity(); rerender(); return true;
+}
+return false;
+}
+function bfG100Input(bind, el) {
+var g = bfG100State();
+if (bind === "bfG100Cloze") { g.learn.clozeDraft = el.value; save(); return true; }
+if (bind === "bfG100Teach") { g.learn.teachDraft = el.value; save(); return true; }
+if (bind === "bfG100ChartDraft") { if (g.learn.chartState) g.learn.chartState.draft = el.value; save(); return true; }
+if (bind === "bfG100ExamDraft") {
+if (g.exam) { var st = g.exam.steps[BF_G100_EXAM_STEPS[g.exam.step][0]]; if (st) st.draft = el.value; }
+save(); return true;
+}
+if (bind === "bfG100OutlineDraft") { if (g.outline) g.outline.draft = el.value; save(); return true; }
+return false;
+}
 /* BF-QT-END */
 bfInit();
 render();
