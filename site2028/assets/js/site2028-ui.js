@@ -1554,3 +1554,1001 @@ new MutationObserver(function(){enhance(d.querySelector('.bf28'))})
 window.BF_QUICKTIPS_API={open:openHub,subject:subjectView,drill:drillView,
  cardsOf:cardsOf,subjectStats:subjectStats,order:ORDER};
 })();
+
+/* ===== BarForge Daily Retrieval-Repair (website, 2026-12-27) =====
+   ONE auto-prioritized daily queue built from existing lecture MC (189x1000),
+   Quick Tips rule chunks/flows, and existing progress. Loop per item:
+   produce before reveal -> confidence -> choose/write -> elaborated feedback
+   (trap, why-wrong, rule chunk, calibration) -> error-cause tag -> same-issue
+   repair variant (different question, never a repeat) -> spaced reschedule
+   toward the July 25-26, 2028 NextGen exam. Formats rotate inside the queue:
+   MC, cloze deletion, teach-back, diagram redraw (order the ladder), blank
+   outline reconstruction, short NextGen integrated/performance writing slice,
+   explicit confusable pairs, delayed transfer proof. Per-doctrine model
+   (mastery, stability/forgetting, errors, confidence) ranks next items by
+   expected score gain per minute; mastered doctrines graduate ONLY after a
+   delayed transfer success and are not re-served. Own keys only (bf-rr-v1);
+   lecture answers are recorded through BFProgressRecordAnswer so resume,
+   Start Over and Mistakes-Only stay consistent (answered qnums never re-served).
+   BarForge-created study heuristics, not official NCBE material. */
+(function(){
+var d=document;
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function main(){var p=d.querySelector('.bf28');return p?p.querySelector('#bf28main'):null}
+var ORDER=['civpro','contracts','torts','busassoc','crim','evidence','conlaw','property','family'];
+var EXAM=new Date(2028,6,25).getTime(), DAY=86400000;
+var CONF={guess:{label:'Guessing',pct:50,srs:'guessed'},unsure:{label:'Unsure',pct:70,srs:'unsure'},sure:{label:'Sure',pct:90,srs:'sure'}};
+var CAUSES=[['rule','Didn\u2019t know the rule'],['confused','Confused a pair'],['misread','Misread the facts'],['trap','Trap distractor'],['ny','NY distinction'],['guess','Guessed / time']];
+var PAIRS={
+ civpro:[['Personal jurisdiction','Subject-matter jurisdiction','personal jurisdiction','subject matter','Who can be sued where \u2260 whether this court can hear this kind of case.'],
+        ['Claim preclusion','Issue preclusion','claim preclusion','issue preclusion','Whole claim barred \u2260 one actually-litigated issue barred.']],
+ contracts:[['Common-law contract','UCC sale of goods','common law','ucc','Services/land \u2260 goods; mirror image vs battle of the forms.'],
+        ['Condition precedent','Condition subsequent','condition precedent','condition subsequent','Must happen before duty arises \u2260 cuts off an existing duty.']],
+ torts:[['Negligence','Strict liability','negligence','strict liability','Fault + breach \u2260 liability without fault for abnormally dangerous activity/defects.'],
+        ['Assault','Battery','assault','battery','Apprehension of imminent contact \u2260 the harmful/offensive contact itself.']],
+ busassoc:[['Actual authority','Apparent authority','actual authority','apparent authority','Principal\u2019s words to agent \u2260 principal\u2019s manifestations to the third party.'],
+        ['Partnership','Corporation','partnership','corporation','Pass-through + personal liability \u2260 separate entity + limited liability.']],
+ crim:[['Attempt','Conspiracy','attempt','conspiracy','Substantial step toward the crime \u2260 agreement (+ overt act in most jurisdictions).'],
+        ['Murder','Manslaughter','murder','manslaughter','Malice aforethought \u2260 provocation / criminal negligence negating malice.']],
+ evidence:[['Hearsay','Non-hearsay / exclusion','hearsay','nonhearsay','Offered for truth \u2260 party-opponent / prior statement exclusions.'],
+        ['Character evidence','Impeachment','character','impeachment','Propensity barred \u2260 attacking credibility is a different door.']],
+ conlaw:[['Strict scrutiny','Rational basis','strict scrutiny','rational basis','Compelling + narrowly tailored \u2260 legitimate + rationally related.'],
+        ['Procedural due process','Substantive due process','procedural due process','substantive due process','Fair process before deprivation \u2260 some rights government may not burden at all.']],
+ property:[['Race statute','Notice statute','race','notice','First to record wins \u2260 later BFP without notice wins; race-notice needs both.'],
+        ['Vested remainder','Contingent remainder','vested remainder','contingent remainder','Ascertainable taker + no condition precedent \u2260 condition/unascertainable.']],
+ family:[['Equitable distribution','Community property','equitable distribution','community property','Fair (NY/majority) \u2260 50/50 community assets.'],
+        ['Child custody','Child support','custody','support','Best interests of the child \u2260 guideline formula; support is not bargained away.']]};
+var css='.bf-rr .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}'
++'.bf-rr textarea{width:100%;box-sizing:border-box;min-height:92px;font-size:16px;border-radius:12px;padding:12px;border:2px solid #c9a227;background:#fff;color:#0a1e3f}'
++'.bf-rr input[type=text]{width:100%;box-sizing:border-box;min-height:48px;font-size:16px;border-radius:10px;padding:10px;border:2px solid #c9a227;background:#fff;color:#0a1e3f;margin:4px 0}'
++'.bf-rr .hero{background:linear-gradient(135deg,#123a6e,#1d5c3a);border:2px solid #c9a227;border-radius:16px;padding:16px;margin:12px 0}'
++'.bf-rr .why{background:#fff8dc;color:#0a1e3f;border-left:6px solid #c9a227;border-radius:10px;padding:10px 12px;margin:10px 0;line-height:1.5}'
++'.bf-rr .fb{background:#ffffff14;border:1px solid #c9a22766;border-radius:14px;padding:14px;margin:12px 0;line-height:1.6}'
++'.bf-rr button[aria-pressed="true"]{outline:3px solid #fff;outline-offset:2px}'
++'.bf-rr .step{display:block;width:100%;text-align:left;margin:6px 0}'
++'.bf-rr .bar{height:12px;background:#0004;border-radius:99px;overflow:hidden;margin:2px 0 8px}.bf-rr .fill{height:100%;background:#c9a227}'
++'.bf-rr .prog{height:10px;background:#0004;border-radius:99px;overflow:hidden}.bf-rr .prog>div{height:100%;background:#7ee2a0}'
++'.bf-rr.sleep{filter:brightness(.82) sepia(.25)}'
++'.bf-rr .big{font-size:1.15em;padding:14px 20px}';
+var st=d.createElement('style');st.textContent=css;d.head.appendChild(st);
+
+/* ---------- store / doctrine model ---------- */
+function store(){var s=ls('bf-rr-v1');if(!s||s.v!==1)s={v:1,items:{},log:[],session:null,mode:'standard',doneDays:{},notebook:{}};return s}
+function save(s){ls('bf-rr-v1',s)}
+function notebookOf(s){if(!s.notebook)s.notebook={};return s.notebook}
+function today(){var n=new Date();return n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2)}
+function daysToExam(){return Math.max(0,Math.ceil((EXAM-Date.now())/DAY))}
+function hash(s){var h=2166136261;for(var i=0;i<String(s).length;i++){h^=String(s).charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function prog(){return ls('bf-lecture-progress-v1')||{}}
+function answersOf(k,num){var e=prog()[k+':'+num];return (e&&e.answers)||{}}
+function subjName(k){var lp=window.BF_LECTURE_PARTNERS;return (lp&&lp.subjects[k]&&lp.subjects[k].name)||k}
+function lectureTopic(k,num){var lp=window.BF_LECTURE_PARTNERS,v=lp&&lp.subjects[k];
+ var c=v&&v.chapters.filter(function(x){return x.num===num})[0];return c?c.topic:('Lecture '+num)}
+function examWeight(k){var q=window.BF_QUICKTIPS&&window.BF_QUICKTIPS[k];
+ if(!q||!q.weights||!q.weights.length)return 0.1;
+ return q.weights.reduce(function(a,w){return a+w[1]},0)/q.weights.length/100} /* mean topic weight */
+function retention(it,now){if(!it||!it.last)return 0;
+ var stab=Math.max(1,it.stability||it.interval||1);
+ return Math.exp(-Math.max(0,(now||Date.now())-it.last)/DAY/stab)}
+function phase(){var x=daysToExam();return x>180?'Foundation':x>60?'Consolidation':x>14?'Taper':'Final review'}
+function intervalFor(it,earned,conf,kind){
+ /* expanding spacing, compressed as the exam approaches; final reviews land
+    before July 25, 2028 and never jump past it. */
+ var base;
+ if(earned<0.5)base=1; else if(earned<1)base=2;
+ else if(conf==='guess')base=2; else if(conf==='unsure')base=4;
+ else base=Math.min(75,Math.max(7,(it&&it.interval||3)*2.4));
+ var cap=daysToExam()>180?75:daysToExam()>60?35:daysToExam()>14?14:5;
+ base=Math.min(base,cap);
+ var left=daysToExam();
+ if(left>2)base=Math.min(base,Math.max(1,left-2));
+ return Math.round(base*10)/10}
+function schedule(s,key,meta,earned,conf,kind){
+ var it=s.items[key]||{k:meta.k,num:meta.num,topic:meta.topic,mastery:0.35,stability:1,interval:0,
+   reps:0,lapses:0,seen:[],errors:{},confWrong:0,transferProof:false,graduated:false};
+ var prevLast=it.last||0, delayed=prevLast&&(Date.now()-prevLast)>=7*DAY;
+ it.k=meta.k;it.num=meta.num;it.topic=meta.topic;
+ it.reps++; if(earned<1)it.lapses++;
+ if(conf==='sure'&&earned<1)it.confWrong=(it.confWrong||0)+1;
+ it.mastery=Math.max(0.02,Math.min(0.98,(it.mastery==null?0.35:it.mastery)*0.65+earned*0.35
+   +(conf==='sure'&&earned===1?0.03:conf==='guess'&&earned===1?-0.04:0)));
+ it.interval=intervalFor(it,earned,conf,kind);
+ it.stability=Math.max(1,it.interval*1.6);
+ it.last=Date.now(); it.due=Date.now()+it.interval*DAY;
+ it.lastEarned=earned; it.lastConf=conf;
+ if(meta.qnum&&it.seen.indexOf(meta.qnum)<0)it.seen.push(meta.qnum);
+ /* Graduate ONLY on delayed transfer proof: a transfer/confusable/writing
+    success at least 7 days after the previous success, with real reps. */
+ if((kind==='transfer'||kind==='confusable'||kind==='writing')&&earned===1&&delayed&&it.reps>=3&&conf!=='guess'){
+   it.transferProof=true; it.graduated=true; it.graduatedAt=Date.now()}
+ if(earned<1){it.graduated=false;it.transferProof=false}
+ s.items[key]=it; return it}
+function calibration(s){var by={guess:{n:0,e:0},unsure:{n:0,e:0},sure:{n:0,e:0}},brier=0,n=0;
+ (s.log||[]).forEach(function(x){if(!by[x.conf])return;by[x.conf].n++;by[x.conf].e+=x.earned;
+  var p=CONF[x.conf].pct/100;brier+=(p-x.earned)*(p-x.earned);n++});
+ return {by:by,n:n,brier:n?Math.round(1000*brier/n)/1000:null,
+  over:(by.sure.n&&by.sure.e/by.sure.n<0.75),under:(by.guess.n&&by.guess.e/by.guess.n>0.75)}}
+function errorReport(s){var by={},tot=0;Object.keys(s.items).forEach(function(k){
+ var e=s.items[k].errors||{};Object.keys(e).forEach(function(c){by[c]=(by[c]||0)+e[c];tot+=e[c]})});
+ var top=Object.keys(by).sort(function(a,b){return by[b]-by[a]})[0]||null;
+ return {by:by,total:tot,top:top}}
+function forecast(s){var now=Date.now(),due7=0,due30=0,atRisk=0,grad=0,items=Object.keys(s.items);
+ items.forEach(function(k){var it=s.items[k];if(it.graduated)grad++;
+  if(it.due&&it.due<=now+7*DAY&&!it.graduated)due7++;
+  if(it.due&&it.due<=now+30*DAY&&!it.graduated)due30++;
+  if(!it.graduated&&it.last&&retention(it,EXAM)<0.7)atRisk++});
+ return {tracked:items.length,due7:due7,due30:due30,atRiskAtExam:atRisk,graduated:grad}}
+function dueCount(s){var now=Date.now(),n=0,seen={};
+ Object.keys(s.items).forEach(function(k){var it=s.items[k];
+  if(!it.graduated&&it.due&&it.due<=now){n++;seen[it.k+':'+it.num]=1}});
+ var srs=ls('bf-srs')||{};Object.keys(srs).forEach(function(id){
+  if(srs[id].due<=now&&!seen[id.split(':').slice(0,2).join(':')])n++});
+ return n}
+
+/* ---------- candidate selection: expected gain / minute ---------- */
+function difficulty(q){var stem=q[0]||'',opts=(q[1]||[]).join(' ');
+ var score=stem.length/220+opts.length/420+(/not|except|unless|only/i.test(stem)?0.35:0)
+  +(/\d/.test(stem)?0.2:0)+(/New York|CPLR|Penal Law|EPTL|RPAPL/i.test(stem)?0.25:0);
+ return Math.max(0.4,Math.min(2.2,score))}
+function gainScore(meta,s){
+ var it=s.items[meta.key],mastery=it?it.mastery:0.35;
+ var urg=it&&it.due?Math.min(2,0.6+Math.max(0,(Date.now()-it.due)/DAY)/7+(1-retention(it))):0.7;
+ var cw=it&&it.confWrong?1+Math.min(1.2,it.confWrong*0.5):1;
+ var weak=meta.weakBoost||1;
+ var gain=examWeight(meta.k)*(1-mastery)*urg*cw*weak;
+ return gain/Math.max(0.6,meta.minutes||1.2)}
+function whyLabel(meta,s){
+ var it=s.items[meta.key],bits=[];
+ if(meta.kind==='due')bits.push('due for spaced repair');
+ if(meta.kind==='confusable')bits.push('explicit confusable pair');
+ if(meta.kind==='transfer'||meta.kind==='writing')bits.push('delayed transfer proof');
+ if(it&&it.confWrong)bits.push('confident-wrong before (\u00d7'+it.confWrong+')');
+ if(meta.weakBoost>1.15)bits.push('weak lecture');
+ if(it&&it.last)bits.push('retention ~'+Math.round(100*retention(it))+'%');
+ bits.push(subjName(meta.k)+' exam weight');
+ bits.push('gain/min '+(Math.round(1000*gainScore(meta,s))/10));
+ return 'Why this: '+bits.join(' \u00b7 ')}
+function bank(k,num){var b=window.BF_LECTURE_MC&&window.BF_LECTURE_MC[k];return (b&&b[String(num)])||[]}
+function qMeta(k,num,qnum,kind,extra){var raw=bank(k,num)[qnum-1];if(!raw)return null;
+ var m={kind:kind,format:'mc',k:k,num:num,qnum:qnum,topic:raw[4],minutes:1.2,
+   key:k+':'+num+':'+raw[4],qid:k+':'+num+':'+qnum,diff:difficulty(raw)};
+ if(extra)Object.keys(extra).forEach(function(x){m[x]=extra[x]});return m}
+function variantFor(k,num,topic,exclude,s,rand){
+ var raw=bank(k,num),ans=answersOf(k,num),it=s.items[k+':'+num+':'+topic];
+ var seen=(it&&it.seen)||[],cands=[];
+ raw.forEach(function(q,i){var qn=i+1;
+  if(q[4]!==topic||ans[qn]!==undefined||seen.indexOf(qn)>=0)return;
+  if(exclude[qid(k,num,qn)])return;cands.push(qn)});
+ if(!cands.length)return null;
+ /* adaptive difficulty: low mastery -> easier variant, high -> harder */
+ var mastery=it?it.mastery:0.35,target=0.7+mastery*1.1;
+ cands.sort(function(a,b){return Math.abs(difficulty(raw[a-1])-target)-Math.abs(difficulty(raw[b-1])-target)});
+ var pick=cands[Math.floor(rand()*Math.min(3,cands.length))];
+ return pick}
+function qid(k,num,qn){return k+':'+num+':'+qn}
+function newQuestion(k,s,exclude,rand,kind,extra){
+ var lp=window.BF_LECTURE_PARTNERS,v=lp&&lp.subjects[k];if(!v)return null;
+ var lectures=v.chapters.map(function(c){var a=answersOf(k,c.num),n=Object.keys(a).length;
+   var sc=Object.keys(a).reduce(function(x,q){return x+a[q]},0);
+   return {num:c.num,answered:n,pct:n?sc/n:null}});
+ lectures.sort(function(a,b){
+   var aw=a.answered>=5&&a.pct<0.7?0:a.answered===0?1:2;
+   var bw=b.answered>=5&&b.pct<0.7?0:b.answered===0?1:2;
+   if(aw!==bw)return aw-bw;
+   if(aw===0)return a.pct-b.pct;
+   return hash(today()+k+a.num)-hash(today()+k+b.num)});
+ for(var li=0;li<lectures.length;li++){var L=lectures[li],raw=bank(k,L.num),ans=answersOf(k,L.num);
+  if(!raw.length)continue;
+  var start=Math.floor(rand()*raw.length);
+  for(var t=0;t<raw.length;t++){var qn=((start+t*37)%raw.length)+1,q=raw[qn-1];
+   if(ans[qn]!==undefined||exclude[qid(k,L.num,qn)])continue;
+   var key=k+':'+L.num+':'+q[4],it=s.items[key];
+   if(it&&it.graduated&&daysToExam()>30)continue; /* no wasted mastered items */
+   if(it&&it.seen&&it.seen.indexOf(qn)>=0)continue;
+   var m=qMeta(k,L.num,qn,kind||'new',extra);
+   m.weakBoost=(L.answered>=5&&L.pct<0.7)?1.6:L.answered===0?1.05:1;
+   return m}}
+ return null}
+function confusablePair(k,s,exclude,rand){
+ var pairs=PAIRS[k]||[],lp=window.BF_LECTURE_PARTNERS,v=lp&&lp.subjects[k];if(!v)return null;
+ var pair=pairs[hash(today()+k)%pairs.length]||pairs[0];if(!pair)return null;
+ function find(keyword){var kw=keyword.toLowerCase();
+  for(var ci=0;ci<v.chapters.length;ci++){var num=v.chapters[ci].num,raw=bank(k,num);
+   for(var i=0;i<raw.length;i++){var q=raw[i];
+    if((q[4]+' '+q[0]).toLowerCase().indexOf(kw)>=0){
+     var qn=variantFor(k,num,q[4],exclude,s,rand);
+     if(qn)return qMeta(k,num,qn,'confusable',{pairLabel:pair[0]+' vs '+pair[1],contrast:pair[4]})}}}
+  return null}
+ var a=find(pair[2]);if(a)exclude[a.qid]=1;
+ var b=find(pair[3]);if(b)exclude[b.qid]=1;
+ if(a&&b&&a.topic!==b.topic)return [a,b];
+ /* fallback: two distinct topics, same lecture */
+ var m1=newQuestion(k,s,exclude,rand,'confusable',{pairLabel:pair[0]+' vs '+pair[1],contrast:pair[4]});
+ if(m1)exclude[m1.qid]=1;
+ var m2=newQuestion(k,s,exclude,rand,'confusable',{pairLabel:pair[0]+' vs '+pair[1],contrast:pair[4]});
+ return (m1&&m2)?[m1,m2]:null}
+function chunkOf(k,rand){var q=window.BF_QUICKTIPS&&window.BF_QUICKTIPS[k];if(!q)return null;
+ var i=Math.floor(rand()*q.chunks.length);return {idx:i,title:q.chunks[i][0],lines:q.chunks[i][1]}}
+function flowOf(k,rand){var q=window.BF_QUICKTIPS&&window.BF_QUICKTIPS[k];if(!q||!q.flows.length)return null;
+ var i=Math.floor(rand()*q.flows.length);return {idx:i,title:q.flows[i][0],steps:q.flows[i][1]}}
+function prereqFor(k,num){var lp=window.BF_LECTURE_PARTNERS,v=lp&&lp.subjects[k];if(!v)return null;
+ var idx=-1;v.chapters.forEach(function(c,i){if(c.num===num)idx=i});
+ if(idx<=0)return null;var prev=v.chapters[idx-1];
+ /* prerequisite graph edge: previous lecture in the same group first */
+ var same=v.chapters.slice(0,idx).filter(function(c){return c.group===v.chapters[idx].group});
+ var p=same.length?same[same.length-1]:prev;
+ return {k:k,num:p.num,topic:p.topic,group:p.group}}
+
+function chooseSubjects(s){
+ var score={},now=Date.now();
+ Object.keys(s.items).forEach(function(key){var it=s.items[key];if(it.graduated)return;
+  var v=(it.due&&it.due<=now?3:0)+(it.confWrong||0)*2+(1-(it.mastery||0.35))*2;
+  score[it.k]=(score[it.k]||0)+v});
+ var srs=ls('bf-srs')||{};Object.keys(srs).forEach(function(id){
+  if(srs[id].due<=now)score[id.split(':')[0]]=(score[id.split(':')[0]]||0)+2;
+  if(srs[id].confidence==='sure'&&srs[id].earned<1)score[id.split(':')[0]]=(score[id.split(':')[0]]||0)+3});
+ var p=prog();Object.keys(p).forEach(function(id){var a=p[id].answers||{},n=Object.keys(a).length;
+  if(n>=5){var sc=Object.keys(a).reduce(function(x,q){return x+a[q]},0);
+   if(sc/n<0.7)score[id.split(':')[0]]=(score[id.split(':')[0]]||0)+2}});
+ var rot=Math.floor(Date.now()/DAY)%ORDER.length;
+ var ranked=ORDER.slice().sort(function(a,b){
+   var dscore=(score[b]||0)-(score[a]||0);if(dscore)return dscore;
+   return ((ORDER.indexOf(a)-rot+9)%9)-((ORDER.indexOf(b)-rot+9)%9)});
+ return ranked.slice(0,3)}
+function loadSubjects(keys,cb){var i=0;(function next(){
+ if(i>=keys.length)return cb();
+ window.BF28LoadLectureMC(keys[i++],function(){next()})})()}
+
+function buildQueue(s,mode){
+ var rand=rng(hash(today()+mode)),subjects=chooseSubjects(s),exclude={},queue=[];
+ var duePool=[],now=Date.now();
+ /* due doctrines first, ranked by gain/min; serve a NEW variant, never the seen q */
+ var dueItems=Object.keys(s.items).map(function(key){return s.items[key]})
+  .filter(function(it){return !it.graduated&&it.due&&it.due<=now&&subjects.indexOf(it.k)>=0});
+ dueItems.forEach(function(it){
+   var qn=variantFor(it.k,it.num,it.topic,exclude,s,rand);if(!qn)return;
+   var m=qMeta(it.k,it.num,qn,'due');exclude[m.qid]=1;duePool.push(m)});
+ /* legacy bf-srs / progress misses with no doctrine record yet */
+ var srs=ls('bf-srs')||{},misses=[];
+ Object.keys(srs).forEach(function(id){if(srs[id].due<=now){
+   var p=id.split(':');misses.push({k:p[0],num:+p[1],qnum:+p[2],
+     confWrong:srs[id].confidence==='sure'&&srs[id].earned<1})}});
+ Object.keys(prog()).forEach(function(id){var a=prog()[id].answers||{};
+   Object.keys(a).forEach(function(q){if(a[q]<1){var p=id.split(':');
+     misses.push({k:p[0],num:+p[1],qnum:+q})}})});
+ misses.filter(function(m){return subjects.indexOf(m.k)>=0}).slice(0,40).forEach(function(m){
+   var raw=bank(m.k,m.num)[m.qnum-1];if(!raw)return;
+   if(duePool.some(function(x){return x.key===m.k+':'+m.num+':'+raw[4]}))return;
+   var qn=variantFor(m.k,m.num,raw[4],exclude,s,rand);if(!qn)return;
+   var meta=qMeta(m.k,m.num,qn,'due');meta.weakBoost=m.confWrong?1.8:1.3;
+   exclude[meta.qid]=1;duePool.push(meta)});
+ duePool.sort(function(a,b){return gainScore(b,s)-gainScore(a,s)});
+ var sleep=mode==='sleep';
+ var slots=sleep?['due','cloze','conf','teach','due','chunk']
+   :['due','new','conf','cloze','due','teach','conf','diagram','new','outline','due','writing'];
+ var pair=null,pairIdx=0,usedSubj={};
+ function nextNew(kind,extra){
+   var ks=subjects.slice().sort(function(a,b){return (usedSubj[a]||0)-(usedSubj[b]||0)});
+   for(var i=0;i<ks.length;i++){var m=newQuestion(ks[i],s,exclude,rand,kind||'new',extra);
+     if(m){exclude[m.qid]=1;usedSubj[m.k]=(usedSubj[m.k]||0)+1;return m}}return null}
+ slots.forEach(function(slot){
+   var item=null;
+   if(slot==='due'){item=duePool.shift()||nextNew('new')}
+   else if(slot==='new'){item=nextNew('new')}
+   else if(slot==='conf'){
+     if(!pair){var pk=subjects[hash(today())%subjects.length];
+       pair=confusablePair(pk,s,exclude,rand);pairIdx=0}
+     item=pair?pair[pairIdx++]:nextNew('new');
+     if(item)usedSubj[item.k]=(usedSubj[item.k]||0)+1}
+   else if(slot==='writing'){
+     item=nextNew('writing',{format:'writing',minutes:2.5,
+       integratedWith:subjName(subjects[(subjects.indexOf(subjects[0])+1)%subjects.length])})}
+   else if(slot==='cloze'||slot==='teach'||slot==='diagram'||slot==='outline'||slot==='chunk'){
+     var k=subjects[queue.length%subjects.length];
+     if(slot==='diagram'){var f=flowOf(k,rand);
+       if(f)item={kind:'diagram',format:'diagram',k:k,num:0,topic:f.title,flowIdx:f.idx,minutes:1.2,
+         key:k+':flow:'+f.title,qid:'diagram:'+k+':'+f.idx}}
+     else if(slot==='outline'){item={kind:'outline',format:'outline',k:k,num:0,
+       topic:subjName(k)+' outline',minutes:1.5,key:k+':outline',qid:'outline:'+k}}
+     else{var c=chunkOf(k,rand);
+       if(c)item={kind:slot,format:slot,k:k,num:0,topic:c.title,chunkIdx:c.idx,
+         minutes:slot==='teach'?1.5:0.8,key:k+':chunk:'+c.title,qid:slot+':'+k+':'+c.idx}}}
+   if(item){item.why=whyLabel(item,s);queue.push(item)}});
+ /* prerequisite repair: if first due doctrine is fragile, prepend its prereq chunk */
+ var firstDue=queue.filter(function(x){return x.kind==='due'})[0];
+ if(firstDue){var it=s.items[firstDue.key];
+   if(it&&it.mastery<0.45){var pre=prereqFor(firstDue.k,firstDue.num);
+     if(pre){var pc=chunkOf(firstDue.k,rand);
+       queue.unshift({kind:'prereq',format:'teach',k:firstDue.k,num:pre.num,
+         topic:'Prerequisite: '+pre.topic,chunkIdx:pc?pc.idx:0,minutes:1.2,
+         key:firstDue.k+':prereq:'+pre.num,qid:'prereq:'+firstDue.k+':'+pre.num,
+         why:'Why this: prerequisite graph \u00b7 Lecture '+pre.num+' feeds Lecture '+firstDue.num})}}}
+ var minutes=queue.reduce(function(a,x){return a+(x.minutes||1.2)},0);
+ return {queue:queue,subjects:subjects,minutes:Math.round(minutes)}}
+
+/* ---------- rendering ---------- */
+function header(s,session){
+ var cal=calibration(s),fc=forecast(s),mins=session?session.minutes:12;
+ return '<div class="hero"><h2 style="margin:.1em 0">\u26a1 Daily Retrieval-Repair</h2>'
+ +'<p style="margin:.3em 0">One queue \u00b7 due + weak + confident-wrong + exam weight, ranked by expected gain/minute. '
+ +'Produce before you reveal. ~'+mins+' min \u00b7 '+daysToExam()+' days to July 25, 2028 \u00b7 '+phase()+' spacing.</p>'
+ +'<p><span class="pill">'+dueCount(s)+' due</span><span class="pill">'+fc.tracked+' doctrines tracked</span>'
+ +'<span class="pill">'+fc.graduated+' graduated (delayed transfer)</span>'
+ +'<span class="pill">calibration n='+cal.n+(cal.brier!=null?' \u00b7 Brier '+cal.brier:'')+'</span></p></div>'}
+
+/* ---------- every MC explanation -> flashcard/outline/black-letter notebook ----------
+   Auto-saves wrong/partial (and banks correct) explanations from the daily
+   queue, normal panel tests, and the Tests tab. Deduped by question identity:
+   re-answering the same question updates one entry, never duplicates it. */
+function sentences(t){return String(t||'').replace(/\s+/g,' ')
+ .match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[]}
+function caseRuleOf(expl){
+ var out=[],seen={};
+ var pats=[/\b([A-Z][A-Za-z.'-]+ v\. [A-Z][A-Za-z.'-]+)\b/g,
+  /\b(Rule \d+(?:\([a-z0-9]+\))?(?:\s*[—-]\s*[A-Z][A-Za-z ]{3,40})?)/g,
+  /\b((?:CPLR|FRE|UCC|EPTL|RPAPL|DRL|BCL|Penal Law|GOL|RPL)\s*(?:§|Art\.?|Article)?\s*[\dA-Za-z.-]+)/g,
+  /\b(§\s*\d+(?:\.\d+)?(?:\([a-z0-9]+\))?)/g];
+ pats.forEach(function(re){var m;while((m=re.exec(expl))&&out.length<6){
+   var v=m[1].trim().replace(/\s+/g,' ');
+   if(!seen[v.toLowerCase()]){seen[v.toLowerCase()]=1;out.push(v)}}});
+ return out}
+function blackLetterOf(expl,topic){
+ var ss=sentences(expl).map(function(x){return x.trim()}).filter(function(x){return x.length>35});
+ var scored=ss.map(function(x){var sc=0;
+   if(/\b(must|requires?|is liable|test|elements?|under|only if|unless|bars?|allows?)\b/i.test(x))sc+=2;
+   if(/\btrap\b/i.test(x))sc-=3;
+   if(topic&&x.toLowerCase().indexOf(String(topic).toLowerCase().split(' ')[0])>=0)sc+=1;
+   return {x:x,sc:sc}});
+ scored.sort(function(a,b){return b.sc-a.sc});
+ return scored.length?scored[0].x:String(expl||'').slice(0,240)}
+function transformExplanation(meta){
+ if(!meta||!meta.explanation)return null;
+ var s=store(),nb=notebookOf(s);
+ var id=meta.qid||('x'+hash((meta.stem||'')+'|'+meta.explanation));
+ var earned=meta.earned==null?0:meta.earned;
+ var existing=nb[id];
+ var fp=hash(meta.explanation+'|'+earned+'|'+(meta.source||''));
+ if(existing&&existing.fingerprint===fp&&Date.now()-(existing.updated||0)<120000)
+   return existing; /* same explanation re-rendered: dedupe, no double count */
+ var chunk=meta.k?chunkFor({k:meta.k,topic:meta.topic,chunkIdx:meta.chunkIdx,flowIdx:meta.flowIdx}):null;
+ var entry=existing||{id:id,created:Date.now(),seenCount:0};
+ entry.k=meta.k||entry.k||null;entry.num=meta.num||entry.num||0;
+ entry.qnum=meta.qnum||entry.qnum||0;entry.topic=meta.topic||entry.topic||'Doctrine';
+ entry.stem=meta.stem||entry.stem||'';entry.explanation=meta.explanation;
+ entry.correctOptions=meta.correctOptions||entry.correctOptions||[];
+ entry.selectedOptions=meta.selectedOptions||entry.selectedOptions||[];
+ entry.missedCorrect=entry.correctOptions.filter(function(o){
+   return entry.selectedOptions.indexOf(o)<0});
+ entry.earned=earned;entry.source=meta.source||'test';
+ entry.trap=trapOf(meta.explanation);
+ entry.blackLetter=blackLetterOf(meta.explanation,entry.topic);
+ entry.caseRule=caseRuleOf(meta.explanation);
+ entry.chunkTitle=chunk?chunk.title:(entry.chunkTitle||null);
+ entry.cardIdx=chunk?chunk.cardIdx:(entry.cardIdx==null?0:entry.cardIdx);
+ entry.flashcard={front:entry.topic+' — state the rule, the trap, and the case/rule anchor.',
+   back:(entry.missedCorrect.length?'Missed correct: '+entry.missedCorrect.join(' | ')+'. ':'')+entry.blackLetter+' Trap: '+entry.trap
+     +(entry.caseRule.length?' Anchor: '+entry.caseRule.join(' · '):'')};
+ entry.outline=[subjName(entry.k||'')+(entry.num?' · Lecture '+entry.num:''),
+   entry.topic,entry.blackLetter,'Trap: '+entry.trap]
+   .concat(entry.caseRule.length?['Case / rule: '+entry.caseRule.join(' · ')]:[]);
+ entry.seenCount=(entry.seenCount||0)+1;entry.updated=Date.now();entry.fingerprint=fp;
+ /* spaced retest: schedule the doctrine (daily queue already scheduled) */
+ if(!meta.skipSchedule&&entry.k&&entry.num&&entry.topic){
+   var it=schedule(s,entry.k+':'+entry.num+':'+entry.topic,
+     {k:entry.k,num:entry.num,topic:entry.topic,qnum:entry.qnum},
+     earned,meta.conf||'unsure','due');
+   entry.retestDue=it.due;entry.retestInterval=it.interval}
+ else if(entry.k&&entry.num){
+   var cur=s.items[entry.k+':'+entry.num+':'+entry.topic];
+   if(cur){entry.retestDue=cur.due;entry.retestInterval=cur.interval}}
+ nb[id]=entry;save(s);return entry}
+function notebookBox(entry){
+ if(!entry)return '';
+ var due=entry.retestDue?new Date(entry.retestDue).toLocaleDateString():'';
+ return '<div class="fb" data-rr-nb-box="'+esc(entry.id)+'"><h3>📓 Auto-saved to notebook'
+  +(entry.earned<1?' (wrong/partial)':' (banked)')+' · deduped ×'+entry.seenCount+'</h3>'
+  +(entry.missedCorrect.length?'<p><b>Missed correct statement(s):</b> '+esc(entry.missedCorrect.join(' | '))+'</p>':'')
+  +'<p><b>Black-letter:</b> '+esc(entry.blackLetter)+'</p>'
+  +(entry.caseRule.length?'<p><b>Case / rule:</b> '+esc(entry.caseRule.join(' · '))+'</p>':'')
+  +'<p><b>Flashcard:</b> '+esc(entry.flashcard.front)+'</p>'
+  +'<p><b>Outline:</b> '+esc(entry.outline.join(' → '))+'</p>'
+  +(due?'<p>⏰ Spaced retest due '+esc(due)
+    +(entry.retestInterval?' (in '+entry.retestInterval+'d)':'')+' — same issue, new variant.</p>':'')
+  +'<div class="row"><button data-rr-nb="notebook" data-id="'+esc(entry.id)+'">📓 Open saved entry</button>'
+  +'<button data-rr-nb="flashcard" data-id="'+esc(entry.id)+'">🃏 Saved flashcard</button>'
+  +'<button data-rr-nb="outline" data-id="'+esc(entry.id)+'">📋 Outline node</button>'
+  +'<button data-rr-nb="blackletter" data-id="'+esc(entry.id)+'">⚖️ Black-letter</button></div></div>'}
+function wireNotebookBox(root){
+ if(!root)return;
+ root.querySelectorAll('[data-rr-nb]').forEach(function(b){
+   if(b.__rrWired)return;b.__rrWired=true;
+   b.onclick=function(){openNotebook(b.dataset.id,b.dataset.rrNb)}})}
+function openNotebook(focusId,mode){
+ var panel=d.querySelector('.bf28');
+ if(!panel){var btn=d.querySelector('.bf28-btn');if(btn)btn.click();
+   setTimeout(function(){openNotebook(focusId,mode)},450);return}
+ var m=main();if(!m)return;var s=store(),nb=notebookOf(s);
+ var entries=Object.keys(nb).map(function(k){return nb[k]})
+   .sort(function(a,b){return (a.earned-b.earned)||(b.updated-a.updated)});
+ m.innerHTML='<div class="bf-rr"><div class="row"><button id="bf-rr-nb-home">← Daily hub</button>'
+  +'<span class="pill">'+entries.length+' saved explanations</span>'
+  +'<span class="pill">'+entries.filter(function(e){return e.earned<1}).length+' wrong/partial</span></div>'
+  +'<h2>📓 Explanation notebook — flashcard · outline · black-letter</h2>'
+  +'<p>Every MC explanation auto-saves here, deduped by question. Wrong answers schedule a spaced same-issue retest.</p>'
+  +(entries.length?entries.map(function(e){
+     var focus=e.id===focusId;
+     return '<div class="card" data-rr-entry="'+esc(e.id)+'"'
+      +(focus?' style="outline:4px solid #7ee2a0" data-rr-landed="notebook-entry"':'')+'>'
+      +'<h3>'+(e.earned<1?'✗':'✓')+' '+esc(e.topic)+'</h3>'
+      +'<p><span class="pill">'+esc(subjName(e.k||''))+(e.num?' · Lecture '+e.num:'')
+      +(e.qnum?' · Q'+e.qnum:'')+'</span><span class="pill">seen ×'+e.seenCount+'</span>'
+      +(e.retestDue?'<span class="pill">⏰ retest '+esc(new Date(e.retestDue).toLocaleDateString())+'</span>':'')+'</p>'
+      +(mode==='flashcard'&&focus
+        ?'<div class="fb" data-rr-landed="saved-flashcard"><h3>🃏 Saved flashcard</h3><p><b>Front:</b> '
+          +esc(e.flashcard.front)+'</p><p><b>Back:</b> '+esc(e.flashcard.back)+'</p></div>':'')
+      +(mode==='outline'&&focus
+        ?'<div class="fb" data-rr-landed="outline-node"><h3>📋 Outline node</h3>'
+          +e.outline.map(function(x,i){return '<p>'+'&nbsp;'.repeat(i*3)+'→ '+esc(x)+'</p>'}).join('')+'</div>':'')
+      +(mode==='blackletter'&&focus
+        ?'<div class="fb" data-rr-landed="saved-blackletter"><h3>⚖️ Black-letter rule</h3><p>'
+          +esc(e.blackLetter)+'</p></div>':'')
+      +(e.missedCorrect&&e.missedCorrect.length?'<p><b>Missed correct statement(s):</b> '+esc(e.missedCorrect.join(' | '))+'</p>':'')
+      +'<p><b>Black-letter:</b> '+esc(e.blackLetter)+'</p>'
+      +(e.caseRule.length?'<p><b>Case / rule:</b> '+esc(e.caseRule.join(' · '))+'</p>':'')
+      +'<p><b>Trap:</b> '+esc(e.trap)+'</p>'
+      +'<details><summary>Full explanation + stem</summary><p>'+esc(e.stem)+'</p><p>'
+      +esc(e.explanation)+'</p></details>'
+      +'<div class="row"><button data-rr-nb="flashcard" data-id="'+esc(e.id)+'">🃏 Flashcard</button>'
+      +'<button data-rr-nb="outline" data-id="'+esc(e.id)+'">📋 Outline</button>'
+      +'<button data-rr-nb="blackletter" data-id="'+esc(e.id)+'">⚖️ Black-letter</button>'
+      +(e.k?'<button data-rr-nb-memory="'+esc(e.k)+':'+(e.cardIdx||0)+'">🃏 Memory card</button>':'')
+      +'</div></div>'}).join('')
+    :'<p>No saved explanations yet — answer any MC question and its explanation lands here automatically.</p>')
+  +'</div>';
+ m.querySelector('#bf-rr-nb-home').onclick=openHub;
+ wireNotebookBox(m);
+ m.querySelectorAll('[data-rr-nb-memory]').forEach(function(b){b.onclick=function(){
+   var p=b.dataset.rrNbMemory.split(':');navMemoryCard(p[0],+p[1])}});
+ if(focusId){var el=m.querySelector('[data-rr-entry="'+focusId+'"]');
+   if(el)el.scrollIntoView({block:'start'})}
+ window.scrollTo(0,0);var _m=main();if(_m)_m.scrollIntoView()}
+
+/* Hook: EVERY recorded MC answer (daily, panel tests, Tests tab, Mistakes-Only)
+   transforms its explanation into the notebook. */
+(function(){var prev=window.BFProgressRecordAnswer;
+ window.BFProgressRecordAnswer=function(k,num,qId,earned,sel){
+   if(prev)prev(k,num,qId,earned,sel);
+   try{var mm=String(qId).match(/-(\d+)$/);if(!mm)return;
+     var qnum=+mm[1],raw=bank(k,num)[qnum-1];if(!raw)return;
+     transformExplanation({qid:k+':'+num+':'+qnum,k:k,num:num,qnum:qnum,
+       topic:raw[4],stem:raw[0],explanation:raw[3],
+       correctOptions:raw[2].map(function(a){return raw[1][a]}),
+       selectedOptions:(sel||[]).map(function(a){return raw[1][a]}),
+       earned:earned,source:'answer-hook',
+       conf:window.__bfConfidence==='guessed'?'guess':window.__bfConfidence||'unsure'});
+   }catch(e){}}})();
+
+/* Scan normal-test explanation containers (panel quiz + Tests tab). */
+function scanTransforms(){
+ var boxes=[];
+ var exp=d.getElementById('bf28exp');
+ if(exp&&exp.textContent.trim().length>40)boxes.push({el:exp,surface:'panel'});
+ d.querySelectorAll('.answer-feedback').forEach(function(el){
+   if(el.textContent.trim().length>40)boxes.push({el:el,surface:'tests-tab'})});
+ boxes.forEach(function(box){
+   var el=box.el;
+   if(el.querySelector('[data-rr-nb-box]'))return;
+   var meta=null;
+   if(box.surface==='tests-tab'){
+     var card=el.closest('.card')||el.parentNode;
+     var stemEl=card.querySelector('h3');
+     var stem=stemEl?stemEl.textContent.trim():'';
+     var explEl=[].slice.call(el.querySelectorAll('div')).sort(function(a,b){return b.textContent.length-a.textContent.length})[0]||el;
+     var expl=explEl.textContent.replace(/EXPLANATION & SCORING RATIONALE|Correct|Partial credit|Incorrect/g,'').trim();
+     var verdict=(el.querySelector('.verdict-pill')||{}).textContent||'';
+     var earned=/Partial/.test(verdict)?0.5:/Incorrect/.test(verdict)?0:1;
+     var k=window.STATE&&window.STATE.currentSubjectId;
+     var chIdx=window.STATE?window.STATE.currentChapterIndex:0;
+     var lp=window.BF_LECTURE_PARTNERS;
+     var num=lp&&k&&lp.subjects[k]&&lp.subjects[k].chapters[chIdx]
+       ?lp.subjects[k].chapters[chIdx].num:chIdx+1;
+     var qid=null,qnum=0,correct=[];
+     card.querySelectorAll('.option-row').forEach(function(o){
+       var oc=o.getAttribute('onclick')||'';
+       var mm=oc.match(/selectQuestionOption\('([^']+)'/);
+       if(mm)qid=mm[1];
+       if(o.classList.contains('correct'))correct.push(o.textContent.trim())});
+     if(qid){var qm=String(qid).match(/-(\d+)$/);if(qm)qnum=+qm[1]}
+     var raw=k&&num&&qnum?bank(k,num)[qnum-1]:null;
+     meta={qid:qid?('tests:'+qid):null,k:k,num:num,qnum:qnum,
+       topic:raw?raw[4]:lectureTopic(k,num),stem:stem,explanation:expl,
+       correctOptions:correct,earned:earned,source:'tests-tab',
+       conf:window.__bfConfidence==='guessed'?'guess':window.__bfConfidence||'unsure'};
+   } else {
+     var m=main();if(!m)return;
+     var title=(m.querySelector('h2')||{}).textContent||'';
+     var k2=null;ORDER.forEach(function(k){if(title.indexOf(subjName(k))>=0)k2=k});
+     var numM=title.match(/Lecture (\d+)/);var num2=numM?+numM[1]:0;
+     var headP=[].slice.call(m.querySelectorAll('p')).filter(function(p){
+       return /Select exactly two/.test(p.textContent)})[0];
+     var topic2=headP?headP.textContent.split('·').slice(2).join('·')
+       .replace(/NY distinction|Timed.*$/g,'').trim():'Doctrine';
+     var stemP=[].slice.call(m.querySelectorAll('p')).filter(function(p){
+       return p.style&&p.style.lineHeight==='1.6'})[0];
+     var verdict2=el.textContent;
+     var earned2=/Correct — 1 pt/.test(verdict2)?1:/Partial/.test(verdict2)?0.5:0;
+     var expl2=verdict2.replace(/^(Correct — 1 pt|Partial credit — 0\.5 pt \(one of two\)|Not quite — 0 pts)/,'')
+       .replace(/⚠️ Trap first:[^.]*\./,'').replace(/Next\s*$/,'').trim();
+     meta={qid:null,k:k2,num:num2,qnum:0,topic:topic2||'Doctrine',
+       stem:stemP?stemP.textContent.trim():'',explanation:expl2,
+       earned:earned2,source:'panel-test',
+       conf:window.__bfConfidence==='guessed'?'guess':window.__bfConfidence||'unsure'};
+   }
+   if(!meta||!meta.explanation||meta.explanation.length<30)return;
+   var nb=notebookOf(store()),entry=null;
+   Object.keys(nb).forEach(function(id){if(meta.stem&&nb[id].stem===meta.stem)entry=nb[id]});
+   if(!entry)entry=transformExplanation(meta);
+   if(!entry)return;
+   var holder=d.createElement('div');holder.innerHTML=notebookBox(entry);
+   el.appendChild(holder);wireNotebookBox(holder)})}
+
+function openHub(){
+ var m=main();if(!m)return;var s=store(),sess=s.session;
+ var cal=calibration(s),err=errorReport(s),fc=forecast(s);
+ var done=sess&&sess.done,left=sess&&!sess.done?sess.queue.length-sess.idx:0;
+ m.innerHTML='<div class="bf-rr'+(s.mode==='sleep'?' sleep':'')+'">'+header(s,sess)
+ +'<div class="row"><button class="big" id="bf-rr-start">'
+ +(done?'\u2713 Done today \u2014 review summary':sess?'\u25b6 Resume \u00b7 '+left+' left':'\u25b6 Start today\u2019s queue (one tap)')
+ +'</button>'
+ +'<button id="bf-rr-mode">'+(s.mode==='sleep'?'\u263e Sleep-friendly 6 \u00b7 ~7 min':'Standard 12 \u00b7 ~14 min')+' \u2014 tap to switch</button>'
+ +(sess&&!done?'<button id="bf-rr-restart">\u21ba Restart today\u2019s queue</button>':'')
+ +'<button id="bf-rr-qt">\u26a1 Quick Tips chunks</button>'
+ +'<button id="bf-rr-nb">\ud83d\udcd3 Notebook ('+Object.keys(notebookOf(s)).length+' saved)</button></div>'
+ +'<div class="card"><h3>How it works (minimum clicks)</h3><p>1. Produce the rule from memory (type or say it). '
+ +'2. Tap confidence. 3. Reveal + choose two / write the slice. 4. Trap-first feedback; if you miss, tap ONE error cause '
+ +'and a same-issue repair variant auto-loads. Correct + Sure auto-advances. Nothing mastered is re-served; '
+ +'graduation needs a delayed transfer success \u22657 days later.</p></div>'
+ +'<h2>\ud83d\udcca Calibration dashboard</h2><div class="grid">'
+ +Object.keys(CONF).map(function(c){var r=cal.by[c];
+   return '<div class="card"><h3>'+CONF[c].label+' (~'+CONF[c].pct+'%)</h3><p>'+r.n+' answers \u00b7 '
+   +(r.n?Math.round(100*r.e/r.n)+'% actually earned':'no data yet')+'</p>'
+   +(r.n?'<div class="bar"><div class="fill" style="width:'+Math.round(100*r.e/r.n)+'%"></div></div>':'')
+   +'</div>'}).join('')+'</div>'
+ +'<p>'+(cal.over?'\u26a0\ufe0f Overconfident when Sure \u2014 those doctrines jump the queue.'
+   :cal.under?'Underconfident when Guessing \u2014 you know more than you think.'
+   :'Calibration '+(cal.n?'looks honest.':'starts with your first queue.'))+'</p>'
+ +'<h2>\ud83e\udded Error taxonomy</h2><div class="grid">'
+ +CAUSES.map(function(c){return '<div class="card"><h3>'+esc(c[1])+'</h3><p>'+(err.by[c[0]]||0)+' tagged</p></div>'}).join('')
+ +'</div><p>'+(err.top?'Top cause: <b>'+esc((CAUSES.filter(function(c){return c[0]===err.top})[0]||[])[1]||err.top)
+   +'</b> \u2014 repairs target that cause first.':'Tag one cause after each miss; the report builds itself.')+'</p>'
+ +'<h2>\ud83d\udd2e Forgetting forecast</h2><div class="card"><p>'
+ +fc.due7+' due within 7 days \u00b7 '+fc.due30+' within 30 days \u00b7 '
+ +fc.atRiskAtExam+' tracked doctrines would decay below ~70% by exam day without review \u00b7 '
+ +fc.graduated+' graduated. Intervals expand 1\u21922\u21924\u21927\u219216\u219235\u219275 days in Foundation, '
+ +'then compress (35/14/5-day caps) so final reviews land before July 25, 2028.</p></div>'
+ +'<h2>\u2696\ufe0f Explicit confusable pairs</h2><div class="grid">'
+ +ORDER.map(function(k){return '<div class="card"><h3>'+esc(subjName(k))+'</h3>'
+   +(PAIRS[k]||[]).map(function(p){return '<p><b>'+esc(p[0])+' vs '+esc(p[1])+'</b><br>'+esc(p[4])+'</p>'}).join('')
+   +'</div>'}).join('')+'</div></div>';
+ m.querySelector('#bf-rr-start').onclick=function(){if(done)summary();else start(false)};
+ m.querySelector('#bf-rr-mode').onclick=function(){var s2=store();
+   s2.mode=s2.mode==='sleep'?'standard':'sleep';save(s2);openHub()};
+ var rs=m.querySelector('#bf-rr-restart');
+ if(rs)rs.onclick=function(){if(confirm('Restart today\u2019s queue? Progress and doctrine history are kept.'))start(true)};
+ m.querySelector('#bf-rr-qt').onclick=function(){if(window.BFQuickTips)BFQuickTips()};
+ var nbb=m.querySelector('#bf-rr-nb');if(nbb)nbb.onclick=function(){openNotebook(null,null)};
+ window.scrollTo(0,0);var _m=main();if(_m)_m.scrollIntoView()}
+function start(forceNew){
+ var m=main();if(!m)return;var s=store();
+ if(!forceNew&&s.session&&!s.session.done&&s.session.queue&&s.session.queue.length){
+   loadSubjects(s.session.subjects||chooseSubjects(s),function(){renderItem()});return}
+ m.innerHTML='<div class="bf-rr"><h2>\u26a1 Daily Retrieval-Repair</h2><p>Building today\u2019s queue\u2026 loading only the subjects that matter today.</p></div>';
+ var subjects=chooseSubjects(s);
+ loadSubjects(subjects,function(){
+   var s2=store(),built=buildQueue(s2,s2.mode);
+   s2.session={date:today(),mode:s2.mode,queue:built.queue,subjects:built.subjects,
+     minutes:built.minutes,idx:0,phase:'produce',produced:'',conf:null,sel:[],repairs:0,
+     done:false,startedAt:Date.now(),results:[]};
+   save(s2);renderItem()})}
+function cur(){var s=store();return {s:s,sess:s.session,item:s.session&&s.session.queue[s.session.idx]}}
+function itemContent(item){
+ if(item.format==='mc'||item.format==='writing'){
+   var raw=bank(item.k,item.num)[item.qnum-1];
+   return raw?{stem:raw[0],options:raw[1],answer:raw[2],explanation:raw[3],topic:raw[4]}:null}
+ if(item.format==='cloze'||item.format==='teach'||item.format==='chunk'){
+   var q=window.BF_QUICKTIPS[item.k],c=q.chunks[item.chunkIdx||0];
+   return {title:c[0],lines:c[1]}}
+ if(item.format==='diagram'){var q2=window.BF_QUICKTIPS[item.k],f=q2.flows[item.flowIdx||0];
+   return {title:f[0],steps:f[1]}}
+ if(item.format==='outline'){var q3=window.BF_QUICKTIPS[item.k];
+   return {headings:q3.chunks.map(function(c){return c[0]}),
+           flows:q3.flows.map(function(f){return f[0]})}}
+ return null}
+function clozeText(lines){
+ var text=lines.join(' \u00b7 '),blanks=[];
+ var out=text.replace(/\b(\d+(?:[-/]\d+)?(?:\.\d+)?%?|[A-Z]{3,}(?: [A-Z]{2,})*)\b/g,function(m){
+   if(blanks.length>=4)return m;blanks.push(m);return '_____('+(blanks.length)+')'});
+ if(blanks.length<2){ /* fall back: blank long content words */
+   out=text.replace(/\b([A-Za-z]{8,})\b/g,function(m){if(blanks.length>=3)return m;
+     blanks.push(m);return '_____('+(blanks.length)+')'})}
+ return {text:out,blanks:blanks}}
+function renderItem(){
+ var m=main();if(!m)return;var c=cur(),s=c.s,sess=c.sess,item=c.item;
+ if(!sess||!item){summary();return}
+ if(sess.idx>=sess.queue.length){finish();return}
+ var content=itemContent(item);
+ if(!content){sess.idx++;save(s);renderItem();return}
+ var kindLabel={due:'\u23f0 Due repair \u00b7 same issue, new facts',new:'\u2728 Weak / new',
+   confusable:'\u2696\ufe0f Confusable pair',transfer:'\ud83c\udf93 Transfer proof',
+   writing:'\u270d\ufe0f NextGen writing slice',cloze:'\ud83e\udde9 Cloze deletion',
+   teach:'\ud83c\udf99 Teach-back',diagram:'\ud83d\udddc Diagram redraw from memory',
+   outline:'\ud83d\udccb Blank outline reconstruction',chunk:'\ud83e\udde0 Rule chunk recall',
+   prereq:'\ud83e\ude9c Prerequisite repair',repair:'\ud83d\udd27 Repair variant'}[item.kind]||item.kind;
+ var pct=Math.round(100*sess.idx/sess.queue.length);
+ var head='<div class="bf-rr'+(sess.mode==='sleep'?' sleep':'')+'">'
+  +'<div class="row"><button id="bf-rr-home">\u2190 Daily hub</button>'
+  +'<span class="pill">'+kindLabel+'</span><span class="pill">'+esc(subjName(item.k))
+  +(item.num?' \u00b7 Lecture '+item.num:'')+'</span>'
+  +'<span class="pill">Item '+(sess.idx+1)+' / '+sess.queue.length+'</span>'
+  +'<span class="pill">~'+sess.minutes+' min total</span></div>'
+  +'<div class="prog"><div style="width:'+pct+'%"></div></div>'
+  +'<div class="why">'+esc(item.why||whyLabel(item,s))
+  +(item.pairLabel?'<br><b>'+esc(item.pairLabel)+'</b>':'')+'</div>'
+  +'<h2>'+esc(item.topic)+'</h2>';
+ if(sess.phase==='produce'){
+   var prompt,body='';
+   if(item.format==='mc'){prompt='Produce before reveal: state the governing rule, why it decides these facts, and the trap \u2014 before you see any options.';
+     body='<p style="line-height:1.6">'+esc(content.stem)+'</p>'}
+   else if(item.format==='writing'){prompt='NextGen slice: in 3\u20135 sentences \u2014 Issue \u2192 Rule \u2192 Apply these facts \u2192 Conclusion / next step for the client. Integrated with '+esc(item.integratedWith||'another subject')+' thinking.';
+     body='<p style="line-height:1.6">'+esc(content.stem)+'</p>'}
+   else if(item.format==='cloze'){var cz=clozeText(content.lines);item._blanks=cz.blanks;
+     prompt='Cloze deletion: fill each blank from memory.';
+     body='<p style="line-height:1.7">'+esc(cz.text)+'</p>'
+       +cz.blanks.map(function(b,i){return '<input type="text" data-cloze="'+i+'" placeholder="Blank '+(i+1)+'" aria-label="Blank '+(i+1)+'">'}).join('')}
+   else if(item.format==='diagram'){prompt='Redraw the diagram from memory: tap the steps in the correct order.';
+     var order=content.steps.map(function(x,i){return i});
+     var r=rng(hash(sess.date+item.qid));order.sort(function(){return r()-0.5});
+     item._order=order;
+     body='<p><b>'+esc(content.title)+'</b></p><div id="bf-rr-steps">'
+       +order.map(function(i){return '<button class="step" data-step="'+i+'">'+esc(content.steps[i])+'</button>'}).join('')
+       +'</div><p id="bf-rr-picked">Your order: \u2014</p>'}
+   else if(item.format==='outline'){prompt='Blank outline: reconstruct this subject\u2019s rule-chunk headings from memory (one per line).';
+     body='<p>'+esc(subjName(item.k))+' \u2014 '+(content.headings.length)+' chunks + '+(content.flows.length)+' ladders to recall.</p>'}
+   else{prompt='Teach-back: explain this chunk out loud as if teaching it, then type the skeleton (rule \u2192 elements \u2192 trap).';
+     body='<p><b>'+esc(content.title||item.topic)+'</b></p>'}
+   m.innerHTML=head+'<p><b>1 \u00b7 Produce.</b> '+esc(prompt)+'</p>'+body
+    +(item.format==='cloze'||item.format==='diagram'?''
+      :'<textarea id="bf-rr-produce" placeholder="Rule \u2192 why these facts \u2192 trap\u2026 (or tap I don\u2019t know yet)">'
+       +esc(sess.produced||'')+'</textarea>')
+    +'<div class="row"><span><b>2 \u00b7 Confidence:</b></span>'
+    +Object.keys(CONF).map(function(cf){return '<button data-conf="'+cf+'" aria-pressed="'+(sess.conf===cf)+'">'
+      +CONF[cf].label+' ~'+CONF[cf].pct+'%</button>'}).join('')
+    +'<button id="bf-rr-dunno">I don\u2019t know yet</button></div>'
+    +'<div class="row"><button class="big" id="bf-rr-reveal">3 \u00b7 Reveal</button>'
+    +'<span id="bf-rr-hint">Produce + confidence unlocks reveal.</span></div></div>';
+   var picked=[];
+   function ready(){
+     var s2=store(),se=s2.session;
+     var produced=item.format==='cloze'
+       ?[].some.call(m.querySelectorAll('[data-cloze]'),function(i){return i.value.trim().length>=1})
+       :item.format==='diagram'?picked.length===content.steps.length
+       :(se.produced||'').trim().length>=3;
+     var btn=m.querySelector('#bf-rr-reveal');
+     btn.disabled=!(produced&&se.conf);
+     m.querySelector('#bf-rr-hint').textContent=btn.disabled
+       ?'Produce + confidence unlocks reveal.':'Ready \u2014 reveal when you are.'}
+   var ta=m.querySelector('#bf-rr-produce');
+   if(ta)ta.addEventListener('input',function(){var s2=store();s2.session.produced=ta.value;save(s2);ready()});
+   m.querySelectorAll('[data-cloze]').forEach(function(i){i.addEventListener('input',ready)});
+   m.querySelectorAll('[data-step]').forEach(function(b){b.onclick=function(){
+     var i=+b.dataset.step;if(picked.indexOf(i)>=0)return;picked.push(i);b.disabled=true;
+     b.textContent=picked.length+'. '+b.textContent;
+     m.querySelector('#bf-rr-picked').textContent='Your order: '+picked.map(function(x){return x+1}).join(' \u2192 ');
+     var s2=store();s2.session.picked=picked;save(s2);ready()}});
+   m.querySelectorAll('[data-conf]').forEach(function(b){b.onclick=function(){
+     var s2=store();s2.session.conf=b.dataset.conf;save(s2);
+     m.querySelectorAll('[data-conf]').forEach(function(x){
+       x.setAttribute('aria-pressed',String(x===b))});ready()}});
+   m.querySelector('#bf-rr-dunno').onclick=function(){var s2=store();
+     s2.session.produced='I don\u2019t know yet';s2.session.conf='guess';save(s2);
+     if(ta)ta.value=s2.session.produced;
+     m.querySelectorAll('[data-conf]').forEach(function(x){
+       x.setAttribute('aria-pressed',String(x.dataset.conf==='guess'))});ready()};
+   m.querySelector('#bf-rr-reveal').onclick=function(){
+     var s2=store();
+     if(item.format==='cloze'){s2.session.produced=[].map.call(
+       m.querySelectorAll('[data-cloze]'),function(i){return i.value}).join(' | ')}
+     s2.session.phase='choose';save(s2);renderItem()};
+   ready();
+ } else if(sess.phase==='choose'){
+   if(item.format==='mc'||item.format==='writing'){
+     m.innerHTML=head+'<p style="line-height:1.6">'+esc(content.stem)+'</p>'
+      +'<p><b>Select exactly two.</b> Your production: <i>'+esc(sess.produced||'')+'</i></p>'
+      +content.options.map(function(o,j){var on=(sess.sel||[]).indexOf(j)>=0;
+        return '<label><input type="checkbox" value="'+j+'"'+(on?' checked':'')+'> '+esc(o)+'</label>'}).join('')
+      +'<div class="row"><button class="big" id="bf-rr-check">Check</button></div></div>';
+     var boxes=[].slice.call(m.querySelectorAll('input[type=checkbox][value]'));
+     function sync(){var sel=boxes.filter(function(x){return x.checked}).map(function(x){return +x.value});
+       var s2=store();s2.session.sel=sel;save(s2);
+       var btn=m.querySelector('#bf-rr-check');btn.disabled=sel.length!==2;
+       btn.textContent=sel.length===2?'Check':'Check (pick 2)'}
+     boxes.forEach(function(b){b.onchange=function(){
+       if(boxes.filter(function(x){return x.checked}).length>2)b.checked=false;sync()}});
+     sync();
+     m.querySelector('#bf-rr-check').onclick=function(){checkMC(content)};
+   } else {
+     /* reveal + self-grade / auto-grade formats */
+     var model='',auto=null;
+     if(item.format==='cloze'){var cz2=clozeText(content.lines);
+       var given=(sess.produced||'').split(' | ');
+       var hits=cz2.blanks.filter(function(b,i){
+         return given[i]&&b.toLowerCase().indexOf(given[i].trim().toLowerCase())>=0
+           ||given[i]&&given[i].trim().toLowerCase().indexOf(b.toLowerCase())>=0}).length;
+       auto=cz2.blanks.length?hits/cz2.blanks.length:0;
+       model='<p>'+esc(content.lines.join(' \u00b7 '))+'</p><p>Blanks: <b>'
+         +esc(cz2.blanks.join(' \u00b7 '))+'</b> \u00b7 you hit '+hits+'/'+cz2.blanks.length+'</p>'}
+     else if(item.format==='diagram'){
+       var picked2=sess.picked||[];
+       var right=picked2.filter(function(x,i){return x===i}).length;
+       auto=content.steps.length?right/content.steps.length:0;
+       model='<p><b>'+esc(content.title)+'</b></p>'+content.steps.map(function(x,i){
+         return '<p>'+(i+1)+'. '+esc(x)+'</p>'}).join('')
+         +'<p>Correct positions: '+right+'/'+content.steps.length+'</p>'}
+     else if(item.format==='outline'){
+       var text=(sess.produced||'').toLowerCase();
+       var hit=content.headings.filter(function(h){
+         return h.toLowerCase().split(/[^a-z]+/).filter(function(w){return w.length>4})
+           .some(function(w){return text.indexOf(w)>=0})}).length;
+       auto=content.headings.length?hit/content.headings.length:0;
+       model='<p><b>Chunks:</b></p>'+content.headings.map(function(h){return '<p>\u2022 '+esc(h)+'</p>'}).join('')
+         +'<p><b>Ladders:</b></p>'+content.flows.map(function(h){return '<p>\u2022 '+esc(h)+'</p>'}).join('')
+         +'<p>You recalled '+hit+'/'+content.headings.length+' chunk headings.</p>'}
+     else{model='<p><b>'+esc(content.title)+'</b></p>'
+       +content.lines.map(function(l){return '<p>\u2022 '+esc(l)+'</p>'}).join('')}
+     m.innerHTML=head+'<p><b>Your production:</b> <i>'+esc(sess.produced||'\u2014')+'</i></p>'
+      +'<div class="fb"><h3>Model chunk</h3>'+model+'</div>'
+      +'<p><b>Grade honestly</b> (this sets your spacing):</p><div class="row">'
+      +'<button data-grade="1">\u2713 Got it</button><button data-grade="0.5">Partly</button>'
+      +'<button data-grade="0">Missed it</button></div></div>';
+     m.querySelectorAll('[data-grade]').forEach(function(b){b.onclick=function(){
+       var earned=auto!=null?Math.round(auto*2)/2:+b.dataset.grade;
+       record(item,earned,content);feedback(item,earned,content,null)}});
+   }
+ } else { /* feedback phase re-render after reload */
+   var res=sess.results[sess.idx];
+   if(res)feedback(item,res.earned,content,res,true);else{sess.phase='produce';save(s);renderItem()}
+ }
+ var home=m.querySelector('#bf-rr-home');if(home)home.onclick=openHub;
+ window.scrollTo(0,0);var _m=main();if(_m)_m.scrollIntoView()}
+function trapOf(expl){var t=(String(expl||'').match(/[^.]*\bTrap\b[^.]*\./i)||[''])[0];
+ return t||'Trap: the attractive wrong options state a real rule for different facts \u2014 check the trigger words before the rule.'}
+function chunkFor(item){var q=window.BF_QUICKTIPS&&window.BF_QUICKTIPS[item.k];if(!q)return null;
+ if(item.chunkIdx!=null&&q.chunks[item.chunkIdx])
+   return {title:q.chunks[item.chunkIdx][0],lines:q.chunks[item.chunkIdx][1],
+     cardIdx:item.chunkIdx,isFlow:false};
+ if(item.flowIdx!=null&&q.flows[item.flowIdx])
+   return {title:q.flows[item.flowIdx][0],lines:q.flows[item.flowIdx][1],
+     cardIdx:q.chunks.length+item.flowIdx,isFlow:true};
+ var words=String(item.topic||'').toLowerCase().split(/[^a-z]+/).filter(function(w){return w.length>4});
+ var best=null,bestScore=-1;
+ q.chunks.forEach(function(c,i){
+   var text=(c[0]+' '+c[1].join(' ')).toLowerCase();
+   var sc=words.filter(function(w){return text.indexOf(w)>=0}).length;
+   if(sc>bestScore){bestScore=sc;best={title:c[0],lines:c[1],cardIdx:i,isFlow:false}}});
+ q.flows.forEach(function(c,i){
+   var text=(c[0]+' '+c[1].join(' ')).toLowerCase();
+   var sc=words.filter(function(w){return text.indexOf(w)>=0}).length;
+   if(sc>bestScore){bestScore=sc;best={title:c[0],lines:c[1],
+     cardIdx:q.chunks.length+i,isFlow:true}}});
+ return best}
+/* Direct navigation from feedback to the exact study objects. */
+function navMemoryCard(k,cardIdx){
+ if(!window.BF_QUICKTIPS_API)return;
+ window.BF_QUICKTIPS_API.subject(k);
+ setTimeout(function(){var m=main();if(!m)return;
+   var card=m.querySelector('[data-qt-flip="'+cardIdx+'"]');
+   if(card){card.scrollIntoView({block:'center'});
+     card.style.outline='4px solid #7ee2a0';card.click();
+     card.setAttribute('data-rr-landed','memory-card')}},350)}
+function navFlashcards(k){if(window.BF_QUICKTIPS_API)window.BF_QUICKTIPS_API.drill(k)}
+function navOutline(k){
+ if(!window.BF_QUICKTIPS_API)return;
+ window.BF_QUICKTIPS_API.subject(k);
+ setTimeout(function(){var m=main();if(!m)return;
+   var heads=[].slice.call(m.querySelectorAll('h2'));
+   var h=heads.filter(function(x){return /Chunks to memorize/.test(x.textContent)})[0];
+   if(h){h.scrollIntoView({block:'start'});h.setAttribute('data-rr-landed','outline');
+     h.style.outline='4px solid #7ee2a0'}},350)}
+function navBlackLetter(){
+ var el=d.getElementById('bf-rr-blackletter');
+ if(el){el.scrollIntoView({block:'center'});el.style.outline='4px solid #7ee2a0';
+   el.setAttribute('data-rr-landed','black-letter')}}
+function checkMC(content){
+ var c=cur(),item=c.item,sess=c.sess,sel=sess.sel||[];
+ var hits=content.answer.filter(function(a){return sel.indexOf(a)>=0}).length;
+ var earned=hits===2?1:hits===1?0.5:0;
+ record(item,earned,content);feedback(item,earned,content,null)}
+function record(item,earned,content){
+ var s=store(),sess=s.session;
+ if(sess.results[sess.idx])return; /* never double-record */
+ var conf=sess.conf||'guess';
+ var it=schedule(s,item.key,item,earned,conf,item.kind);
+ s.log.push({t:Date.now(),conf:conf,earned:earned,k:item.k,kind:item.kind,format:item.format});
+ if(s.log.length>2000)s.log=s.log.slice(-2000);
+ sess.results[sess.idx]={earned:earned,conf:conf,sel:(sess.sel||[]).slice(),
+   produced:sess.produced||'',interval:it.interval,due:it.due,graduated:!!it.graduated};
+ sess.phase='feedback';save(s);
+ if(item.qnum&&window.BFProgressRecordAnswer){
+   window.__bfConfidence=CONF[conf].srs;
+   window.BFProgressRecordAnswer(item.k,item.num,
+     'bf28-'+item.k+'-'+item.num+'-'+item.qnum,earned,sess.sel||[]);
+   window.__bfConfidence=null}
+ if(window.BF_QUICKTIPS_API)try{ /* keep streak/activity alive */
+   var a=ls('bf-qt-activity')||{};a[today()]=1;ls('bf-qt-activity',a)}catch(e){}}
+function feedback(item,earned,content,res,rerender){
+ var m=main();if(!m)return;var s=store(),sess=s.session;
+ res=res||sess.results[sess.idx]||{earned:earned,conf:sess.conf,sel:sess.sel||[]};
+ var conf=res.conf||'guess';
+ var verdict=earned===1?'\u2713 Correct \u2014 1 pt':earned===0.5?'Partial \u2014 0.5 pt':'\u2717 Not yet \u2014 0 pts';
+ var calib=conf==='sure'&&earned<1?'\u26a0\ufe0f Confident-wrong: this doctrine jumps tomorrow\u2019s queue.'
+   :conf==='guess'&&earned===1?'Fragile correct: guessed right still returns soon.'
+   :conf==='sure'&&earned===1?'Well calibrated: sure and right \u2014 interval expands.'
+   :'Calibration logged ('+CONF[conf].label+' ~'+CONF[conf].pct+'%).';
+ var chunk=chunkFor(item);
+ var hook=window.BFMemoryHook?window.BFMemoryHook(item.topic):null;
+ var optsHtml='';
+ if(content&&content.options){
+   optsHtml='<p><b>Correct two:</b></p>'+content.answer.map(function(a){
+     return '<p>\u2713 '+esc(content.options[a])+'</p>'}).join('')
+    +(res.sel||[]).filter(function(x){return content.answer.indexOf(x)<0}).map(function(x){
+      return '<p>\u2717 Your pick: '+esc(content.options[x])
+        +'<br><i>Why it fails: it does not satisfy the '+esc(item.topic)
+        +' rule on these facts \u2014 compare its trigger with the correct two above.</i></p>'}).join('')}
+ var writingHtml=item.format==='writing'
+   ?'<div class="fb"><h3>Performance checklist</h3><p>\u2610 Issue spotted \u00b7 \u2610 Rule stated as a chunk \u00b7 '
+    +'\u2610 Facts applied both ways \u00b7 \u2610 Conclusion + client next step \u00b7 \u2610 NY distinction checked</p>'
+    +'<p>Your slice: <i>'+esc(res.produced||'')+'</i></p></div>':'';
+ m.innerHTML='<div class="bf-rr'+(sess.mode==='sleep'?' sleep':'')+'">'
+  +'<div class="row"><button id="bf-rr-home">\u2190 Daily hub</button>'
+  +'<span class="pill">Item '+(sess.idx+1)+' / '+sess.queue.length+'</span>'
+  +'<span class="pill">Next review in '+res.interval+'d</span>'
+  +(res.graduated?'<span class="pill">\ud83c\udf93 Graduated \u2014 delayed transfer proof</span>':'')+'</div>'
+  +'<h2>'+verdict+' \u00b7 '+esc(item.topic)+'</h2>'
+  +'<p>'+esc(calib)+'</p>'+optsHtml
+  +(content&&content.explanation?'<p>\u26a0\ufe0f <b>Trap first:</b> '+esc(trapOf(content.explanation))+'</p>'
+    +'<div class="fb"><h3>Elaborated feedback</h3><p style="line-height:1.6">'+esc(content.explanation)+'</p></div>':'')
+  +(item.contrast?'<div class="why"><b>Don\u2019t confuse:</b> '+esc(item.pairLabel)+' \u2014 '+esc(item.contrast)+'</div>':'')
+  +(chunk?'<div class="fb" id="bf-rr-blackletter"><h3>\u2696\ufe0f Black-letter rule chunk \u2014 '+esc(chunk.title)+'</h3>'
+    +chunk.lines.map(function(l){return '<p>\u2022 '+esc(l)+'</p>'}).join('')
+    +'<div class="row"><button data-rr-nav="memory">\ud83c\udccf Memory card</button>'
+    +'<button data-rr-nav="flash">\ud83c\udccf Flashcard drill</button>'
+    +'<button data-rr-nav="outline">\ud83d\udccb Outline</button>'
+    +'<button data-rr-nav="blackletter">\u2696\ufe0f Black-letter rule</button></div></div>':'')
+  +(hook?'<p>\ud83e\udde0 Remember it \u2014 <b>'+esc(hook.acronym)+'</b>: '+hook.hook+'</p>':'')
+  +writingHtml
+  +(content&&content.explanation?notebookBox(notebookOf(store())[item.qid]||transformExplanation({qid:item.qid,k:item.k,num:item.num,qnum:item.qnum,topic:item.topic,stem:content.stem,explanation:content.explanation,correctOptions:content.answer?content.answer.map(function(a){return content.options[a]}):[],selectedOptions:(res.sel||[]).map(function(a){return content.options[a]}),earned:earned,source:'daily',conf:conf,skipSchedule:true,chunkIdx:item.chunkIdx,flowIdx:item.flowIdx})):'')
+  +(earned<1||conf==='guess'
+    ?'<p><b>Tag the cause (one tap \u2192 repair variant loads):</b></p><div class="row">'
+     +CAUSES.map(function(c){return '<button data-cause="'+c[0]+'">'+esc(c[1])+'</button>'}).join('')+'</div>'
+    :'')
+  +'<div class="row"><button class="big" id="bf-rr-next">'
+  +(sess.idx+1>=sess.queue.length?'Finish \u2192 summary':'Next \u2192')+'</button>'
+  +(earned===1&&conf==='sure'?'<span id="bf-rr-auto">Auto-advancing in 4s \u2014 tap Next to go now.</span>':'')
+  +'</div></div>';
+ m.querySelector('#bf-rr-home').onclick=openHub;
+ m.querySelectorAll('[data-rr-nav]').forEach(function(b){b.onclick=function(){
+   var t=b.dataset.rrNav;
+   if(t==='memory')navMemoryCard(item.k,chunk?chunk.cardIdx:0);
+   else if(t==='flash')navFlashcards(item.k);
+   else if(t==='outline')navOutline(item.k);
+   else navBlackLetter()}});
+ wireNotebookBox(m);
+ m.querySelector('#bf-rr-next').onclick=function(){advance(null)};
+ m.querySelectorAll('[data-cause]').forEach(function(b){b.onclick=function(){
+   advance(b.dataset.cause)}});
+ if(earned===1&&conf==='sure'&&!rerender){
+   var idxAt=sess.idx;
+   setTimeout(function(){var s2=store();
+     if(s2.session&&s2.session.idx===idxAt&&s2.session.phase==='feedback'
+       &&d.querySelector('#bf-rr-auto'))advance(null)},4000)}
+ window.scrollTo(0,0);var _m=main();if(_m)_m.scrollIntoView()}
+function advance(cause){
+ var s=store(),sess=s.session,item=sess.queue[sess.idx],res=sess.results[sess.idx];
+ if(cause&&item){var it=s.items[item.key];
+   if(it){it.errors=it.errors||{};it.errors[cause]=(it.errors[cause]||0)+1;s.items[item.key]=it}
+   /* same-issue repair variant: different question, inserted next (max 4/day) */
+   if(!item.qnum&&sess.repairs<4){
+     var rep2=null;
+     if(item.format==='cloze'||item.format==='teach'||item.format==='chunk'){
+       rep2={kind:'repair',format:item.format==='teach'?'cloze':'teach',k:item.k,num:item.num||0,
+         topic:item.topic,chunkIdx:item.chunkIdx||0,minutes:1,
+         key:item.key,qid:'repair:'+item.qid+':'+sess.repairs,
+         why:'Why this: error-cause repair ('+cause+') \u00b7 same chunk, different format'}}
+     else if(item.format==='diagram'||item.format==='outline'){
+       var rc=chunkOf(item.k,rng(hash(today()+item.qid)));
+       rep2={kind:'repair',format:'cloze',k:item.k,num:0,topic:rc?rc.title:item.topic,
+         chunkIdx:rc?rc.idx:0,minutes:0.8,key:item.k+':chunk:'+(rc?rc.title:item.topic),
+         qid:'repair:'+item.qid+':'+sess.repairs,
+         why:'Why this: error-cause repair ('+cause+') \u00b7 cloze the same subject chunk'}}
+     if(rep2){sess.queue.splice(sess.idx+1,0,rep2);sess.repairs++}}
+   if(item.qnum&&sess.repairs<4){
+     var exclude={};sess.queue.forEach(function(x){if(x.qid)exclude[x.qid]=1});
+     var rand=rng(hash(today()+item.qid+sess.repairs));
+     var qn=variantFor(item.k,item.num,item.topic,exclude,s,rand);
+     if(qn){var rep=qMeta(item.k,item.num,qn,'repair');
+       rep.why='Why this: error-cause repair ('+cause+') \u00b7 same issue, new facts, never a repeat';
+       sess.queue.splice(sess.idx+1,0,rep);sess.repairs++}}}
+ sess.idx++;sess.phase='produce';sess.produced='';sess.conf=null;sess.sel=[];sess.picked=[];
+ save(s);
+ if(sess.idx>=sess.queue.length)finish();else renderItem()}
+function finish(){
+ var s=store(),sess=s.session;if(!sess)return;
+ sess.done=true;sess.doneAt=Date.now();s.doneDays[today()]=1;save(s);summary()}
+function summary(){
+ var m=main();if(!m)return;var s=store(),sess=s.session;
+ var res=sess?sess.results.filter(Boolean):[];
+ var score=res.reduce(function(a,r){return a+r.earned},0);
+ var cal=calibration(s),err=errorReport(s),fc=forecast(s);
+ var streak=0,day=new Date();day.setHours(0,0,0,0);
+ while(true){var key=day.getFullYear()+'-'+('0'+(day.getMonth()+1)).slice(-2)+'-'+('0'+day.getDate()).slice(-2);
+   if(s.doneDays[key]){streak++;day=new Date(day.getTime()-DAY)}else break}
+ m.innerHTML='<div class="bf-rr'+(s.mode==='sleep'?' sleep':'')+'">'+header(s,sess)
+  +'<div class="card"><h2>\u2713 Done'+(sess&&sess.date?' \u00b7 '+esc(sess.date):'')+'</h2>'
+  +'<p>Score '+score+' / '+res.length+(res.length?' ('+Math.round(100*score/res.length)+'%)':'')
+  +' \u00b7 streak '+streak+' day(s) \u00b7 '+(sess?sess.repairs:0)+' repair variant(s)</p>'
+  +'<p>Calibration: '+Object.keys(CONF).map(function(c){var r=cal.by[c];
+     return CONF[c].label+' '+(r.n?Math.round(100*r.e/r.n)+'% of '+r.n:'\u2014')}).join(' \u00b7 ')
+  +(cal.brier!=null?' \u00b7 Brier '+cal.brier:'')+'</p>'
+  +'<p>Errors: '+(err.total?CAUSES.filter(function(c){return err.by[c[0]]})
+     .map(function(c){return esc(c[1])+' \u00d7'+err.by[c[0]]}).join(' \u00b7 '):'none tagged yet')+'</p>'
+  +'<p>Tomorrow\u2019s queue is already forming: '+fc.due7+' due within 7 days, '
+  +fc.graduated+' graduated, '+fc.atRiskAtExam+' at risk by exam day without review.</p>'
+  +(s.mode==='sleep'?'<p>\u263e Sleep-friendly finish: one chunk to carry into sleep \u2014 '
+     +esc((chunkFor({k:(sess&&sess.subjects[0])||'civpro',topic:''})||{title:''}).title)+'.</p>':'')
+  +'<div class="row"><button id="bf-rr-again">\u21ba New queue (extra reps)</button>'
+  +'<button id="bf-rr-hub">Daily hub</button>'
+  +'<button id="bf-rr-qt2">\u26a1 Quick Tips</button></div></div></div>';
+ m.querySelector('#bf-rr-again').onclick=function(){start(true)};
+ m.querySelector('#bf-rr-hub').onclick=openHub;
+ m.querySelector('#bf-rr-qt2').onclick=function(){if(window.BFQuickTips)BFQuickTips()};
+ window.scrollTo(0,0);var _m=main();if(_m)_m.scrollIntoView()}
+
+/* ---------- prominent injection: home hero + panel bar ---------- */
+function enhance(p){
+ if(!p)return;var m=p.querySelector('#bf28main');if(!m)return;
+ if(!p.querySelector('.bf-rr-bar')){
+   var bar=d.createElement('div');bar.className='bf-rr-bar';
+   bar.innerHTML='<button data-rr-hub="1" style="font-size:1.05em">\u26a1 Daily Retrieval-Repair \u00b7 one queue</button>';
+   var firstBar=m.parentNode.querySelector('.bf-easy-bar,.bf-top10,.bf-qt-bar');
+   m.parentNode.insertBefore(bar,firstBar||m);
+   bar.querySelector('[data-rr-hub]').onclick=openHub}
+ if(m.querySelector('[data-subj]')&&!m.querySelector('.bf-rr-home')){
+   var s=store(),sess=s.session,sec=d.createElement('div');
+   sec.className='bf-rr bf-rr-home';
+   sec.innerHTML=header(s,sess)
+    +'<div class="row"><button class="big" data-rr-start="1">'
+    +(sess&&sess.done?'\u2713 Done today \u2014 summary'
+      :sess?'\u25b6 Resume \u00b7 '+(sess.queue.length-sess.idx)+' left'
+      :'\u25b6 Start today\u2019s queue (one tap)')+'</button>'
+    +'<button data-rr-hub="1">Calibration \u00b7 errors \u00b7 forecast</button></div>'
+    +'<p>Produce \u2192 confidence \u2192 reveal \u2192 trap feedback \u2192 repair variant \u2192 spaced toward July 2028. '
+    +'Cloze, teach-back, diagram redraw, blank outline, confusable pairs and a writing slice ride inside the same queue.</p>';
+   m.insertBefore(sec,m.firstChild);
+   sec.querySelector('[data-rr-start]').onclick=function(){
+     var s2=store();if(s2.session&&s2.session.done)summary();else start(false)};
+   sec.querySelector('[data-rr-hub]').onclick=openHub}}
+new MutationObserver(function(){enhance(d.querySelector('.bf28'));scanTransforms()})
+ .observe(d.body,{childList:true,subtree:true});
+window.BFDailyRepair=openHub;
+window.BF_RR_API={open:openHub,start:start,summary:summary,store:store,
+ calibration:function(){return calibration(store())},
+ errors:function(){return errorReport(store())},
+ forecast:function(){return forecast(store())},
+ pairs:PAIRS,causes:CAUSES,daysToExam:daysToExam,phase:phase,
+ buildQueue:buildQueue,chooseSubjects:chooseSubjects,chunkFor:chunkFor,
+ navMemoryCard:navMemoryCard,navFlashcards:navFlashcards,navOutline:navOutline,navBlackLetter:navBlackLetter,
+ transformExplanation:transformExplanation,openNotebook:openNotebook,scanTransforms:scanTransforms,
+ notebook:function(){return notebookOf(store())}};
+})();
