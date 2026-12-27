@@ -2279,7 +2279,7 @@ function bfFreshX() {
     settings: { theme: "dark", font: "m", nyOnly: false, secondChance: true },
     pod: {}, essayDrafts: {}, essayGrades: {}, checklists: {}, pomo: null,
     backupAt: null, teach: {}, sim: {}, irac: {}, ptDrafts: {}, sleepUntil: 0, audioCards: {},
-    adapt: null, essayRubric: {}, hlCards: [], hlNotebook: [] };
+    adapt: null, essayRubric: {}, hlCards: [], hlNotebook: [], quickTips: {} };
 }
 function bfEnsureX() {
   if (!P.x || typeof P.x !== "object") P.x = bfFreshX();
@@ -3286,7 +3286,8 @@ function bfRenderHub(hub) {
       "</div>";
   } else if (hub === "learn") {
     var cont = bfPodContinue();
-    html = backHead("Learn") + '<div class="stack">' + bfSection("Cards & Audio — grouped by subject") +
+    html = backHead("Learn") + '<div class="stack">' + bfSection("Memory Ladders — all 9 subjects") + bfScreenRow("quickTips", "Quick Tips — Memory Ladders", "Number chunks, mnemonics, ladders and flowcharts for every subject (14–21–28 / 30–60–90 pattern) — read, drill, quiz, listen", "") +
+      bfSection("Cards & Audio — grouped by subject") +
       bfRow("cardsSetup", "Flashcards", "Flip, then Know or Don't know — memory hook on every card; Again/Hard/Good/Easy schedules review", CARDS.length) +
       bfRow("bfAudioOpen", "Audio Flashcards — Hands-Free Listen", "Front read aloud, think pause, then the answer — speed, shuffle, deck select, Know / Don't know", CARDS.length) +
       bfRow("podcasts", "Podcasts", "Listen or read — continue where you left off, sleep timer, transcript highlighting (approx.)", PODCASTS.length) +
@@ -3320,7 +3321,7 @@ function bfRenderHub(hub) {
       (P.mc.length ? bfRow("mistakesCards", "Mistakes Cards", "Cards you marked Don't know", P.mc.length) : "") +
       bfRow("bfStart", "Spaced Repetition — Due Cards", dueC ? dueC + " cards due now" : "No cards due right now", dueC, ' data-kind="srsC"') +
       bfRow("bfStart", "Spaced Repetition — Due Questions", dueQ ? dueQ + " questions due now" : "No questions due right now", dueQ, ' data-kind="srsQ"') +
-      bfSection("Study Smarter") + bfScreenRow("top10", "Study Smarter — Top 10 + 10 + Next 10", "Mistake notebook · spaced repetition · weak drill · mistake flashcards · audio recap · NY vs federal · confidence · exam timer · explanation search · heat map · elimination strikes · distractor autopsy · mixed sprint · lecture chapters · teach-back · second-chance · highlight cards · transcript search · shortcuts · offline", "") +
+      bfSection("Study Smarter") + bfScreenRow("improve10", "10 Improvements — Weakness Map to Streak", "Weakness map · NextGen simulator · one-tap weak review · essay issue drill · NY distinctions · Quick Tips hooks · confidence calibration · audio weak recap · global search · streak & mastery", "10") + bfScreenRow("top10", "Study Smarter — Top 10 + 10 + Next 10", "Mistake notebook · spaced repetition · weak drill · mistake flashcards · audio recap · NY vs federal · confidence · exam timer · explanation search · heat map · elimination strikes · distractor autopsy · mixed sprint · lecture chapters · teach-back · second-chance · highlight cards · transcript search · shortcuts · offline", "") +
       bfSection("Progress") + bfScreenRow("analytics", "Analytics", "Mastery %, heatmap, time, slow list, trap report, confidence calibration" +
         (pred.ready ? " · practice estimate " + pred.low + "–" + pred.high + "%" : ""), "") +
       bfScreenRow("traps", "Trap Library", (bfSub().traps || []).length + " exam traps — read the ones for your weakest subject", (bfSub().traps || []).length || "") +
@@ -3995,6 +3996,11 @@ function bfRender(screen) {
     case "hub": return bfRenderHub(S.hub || "practice");
     case "analytics": return bfRenderAnalytics();
     case "top10": return bfRenderTop10();
+    case "quickTips": return bfRenderQuickTips();
+    case "quickSubject": return bfRenderQuickSubject();
+    case "quickDrill": return bfRenderQuickDrill();
+    case "quickQuiz": return bfRenderQuickQuiz();
+    case "improve10": return bfRenderImprove10();
     case "patterns": return bfRenderPatterns();
     case "audioCards": return bfRenderAudioCards();
     case "rules": return bfRenderRules();
@@ -4034,6 +4040,8 @@ function bfRender(screen) {
   }
 }
 function bfBack() {
+  if (S.screen === "quickDrill" || S.screen === "quickQuiz") { go({ screen: "quickSubject", qtSubject: S.qtSubject }); return true; }
+  if (S.screen === "quickSubject") { go({ screen: "quickTips" }); return true; }
   if (S.screen === "hub") { bfHub = null; go({ screen: "home" }); return true; }
   if (S.screen === "caseDetail") { go({ screen: "cases" }); return true; }
   if (S.screen === "essayCompare") {
@@ -4044,7 +4052,7 @@ function bfBack() {
     "alarm", "transfer", "notebook", "mistakesEmpty", "analytics", "rules", "cases", "glossary", "diagrams",
     "mnemonics", "youtube", "mpre", "nyle", "searchAll", "saved", "simulator", "issue", "irac", "pt",
     "teach", "pomodoro", "backup", "settings", "checklists", "shortcuts", "bfMsg", "drill", "patterns", "audioCards", "top10",
-    "outlines", "blackletter", "nydist", "traps", "subjChecklists", "lectures", "essayRubric"];
+    "outlines", "blackletter", "nydist", "traps", "subjChecklists", "lectures", "essayRubric", "quickTips", "improve10"];
   if (bfHub && hubScreens.indexOf(S.screen) >= 0) {
     if (S.screen === "notebook") nbStopAudio();
     if (S.screen === "audioCards") bfAudioStop();
@@ -4424,6 +4432,7 @@ function bfToggleIn(list, id) {
   if (i >= 0) list.splice(i, 1); else list.push(id);
 }
 function bfClick(act, el) {
+  if (act.indexOf("bfQT") === 0) return bfQTClick(act, el);
   var x = bfX(), key, id;
   if (act.indexOf("bfHl") === 0 ||
       (act === "bfSearchOpen" && el.getAttribute("data-kind") === "hl")) return bfHlClick(act, el);
@@ -7072,6 +7081,697 @@ function bfN10Click(el) {
   return false;
 }
 
+/* BF-QT-START */
+/* ============================================================
+   Quick Tips / Memory Ladders + 10-improvements dashboard
+   (Dec 27, 2026) — APP ONLY, inside existing hubs, no new tab.
+   Content: paraphrased in BarForge's own words from the Quick
+   Tips document Gio provided (UWorld Legal Quick Tips, source
+   links kept per subject); Business Associations + Family Law
+   are BarForge-created in the same pattern (the document has
+   no such sections). Criminal Law + Procedure are one app
+   subject. Nothing here is official NCBE material.
+   State: P.x.quickTips only — LS_KEY, progress, fixed tests,
+   resume and Mistakes-Only untouched.
+   ============================================================ */
+var BF_QT = [
+{ s: "Civil Procedure", icon: "⚖️",
+  w: "Legacy MBE weight: jurisdiction & venue, pretrial, and motions ≈22% each (5–6 Qs); Erie/law applied, jury trial, verdicts & judgments, appealability ≈8% each (2–3).",
+  src: ["https://legal.uworld.com/blog/bar-review/civ-pro-quick-tip-keeping-track-of-deadlines/",
+        "https://legal.uworld.com/blog/legal/civ-pro-quick-tip-going-through-the-motions/",
+        "https://legal.uworld.com/blog/legal/civ-pro-quick-tip-keeping-erie-from-getting-eerie/",
+        "https://legal.uworld.com/blog/bar-review/civil-procedure-quick-tip-the-curious-case-of-supplemental-jurisdiction/",
+        "https://legal.uworld.com/blog/mbe-exam/civil-procedure-quick-tip-appellate-standards-of-review/"],
+  chunks: [
+  { t: "Deadline chunks: 14–21–28 / 30–60–90", k: "Numbers", h: "Two ladders only: multiples of 7, then multiples of 30. Hang every deadline on its rung.",
+    items: ["14 days — answer after a Rule 12 — Defenses and Objections motion is denied; amended pleading after a Rule 12 motion; court-ordered reply to an answer",
+            "21 days — answer a complaint when service was not waived; amend once as of right after serving a pleading or Rule 12 motion",
+            "28 days — renewed Rule 50 — Judgment as a Matter of Law motion and Rule 59 — New Trial motion, both counted from judgment",
+            "30 days — notice of appeal (civil); answers to interrogatories, document requests, requests for admission",
+            "60 days — answer after waived service; answer by the United States; notice of appeal when the U.S. is a party",
+            "90 days — serve summons + complaint after filing, or face dismissal / court-ordered service"],
+    trap: "Waiver flips 21 → 60. The United States also gets 60, both to answer and to appeal." },
+  { t: "Motions by stage + posttrial A CRANE", k: "Mnemonic", h: "Three stages: pretrial kills or narrows, trial tests the proof, posttrial repairs the judgment.",
+    items: ["Pretrial: default judgment; Rule 12 — Defenses and Objections (jurisdiction, venue, service, required party, failure to state a claim); judgment on the pleadings; voluntary/involuntary dismissal; summary judgment — no genuine dispute of material fact + entitled to judgment as a matter of law",
+            "Trial: Rule 50 — Judgment as a Matter of Law when no reasonable jury could find for the other side",
+            "Posttrial = A CRANE: Attorney's fees · Correct a clerical mistake · Renewed JMOL · Alter/amend judgment · New trial · Extraordinary relief (Rule 60 — Relief from a Judgment grounds)"],
+    trap: "Summary judgment looks at evidence outside the pleadings; judgment on the pleadings does not." },
+  { t: "Erie flowchart", k: "Flowchart", h: "Only in diversity (complete diversity + more than $75,000). Ask: is there a valid federal directive on point?",
+    items: ["1. Federal law on point and arguably procedural, without shrinking a substantive right → federal law governs (housekeeping: manner and means)",
+            "2. No federal directive → state law governs if the choice is outcome-determinative and no strong federal interest pushes back",
+            "3. Harmony → apply both. Pure substance (elements, defenses, damages caps) → state; pure procedure → federal",
+            "Twin aims behind it all: discourage forum-shopping and unequal administration of the laws"],
+    trap: "Erie never applies to a federal-question claim — diversity only." },
+  { t: "Supplemental jurisdiction 5-step ladder", k: "Ladder", h: "28 U.S.C. § 1367 — Supplemental Jurisdiction. Walk the steps in order; stop at the first no.",
+    items: ["1. Claim already inside original jurisdiction? Then it stands alone",
+            "2. Same case or controversy — common nucleus of operative fact with the anchor claim? If no, stop",
+            "3. Anchor based only on diversity? If not, skip to step 5",
+            "4. Diversity-only bar: plaintiff claims against parties joined under Rule 14 — Third-Party Practice, Rule 19 — Required Joinder, Rule 20 — Permissive Joinder, Rule 24 — Intervention that would break complete diversity are barred; defendant claims are not. Allapattah: a Rule 20 co-plaintiff under $75,000 may ride if complete diversity holds and one plaintiff clears the amount",
+            "5. Court may still decline: novel/complex state issue, state claim predominates, anchor claims dismissed, exceptional circumstances"],
+    trap: "The $75,000 floor belongs to diversity, not to the supplemental claim itself." },
+  { t: "Jurisdiction number chunks", k: "Numbers", h: "$75,000 + complete diversity; removal 30 days, diversity removal capped at 1 year.",
+    items: ["Diversity: complete diversity (every plaintiff vs every defendant) + amount in controversy exceeding $75,000, exclusive of interest and costs",
+            "Removal: 30 days from service / from when removability first appears; diversity cases generally not removable more than 1 year after filing; forum-defendant rule bars diversity removal if a properly joined defendant is a forum citizen",
+            "Personal jurisdiction: general = at home (domicile / incorporation + principal place of business); specific = purposeful direction + claim arising from those contacts + fairness",
+            "Venue: where a defendant resides (if all in one state), where a substantial part of events occurred, or fallback where a defendant is subject to personal jurisdiction"],
+    trap: "Aggregation: one plaintiff may add claims against one defendant; separate plaintiffs generally may not add theirs together." },
+  { t: "Standards of review ladder", k: "Ladder", h: "Deference rises as you go down: law → facts → discretion.",
+    items: ["Questions of law → de novo (no deference)",
+            "Findings of fact (bench trial) → clear error; jury verdicts → substantial evidence / reasonable-jury test",
+            "Discretionary rulings (discovery, sanctions, new trial) → abuse of discretion",
+            "Final-judgment rule: appeal after final decision; collateral-order and Rule 54(b) — Judgment on Multiple Claims certification are narrow exits; interlocutory appeal needs certification + permission"],
+    trap: "Preservation: unobjected errors are reviewed, if at all, for plain error — object or lose it." },
+  { t: "Discovery & pretrial chunks", k: "Chunk", h: "Scope = nonprivileged, relevant, proportional. Privilege and work product are the walls.",
+    items: ["Rule 26 — Duty to Disclose / Discovery Scope: initial disclosures, then proportional discovery of nonprivileged matter relevant to a claim or defense",
+            "Work product: materials prepared in anticipation of litigation — fact work product yields on substantial need; opinion work product (mental impressions) is near-absolute",
+            "Rule 37 — Failure to Make Disclosures or Cooperate in Discovery: sanctions ladder from expenses to striking pleadings/default — willfulness matters",
+            "Rule 16 — Pretrial Conferences; Scheduling; Management order controls the case clock; Rule 11 — Signing Pleadings certifies nonfrivolous, warranted filings (21-day safe harbor to withdraw)"],
+    trap: "Relevance for discovery is broader than admissibility at trial — inadmissible is not the same as undiscoverable." }
+  ]},
+{ s: "Constitutional Law", icon: "🏛️",
+  w: "Legacy MBE weight: individual rights ≈50% (12–13 Qs); judicial review, separation of powers, federalism ≈17% each (4–5).",
+  src: ["https://legal.uworld.com/blog/bar-review/consitutional-law-quick-tip-political-question/",
+        "https://legal.uworld.com/blog/bar-review/constitutional-law-quick-tip-state-immunity-under-the-11th-amendment/",
+        "https://legal.uworld.com/blog/bar-review/con-law-quick-tip-free-speech-and-its-scope-of-protection/",
+        "https://legal.uworld.com/blog/bar-review/con-law-quick-tip-equal-protection/"],
+  chunks: [
+  { t: "Scrutiny 3-level ladder", k: "Ladder", h: "Strict → intermediate → rational basis. Name the class/right first, the test follows.",
+    items: ["Strict: compelling interest + narrowly tailored (least restrictive means) — fundamental rights, suspect classes (race, national origin, alienage generally)",
+            "Intermediate: important interest + substantially related — quasi-suspect classes (sex, legitimacy); sex classifications need an exceedingly persuasive justification",
+            "Rational basis: legitimate interest + rationally related — everything else; challenger usually loses, animus still fails"],
+    trap: "The government carries the burden at strict/intermediate; the challenger carries it at rational basis." },
+  { t: "Standing 3 + 2 bars", k: "Numbers", h: "Injury, causation, redressability — then check the two prudential bars.",
+    items: ["1. Injury in fact: concrete, particularized, actual or imminent",
+            "2. Causation: fairly traceable to the defendant",
+            "3. Redressability: a favorable decision likely fixes it",
+            "Bars: no third-party standing (narrow exceptions), no generalized grievances; mootness and ripeness police timing"],
+    trap: "Taxpayer standing is the classic generalized grievance — almost never enough by itself." },
+  { t: "Commerce power 3 categories", k: "Chunk", h: "Channels, instrumentalities, substantial effects.",
+    items: ["Channels of interstate commerce (highways, waterways, internet)",
+            "Instrumentalities — persons and things moving in commerce",
+            "Activities that substantially affect interstate commerce; economic activity may be aggregated, noneconomic activity generally may not",
+            "Necessary and Proper Clause — Article I, Section 8 lets Congress choose means rationally related to an enumerated end"],
+    trap: "Congress may not commandeer state legislatures or officers — anti-commandeering is a federalism wall, not a commerce test." },
+  { t: "Speech: FIDO + forum ladder", k: "Mnemonic", h: "First sort the speech, then sort the place.",
+    items: ["Unprotected = FIDO: Fighting words / true threats · Incitement (imminent lawless action, likely) · Defamation · Obscenity — regulable, analysis ends",
+            "Commercial speech: unlawful/fraudulent = unprotected; otherwise intermediate scrutiny — substantial interest, directly advances it, no more extensive than necessary",
+            "Protected speech: content-based = strict scrutiny; content-neutral time/place/manner = intermediate + ample alternative channels",
+            "Forums: traditional/designated public = strict for content rules; limited/nonpublic = reasonable + viewpoint-neutral"],
+    trap: "Viewpoint discrimination fails in every forum, even a nonpublic one." },
+  { t: "Equal Protection 4-step flowchart", k: "Flowchart", h: "Discrimination? Actor? Class/right? Test?",
+    items: ["1. Government treating similarly situated people differently?",
+            "2. Actor: federal → Fifth Amendment — Due Process Clause equal-protection component; state/local → Fourteenth Amendment — Equal Protection Clause. Same analysis either way",
+            "3. Fundamental right or suspect class → strict; quasi-suspect → intermediate; neither → rational basis",
+            "4. Apply the test with the right burden-bearer (see scrutiny ladder)"],
+    trap: "Disparate impact alone is not enough — discriminatory purpose must be shown for a constitutional claim." },
+  { t: "Political question + state action", k: "Chunk", h: "Two gates before the merits: justiciability and government action.",
+    items: ["Political question: issue textually committed to another branch, or no judicially manageable standards → dismiss. Classics: foreign-government recognition, partisan gerrymandering, impeachment procedures, amendment ratification, republican-form guarantee",
+            "State action: the Constitution binds government, not private actors — exceptions: public function (traditionally + exclusively state) and significant state involvement/encouragement",
+            "Eleventh Amendment — State Sovereign Immunity: states immune from private suits in federal court; exits = consent/waiver, valid abrogation under the Thirteenth/Fourteenth/Fifteenth Amendments, Ex parte Young prospective injunctive relief against an official, suits by the U.S. or another state, local governments (no immunity)"],
+    trap: "Congress cannot abrogate state immunity with ordinary Article I powers like commerce — only Civil War Amendment enforcement." },
+  { t: "Due process chunks", k: "Chunk", h: "Procedural = notice + hearing. Substantive = fundamental right or not.",
+    items: ["Procedural due process: life/liberty/property deprivation needs adequate notice and a meaningful opportunity to be heard; balancing test weighs private interest, risk of error, government interest",
+            "Substantive: fundamental rights (marriage, contraception, parental care, voting, interstate travel) → strict scrutiny; economic liberty → rational basis",
+            "Takings: per se = physical occupation, total economic wipeout, exaction without nexus/proportionality; otherwise multi-factor balancing; just compensation = fair market value"],
+    trap: "A property interest needs a legitimate claim of entitlement from state law — a mere expectation is not property." }
+  ]},
+{ s: "Contracts", icon: "📜",
+  w: "Legacy MBE weight: formation ≈25% and performance/breach/discharge ≈25% (6–7 each); defenses, content/meaning, remedies, third parties ≈12.5% each. About 1/4 of questions are UCC Article 2 — Sale of Goods.",
+  src: ["https://legal.uworld.com/blog/bar-review/contracts-quick-tip-damages-for-breach-of-contract/",
+        "https://legal.uworld.com/blog/bar-review/contracts-quick-tip-remedies-when-there-is-no-contract/",
+        "https://legal.uworld.com/blog/bar-review/contract-law-quick-tip-mailbox-rule/",
+        "https://legal.uworld.com/blog/mbe-exam/contracts-quick-tip-can-an-acceptance-revise-or-add-terms/"],
+  chunks: [
+  { t: "First question: common law or UCC?", k: "Flowchart", h: "Goods → UCC Article 2 — Sale of Goods. Services/land → common law. Mixed → predominant purpose.",
+    items: ["Mirror image (common law): changed terms = rejection + counteroffer",
+            "UCC 2-207 (Article 2 — Sale of Goods): acceptance with new/different terms can still form a contract; between merchants new terms enter unless offer limits acceptance, material alteration, or timely objection; different terms knock each other out in most courts",
+            "Firm offer (UCC): merchant's signed writing to hold an offer open is irrevocable up to 3 months, no consideration needed",
+            "Modification: common law needs new consideration; UCC needs good faith only (writing if price as modified is $500+)"],
+    trap: "Decide the governing law before analyzing any term — half the traps live there." },
+  { t: "MYLEGS — Statute of Frauds", k: "Mnemonic", h: "Six categories need a signed writing with the essential terms.",
+    items: ["M — Marriage (consideration for marriage)", "Y — Year: cannot be performed within 1 year of making",
+            "L — Land: interests in real property", "E — Executor: promise to pay estate debts personally",
+            "G — Goods $500 or more (UCC)", "S — Suretyship: answering for another's debt",
+            "Exits: part performance (land), specially manufactured goods, admission in pleadings/testimony, merchant confirmation memo unobjected-to within 10 days"],
+    trap: "The writing need not be one document or be made at formation — but it must be signed by the party to be charged." },
+  { t: "Formation 3 + mailbox rule", k: "Numbers", h: "Offer + acceptance + consideration. Acceptance by mail counts on dispatch.",
+    items: ["Offer: manifestation of willingness to bargain, definite enough; advertisements are usually invitations",
+            "Acceptance: mirror image at common law; silence rarely accepts; unilateral offer accepts by performance",
+            "Consideration: bargained-for exchange; past consideration and pre-existing duty do not count (exceptions: unforeseen circumstances, third-party duty)",
+            "Mailbox: acceptance effective on dispatch; rejection/revocation effective on receipt. Rejection mailed first → first received controls; acceptance mailed first → contract on dispatch (estoppel if rejection arrives first and offeror relies)"],
+    trap: "Option contract and detrimental-reliance offers are irrevocable — revocation by mail still only bites on receipt." },
+  { t: "Damages 3 interests + 3 parts", k: "Numbers", h: "Expectation is the default; reliance and restitution are fallbacks.",
+    items: ["Expectation = position as if performed: general (promised value − received value) + consequential (foreseeable special losses, Hadley) + incidental (reasonable costs of dealing with breach)",
+            "Reliance = position as if no contract (expenses wasted); use when expectation is too speculative",
+            "Restitution = benefit conferred on the breaching party, disgorged",
+            "Limits: foreseeability, certainty, mitigation (avoidable consequences); valid liquidated damages clause caps recovery at its amount — reasonable forecast, hard-to-estimate harm, not a penalty"],
+    trap: "Emotional-distress and punitive damages are generally unavailable for ordinary contract breach." },
+  { t: "No contract? 2 doctrines", k: "Chunk", h: "Promise made → promissory estoppel. No promise → quasi-contract.",
+    items: ["Promissory estoppel: promise the promisor should expect to induce reliance + reasonable detrimental reliance + injustice avoidable only by enforcement; recovery usually reliance measure",
+            "Quasi-contract: valuable benefit conferred without gratuitous intent + unjust for recipient to keep it unpaid; recovery = fair value of the benefit",
+            "Defenses chunk: incapacity, duress, undue influence, misrepresentation, mistake (mutual = voidable; unilateral rarely), unconscionability, illegality, Statute of Frauds"],
+    trap: "Quasi-contract is not a contract at all — it is a restitution remedy imposed by law." },
+  { t: "Performance, breach, discharge ladder", k: "Ladder", h: "Conditions first, then substantial performance, then material breach.",
+    items: ["Express condition: strict compliance required; constructive condition: substantial performance suffices",
+            "Material breach → nonbreaching party may suspend, cancel, and sue for total breach; minor breach → damages only, must keep performing",
+            "Anticipatory repudiation: clear, unequivocal refusal before performance is due → sue now or wait; retraction works until reliance/material change",
+            "Discharge: accord & satisfaction, novation (new party), substituted contract, impossibility / impracticability / frustration of purpose (basic assumption, no fault, risk not assumed)"],
+    trap: "UCC perfect-tender rule for goods vs common-law substantial performance — another governing-law fork." },
+  { t: "Third parties + assignment chunks", k: "Chunk", h: "Intended beneficiaries can sue; incidental ones cannot.",
+    items: ["Intended beneficiary (creditor or donee): rights vest on assent, reliance, or suit — then original parties cannot modify away",
+            "Assignment of rights: generally free unless materially changes obligor's duty/risk, personal services, or valid anti-assignment clause (UCC limits those clauses)",
+            "Delegation of duties: allowed unless personal skill/judgment or contract bars it; delegator stays liable absent novation",
+            "Parol evidence: integrated writing bars prior/contemporaneous terms that contradict it; complete integration bars consistent additional terms too; interpretation, subsequent modification, and conditions precedent still come in"],
+    trap: "An assignee takes subject to defenses the obligor had against the assignor — assignment never improves the claim." }
+  ]},
+{ s: "Criminal Law & Procedure", icon: "🚨",
+  w: "One app subject. Legacy MBE weight: constitutional protection of the accused ≈50% (12–13 Qs); homicide, other crimes, inchoate/parties, general principles ≈12.5% each (3–4).",
+  src: ["https://legal.uworld.com/blog/bar-review/criminal-law-quick-tip-distinguishing-between-larceny-related-crimes/",
+        "https://legal.uworld.com/blog/bar-review/criminal-law-quick-tip-conspirator-v-accomplice/",
+        "https://legal.uworld.com/blog/bar-review/criminal-procedure-quick-tip-this-is-double-jeopardy/"],
+  chunks: [
+  { t: "Mens rea 4-level ladder", k: "Ladder", h: "Purposely → knowingly → recklessly → negligently (Model Penal Code).",
+    items: ["Purposely: conscious object to cause the result", "Knowingly: practically certain the result follows",
+            "Recklessly: conscious disregard of a substantial, unjustifiable risk",
+            "Negligently: should have been aware of a substantial, unjustifiable risk (gross deviation)",
+            "Strict liability: no mens rea for the element — regulatory/public-welfare offenses; mistake of fact must negate the required mens rea (reasonable mistake for general intent, any honest mistake for specific intent)"],
+    trap: "Specific-intent crimes take voluntary intoxication and unreasonable mistake defenses; general-intent crimes generally do not." },
+  { t: "Homicide ladder", k: "Ladder", h: "Malice is the dividing line; provocation and negligence step it down.",
+    items: ["First-degree murder: premeditated/deliberate, or enumerated felony murder, or lying in wait/poison-type statutes",
+            "Second-degree murder: malice without premeditation — intent to kill, intent to inflict serious bodily harm, depraved-heart recklessness, residual felony murder",
+            "Voluntary manslaughter: intentional killing in heat of passion on adequate provocation, no cooling time",
+            "Involuntary manslaughter: criminal negligence, or misdemeanor-manslaughter",
+            "Felony murder limits: inherently dangerous felony, res gestae (during + flight), merger doctrine bars assault-based predicates; co-felon killings split by agency vs proximate-cause approach"],
+    trap: "Year-and-a-day and causation: the victim's death must be the natural, probable result — intervening gross negligence/medical maltreatment can break the chain, ordinary negligence cannot." },
+  { t: "Theft crimes: possession vs title", k: "Flowchart", h: "Ask what the victim handed over, and how.",
+    items: ["Larceny: trespassory taking + carrying away of another's tangible personal property, intent to permanently deprive",
+            "Larceny by trick: misrepresentation gets possession only; false pretenses: misrepresentation gets title",
+            "Embezzlement: lawful possession first, then fraudulent conversion",
+            "Robbery: larceny from person/presence by force or intimidation beyond the taking itself (mere snatching is not enough unless victim resists)",
+            "Burglary: breaking + entering a dwelling of another at night (common law) with intent to commit a felony inside; modern statutes broaden place/time"],
+    trap: "Lost/abandoned property: intent to steal is judged when the finder takes it — knowing or having a clue to the owner matters." },
+  { t: "Inchoate 3 + parties", k: "Numbers", h: "Solicitation, conspiracy, attempt — plus who else is liable.",
+    items: ["Solicitation: asking/encouraging another to commit a crime, intent they do it; merges into the completed crime",
+            "Conspiracy: agreement + intent (common law: two guilty minds; modern: one guilty mind + overt act). Complete at agreement; does not merge — convict of conspiracy and the target crime",
+            "Attempt: specific intent + substantial step (modern) / dangerous proximity (common law); merges into completed crime; factual impossibility is no defense, legal impossibility is",
+            "Accomplice: aids/encourages before or during, with intent the crime be completed → liable as principal, plus foreseeable crimes in the course of it",
+            "Pinkerton: conspirator liable for co-conspirators' foreseeable crimes in furtherance of the conspiracy"],
+    trap: "Conspiracy is itself a crime; accomplice liability is not — it is a route to liability for someone else's crime." },
+  { t: "Warrant exceptions chunk", k: "Chunk", h: "Search needs a warrant or an exception; seizure needs justification scaled to the intrusion.",
+    items: ["Search incident to lawful arrest (person + wingspan; vehicle only if arrestee unsecured or evidence of crime of arrest inside)",
+            "Automobile: probable cause + vehicle → search whole car and containers that might hold the object",
+            "Plain view, consent (voluntary, scope-limited), exigent circumstances (hot pursuit, emergency, evanescent evidence)",
+            "Terry stop-and-frisk: reasonable suspicion for the stop, separate reasonable suspicion armed/dangerous for the frisk",
+            "Inventory, special needs/administrative, open fields, abandoned property, and no reasonable expectation of privacy (Katz test vs trespass test)"],
+    trap: "A search occurs by physical intrusion to obtain information OR by violating a reasonable expectation of privacy — either test can trigger the Fourth Amendment — Search and Seizure." },
+  { t: "Exclusionary rule 4 exits + Miranda 2 triggers", k: "Numbers", h: "Illegally obtained evidence is out — unless an exit applies.",
+    items: ["Exits: good-faith reliance on a warrant, inevitable discovery, independent source, attenuation; excluded evidence may still impeach a testifying defendant",
+            "Miranda: custody + interrogation — both required. Warnings, then knowing/voluntary waiver; invoke silence/counsel unambiguously; Edwards rule bars police-initiated re-approach after counsel invoked",
+            "Sixth Amendment — Right to Counsel attaches at formal proceedings (indictment, arraignment, initial appearance), offense-specific, all critical stages; lineup post-charge is a critical stage, photo array is not",
+            "Due-process identification: unnecessarily suggestive procedure + substantial likelihood of misidentification → exclude; reliability factors can save it"],
+    trap: "Miranda is prophylactic: voluntary statements taken without warnings are excluded from the case-in-chief but physical fruits and impeachment use follow different rules." },
+  { t: "Double jeopardy flowchart", k: "Flowchart", h: "Same sovereign + same offense + jeopardy attached and ended → barred.",
+    items: ["Attaches: jury sworn, first witness sworn (bench), guilty plea accepted",
+            "Retrial allowed: hung jury, most mistrials (manifest necessity if over defense objection; defense-requested unless provoked), successful appeal for trial error or weight of evidence",
+            "Retrial barred: acquittal, reversal for insufficient evidence (counts as acquittal), same offense under Blockburger elements test",
+            "No problem at all: dual sovereignty (state + federal), civil/administrative penalties, dismissal before jeopardy attached"],
+    trap: "Greater/lesser-included offenses are the same offense for jeopardy — convicting of both for one act is multiple punishment." }
+  ]},
+{ s: "Evidence", icon: "🔍",
+  w: "Legacy MBE weight: relevancy/exclusion ≈33% (8–9 Qs); hearsay ≈25% and presentation of evidence ≈25% (6–7 each); privileges/policy and writings/recordings ≈8% each.",
+  src: ["https://legal.uworld.com/blog/bar-review/evidence-quick-tip-how-to-spot-and-analyze-hearsay/",
+        "https://legal.uworld.com/blog/bar-review/evidence-quick-tip-present-recollection-refreshed-vs-past-recollection-recorded/"],
+  chunks: [
+  { t: "Hearsay 3-step flowchart", k: "Flowchart", h: "Statement? Offered for truth? Exclusion or exception?",
+    items: ["1. Out-of-court statement — oral, written, or nonverbal conduct meant as an assertion (nod, thumbs-up)",
+            "2. Offered to prove the truth of what it asserts? If offered for another purpose (impeachment, notice, verbal act, effect on listener) it is not hearsay",
+            "3. Exclusion (not hearsay) or exception saves it — otherwise excluded",
+            "Hearsay within hearsay: every layer needs its own exclusion/exception"],
+    trap: "Questions and commands usually assert nothing — no statement, no hearsay." },
+  { t: "Not hearsay: 2 exclusions", k: "Numbers", h: "Opposing-party statements and certain prior statements of a testifying declarant.",
+    items: ["Opposing party's statement: own, adopted, authorized, agent/employee within scope, co-conspirator during and in furtherance",
+            "Declarant-witness prior statements (testifies + subject to cross): prior inconsistent statement under oath at a proceeding, prior consistent statement to rebut fabrication/improper motive, prior identification",
+            "FRE 801 — Definitions That Apply to This Article; Exclusions from Hearsay is the home rule — number first, name attached"],
+    trap: "An opposing-party statement need not have been against interest when made — that is the 804 exception, a different animal." },
+  { t: "FRE 803 vs 804 families", k: "Chunk", h: "803 — Exceptions Regardless of Availability. 804 — Exceptions When Declarant Is Unavailable.",
+    items: ["803 core: present sense impression, excited utterance, then-existing state of mind, medical diagnosis/treatment statements, recorded recollection, business records, public records",
+            "804 core 4: former testimony, dying declaration (belief of imminent death; cause/circumstances; homicide or civil case), statement against interest (penal interest needs corroboration in criminal cases), forfeiture by wrongdoing",
+            "Unavailability 5 ways: privilege, refusal despite court order, lack of memory, death/illness, absence despite process",
+            "FRE 807 — Residual Exception: equivalent trustworthiness + notice, use sparingly"],
+    trap: "Present sense impression needs contemporaneity; excited utterance needs stress of a startling event — timing vs trauma." },
+  { t: "Relevance + Rule 403 + policy exclusions", k: "Chunk", h: "Relevant = any tendency. Then balance, then check the policy walls.",
+    items: ["FRE 401 — Test for Relevant Evidence; FRE 402 — General Admissibility of Relevant Evidence; FRE 403 — Excluding Relevant Evidence for Prejudice, Confusion, Waste of Time: probative value substantially outweighed by unfair prejudice/confusion/delay → may exclude",
+            "Character: generally inadmissible to prove conduct in conformity; criminal defendant may open the door (pertinent trait), prosecution rebuts; victim character limits in homicide/sexual-assault cases (rape shield)",
+            "FRE 404(b) — Other Crimes, Wrongs, or Acts: not for propensity, but motive, opportunity, intent, preparation, plan, knowledge, identity, absence of mistake (MIMIC-type uses)",
+            "Policy walls: subsequent remedial measures, settlement offers/negotiations, offers to pay medical expenses, plea discussions, liability insurance — each with a permitted-purpose side door (ownership/control, bias, feasibility if disputed)"],
+    trap: "Rule 403 balancing is 'substantially outweighed' — close calls favor admission." },
+  { t: "Impeachment ladder", k: "Ladder", h: "Attack the witness: bias, senses, contradiction, character for truthfulness, convictions.",
+    items: ["Bias/interest/motive: always relevant, extrinsic proof allowed",
+            "Prior inconsistent statement: FRE 613 — Witness's Prior Statement; extrinsic proof needs chance to explain/deny (opposing-party statement excepted)",
+            "Character for truthfulness: reputation/opinion; specific acts on cross only, no extrinsic proof, good-faith basis required",
+            "Convictions FRE 609 — Impeachment by Evidence of a Criminal Conviction: felonies (balancing; defendant-witness gets stricter test), crimen falsi always in, 10-year staleness limit",
+            "Rehabilitation: prior consistent statement only after credibility attacked as fabricated/improperly motivated — and it must predate the motive"],
+    trap: "Impeaching your own witness is allowed — any party may attack credibility." },
+  { t: "Refresh vs recorded recollection", k: "Flowchart", h: "Memory comes back → witness testifies. Memory stays gone → the record speaks.",
+    items: ["FRE 612 — Writing Used to Refresh a Witness's Memory: any item may jog memory; the item is not the evidence; opponent may inspect, cross on it, and introduce relevant parts",
+            "FRE 803(5) — Recorded Recollection: once knew, now cannot recall well enough, record made/adopted when fresh, accurately reflects knowledge → read into evidence; exhibit only if opponent offers it",
+            "Hook: refresh in the present, or look to the past record"],
+    trap: "The refreshing item need not be admissible itself — but using it hands the opponent inspection rights." },
+  { t: "Privileges, experts, best evidence", k: "Chunk", h: "Privileges block; experts must be reliable; originals prove contents.",
+    items: ["Attorney-client: confidential communications for legal advice; crime-fraud exception; waiver by disclosure/at-issue. Spousal: testimonial privilege (witness-spouse holds it, criminal cases) vs confidential marital communications (both hold, survives marriage)",
+            "Expert FRE 702 — Testimony by Expert Witnesses: qualified, helpful, sufficient facts, reliable principles/methods reliably applied (Daubert factors); lay opinion FRE 701 — Opinion Testimony by Lay Witnesses: rationally based on perception, helpful, no specialized knowledge",
+            "FRE 1002 — Requirement of the Original (best evidence): to prove contents of a writing/recording/photo, produce the original; duplicates generally admissible; FRE 901 — Authenticating or Identifying Evidence: evidence sufficient to support a finding it is what the proponent claims"],
+    trap: "Best evidence applies only when contents are at issue — testifying about an event you saw needs no document." }
+  ]},
+{ s: "Real Property", icon: "🏠",
+  w: "Legacy MBE weight: five even slices ≈20% each (5–6 Qs) — ownership, rights in land, real estate contracts, mortgages/security, titles. Technical vocabulary makes it a detail subject: drill the ladders.",
+  src: ["https://legal.uworld.com/blog/mbe-exam/real-property-quick-tip-a-reminder-on-remainders/",
+        "https://legal.uworld.com/blog/bar-review/real-property-quick-tip-deciphering-recording-acts/",
+        "https://legal.uworld.com/blog/bar-review/real-property-quick-tip-how-to-oust-a-cotenant/",
+        "https://legal.uworld.com/blog/mbe-exam/real-property-quick-tip-how-to-distribute-foreclosure-sale-proceeds/"],
+  chunks: [
+  { t: "Present estates ladder", k: "Ladder", h: "Fee simple absolute at the top; every defeasible fee pairs with a future interest.",
+    items: ["Fee simple absolute: largest estate, potentially infinite, freely alienable/devisable/inheritable",
+            "Fee simple determinable ('so long as / while / until') → possibility of reverter in grantor, automatic reversion",
+            "Fee simple subject to condition subsequent ('but if / provided that' + right to re-enter) → right of entry; grantor must elect to terminate",
+            "Fee simple subject to executory limitation → executory interest in a third party, shifts automatically",
+            "Life estate: measured by a life; waste doctrine (voluntary, permissive, ameliorative) polices the life tenant; fee tail is historical"],
+    trap: "Magic words matter: durational language = determinable/automatic; conditional language + re-entry = condition subsequent/elective." },
+  { t: "Future interests: grantor vs third party", k: "Chunk", h: "Who gets what remains decides the label.",
+    items: ["In the grantor: reversion (after life estate/term), possibility of reverter (after determinable fee), right of entry (after condition subsequent)",
+            "In a third party: remainder (waits politely for the prior estate to end naturally) or executory interest (cuts short or springs)",
+            "Vested remainder: identifiable living person + no condition precedent (indefeasibly vested, vested subject to open, vested subject to complete divestment)",
+            "Contingent remainder: condition precedent and/or unascertained/unborn taker; destructibility is abolished in most states",
+            "Executory interest: shifting (divests another transferee) or springing (divests the grantor)"],
+    trap: "A remainder never follows a fee simple — if the first taker can hold forever, the next interest is executory or nothing." },
+  { t: "Rule Against Perpetuities (RAP)", k: "Numbers", h: "Must vest, if at all, within lives in being + 21 years.",
+    items: ["Applies to: contingent remainders, executory interests, class gifts (all-or-nothing), options/rights of first refusal in many states",
+            "Test at creation: is there any possible scenario, however unlikely, where vesting happens too late? Fertile-octogenarian and unborn-widow traps live here",
+            "Saving devices: wait-and-see / USRAP 90-year period in reform states; NY EPTL 9-1.1 — Rule Against Perpetuities keeps lives + 21 with statutory presumptions",
+            "Charity-to-charity exception; reversion/possibility of reverter/right of entry in the grantor are exempt"],
+    trap: "Vested interests are RAP-proof — only contingent future interests in transferees get tested." },
+  { t: "Recording acts: race / notice / race-notice", k: "Flowchart", h: "Circle the statute's words: 'first record' = race; 'without notice' = notice; both = race-notice.",
+    items: ["Race: first to record wins, even with notice of the earlier deed",
+            "Notice: later bona fide purchaser (BFP) without notice wins, recording or not",
+            "Race-notice: later BFP without notice who also records first wins",
+            "Notice types: actual, record (properly recorded in the chain of title), inquiry (facts that would prompt a reasonable search — possessor on the land, referenced documents)",
+            "Protected only: subsequent purchasers for value. Donees, devisees, and lien creditors generally fall back to first-in-time; shelter rule protects those taking from a BFP; wild deeds (outside chain) give no record notice"],
+    trap: "A BFP must take without notice at the time of conveyance — learning later does not unprotect, learning before paying may." },
+  { t: "Easements PING + scope/termination", k: "Mnemonic", h: "Prescription, Implication, Necessity, Grant — four ways in.",
+    items: ["P — Prescription: open, continuous, hostile use for the statutory period (adverse-possession logic for use, not title)",
+            "I — Implication: prior existing quasi-use, apparent + continuous + reasonably necessary at severance",
+            "N — Necessity: landlocked parcel, strict necessity, ends when necessity ends",
+            "G — Grant: express, in a signed writing satisfying the Statute of Frauds; reservation works too",
+            "Appurtenant (benefits land, runs with it) vs in gross (benefits a person; commercial in-gross assignable). Scope: no surcharge beyond contemplated use. Termination: release, merger, abandonment (intent + act), prescription, estoppel, end of necessity, condemnation"],
+    trap: "A license is revocable permission, not an interest in land — estoppel and coupled-with-an-interest are the exceptions." },
+  { t: "Covenants & equitable servitudes", k: "Chunk", h: "Real covenant = damages. Equitable servitude = injunction. Check the elements for each.",
+    items: ["Real covenant burden runs: writing, intent, touch and concern, horizontal + vertical privity, notice",
+            "Real covenant benefit runs: writing, intent, touch and concern, vertical privity only",
+            "Equitable servitude: writing (or common scheme / implied reciprocal servitude), intent, touch and concern, notice — no privity needed; remedy is injunction",
+            "Defenses/exits: changed conditions (so radical the purpose is defeated), laches, estoppel, abandonment, merger, release; zoning does not override a stricter private covenant"],
+    trap: "Notice can be actual, record, or inquiry — a recorded subdivision restriction binds buyers who never read it." },
+  { t: "Adverse possession OCEAN + cotenant ouster", k: "Mnemonic", h: "Open, Continuous, Exclusive, Actual, Nonpermissive (hostile) — for the statutory period. A-COEH says the same five.",
+    items: ["O — Open and notorious: visible use a true owner would notice", "C — Continuous: as a true owner would use it; tacking allowed with privity between possessors",
+            "E — Exclusive: not shared with the owner or the public generally", "A — Actual: physical entry and use; constructive possession under color of title can extend to the described parcel",
+            "N — Nonpermissive/hostile: without permission; majority view — possessor's good/bad faith usually irrelevant",
+            "Disabilities toll only if present when the claim accrues. Cotenant twist: sole possession is not ouster — a cotenant gains sole title only by ousting the others (denying access / acting adversely) with notice to them"],
+    trap: "Permission kills hostility instantly — and a tenant's possession is the landlord's, not adverse." },
+  { t: "Concurrent ownership + landlord-tenant", k: "Chunk", h: "Three co-ownership forms; four tenancy types. Know severance and survivorship cold.",
+    items: ["Tenancy in common: separate shares, no survivorship, each may possess the whole; joint tenancy: four unities (time, title, interest, possession) + survivorship, severed by conveyance of a share; tenancy by the entirety: married couples, survivorship, no unilateral severance (NY: presumed for spouses taking together)",
+            "Partition: in kind preferred, by sale if impracticable; contribution for necessary repairs/taxes/mortgage interest, not improvements (offset in partition accounting)",
+            "Tenancies: term of years (fixed end), periodic (notice to terminate), at will, at sufferance (holdover — landlord elects eviction or new tenancy)",
+            "Landlord duties: deliver possession, implied warranty of habitability (residential, nonwaivable in most states; NY RPL 235-b — Warranty of Habitability), quiet enjoyment (actual/constructive eviction), no retaliation",
+            "Assignment (whole remaining term; privity of estate with landlord) vs sublease (part of term; no privity); anti-assignment clauses strictly construed; tenant liable on privity of contract absent release/novation"],
+    trap: "Constructive eviction needs landlord-caused substantial interference + tenant actually vacates within a reasonable time." },
+  { t: "Mortgages + foreclosure proceeds ladder", k: "Ladder", h: "First in time, first in right — then pay the ladder in order, each rung in full.",
+    items: ["Mortgage = lien theory in most states (NY included): mortgagor keeps title, mortgagee holds a lien; deed of trust + power of sale elsewhere. Purchase-money mortgage beats prior liens on the purchased land",
+            "Priority: recording acts + first-in-time; future-advance and dragnet clauses, subordination agreements, and marshaling reorder by agreement/equity",
+            "Foreclosure proceeds ladder: 1) sale expenses → 2) the foreclosed mortgage → 3) junior liens in priority order → 4) surplus to the debtor. Senior liens survive and stay on the land",
+            "After sale: foreclosed + junior liens extinguished; deficiency judgment against the debtor (subject to anti-deficiency limits); equitable redemption before sale (pay the debt), statutory redemption after sale only where provided",
+            "Transfer traps: due-on-sale clauses generally enforceable; assumption (buyer personally liable) vs taking subject to (no personal liability); assignment of the note carries the mortgage with it"],
+    trap: "A junior lienholder wiped out by a senior foreclosure is not paid from senior proceeds beyond the ladder — and failure to join a junior lienholder leaves its lien alive." },
+  { t: "Real estate contracts + title chunks", k: "Chunk", h: "Signed writing, marketable title, risk of loss, specific performance — land is unique.",
+    items: ["Statute of Frauds: signed writing with parties, land description, price/essential terms; part performance (payment + possession + improvements) can enforce an oral deal",
+            "Marketable title: free from reasonable doubt — defects, encumbrances, zoning violations (not mere zoning), and breaks in chain breach it; buyer must object and give seller a chance to cure",
+            "Risk of loss: equitable conversion puts it on the buyer at signing in most states (contract controls; Uniform Vendor and Purchaser Risk Act states flip it until possession/title)",
+            "Time is of the essence only if stated or clearly intended; merger: contract promises merge into the deed at closing unless collateral/survival language",
+            "Remedies: specific performance (land is unique), damages (contract price vs market), liquidated earnest-money forfeiture if reasonable; title insurance and recording protect the closing, marketable title protects the contract"],
+    trap: "An encumbrance the buyer expressly agreed to take subject to is not a marketable-title defect." }
+  ]},
+{ s: "Torts", icon: "⚠️",
+  w: "Legacy MBE weight: negligence ≈50% (12–13 Qs); intentional torts, strict/products liability, other torts ≈17% each (4–5).",
+  src: ["https://legal.uworld.com/blog/bar-review/torts-quick-tip-two-kinds-of-intent/",
+        "https://legal.uworld.com/blog/bar-review/torts-quick-tip-types-of-product-defects/",
+        "https://legal.uworld.com/mbe/qod/torts-defenses-to-negligence/"],
+  chunks: [
+  { t: "Negligence 4 elements", k: "Numbers", h: "Duty, breach, causation (actual + proximate), damages. No damages, no negligence claim.",
+    items: ["Duty: reasonable care to foreseeable plaintiffs (Cardozo zone of danger); special duties — land possessors, rescuers, professionals, common carriers (utmost care)",
+            "Breach: reasonable-person standard; negligence per se from an unexcused statutory violation (class of persons + type of harm); res ipsa loquitur (event ordinarily negligent, instrumentality in defendant's control, no plaintiff contribution)",
+            "Actual cause: but-for, or substantial factor for concurrent sufficient causes; alternative liability shifts the burden between two negligent defendants",
+            "Proximate cause: foreseeable type of harm / scope of the risk; superseding intervening acts (criminal, intentional, grossly negligent) can cut liability; eggshell plaintiff for extent of harm"],
+    trap: "Duty is a question of law for the court; breach and causation are usually for the jury." },
+  { t: "Intentional torts 7 + 2 kinds of intent", k: "Numbers", h: "Assault, battery, false imprisonment, IIED, trespass to land, trespass to chattels, conversion.",
+    items: ["Intent = purpose to cause the result OR knowledge with substantial certainty it will occur — either one suffices",
+            "Battery: harmful/offensive contact with the person (including things closely associated); assault: reasonable apprehension of imminent battery",
+            "False imprisonment: confinement within boundaries, awareness or harm; shopkeeper's privilege = reasonable belief + reasonable manner/time",
+            "IIED: extreme and outrageous conduct + intent/recklessness + severe emotional distress; bystander rules are narrower",
+            "Trespass to land: intentional entry (mistake about ownership is no defense); conversion = serious interference forcing a forced sale; trespass to chattels = lesser interference with actual damage/dispossession",
+            "Transferred intent: between the five classic torts (assault, battery, false imprisonment, trespass land/chattels) and between victims"],
+    trap: "Consent, self-defense (proportional), defense of others/property (no deadly force for property alone), necessity (private = pay for damage; public = no pay) — privilege chunk." },
+  { t: "Products liability 3 defects", k: "Numbers", h: "Manufacturing, design, warning — defect when it left the supplier's control.",
+    items: ["Manufacturing defect: deviates from intended design, more dangerous than consumers expect",
+            "Design defect: whole line is dangerous — consumer-expectation test or risk-utility / reasonable-alternative-design test",
+            "Failure to warn: no reasonable warning of a foreseeable, non-obvious risk; no duty to warn of obvious dangers (a knife cuts)",
+            "Theories: strict products liability (commercial supplier, no substantial change, foreseeable use), negligence, warranty; bystanders can recover in strict liability"],
+    trap: "Services are not products — strict liability targets commercial sellers of goods, not one-off casual sellers." },
+  { t: "Strict liability 3 sources", k: "Chunk", h: "Abnormally dangerous activities, animals, defective products.",
+    items: ["Abnormally dangerous: high risk of serious harm that reasonable care cannot eliminate, uncommon activity, inappropriate place (blasting, toxic storage)",
+            "Animals: wild animals — strict for characteristic harms; domestic animals — strict only with known dangerous propensities; trespassing livestock rules vary",
+            "Defenses shrink: comparative fault applies in most states; assumption of risk can bar/reduce; unforeseeable misuse and superseding acts break causation"],
+    trap: "Strict liability still needs causation and damages — it removes fault, not the rest of the claim." },
+  { t: "Plaintiff fault 3 regimes", k: "Ladder", h: "Pure comparative (MBE default) → modified comparative → contributory (nearly extinct).",
+    items: ["Pure comparative: recovery reduced by fault share, even at 99% plaintiff fault",
+            "Modified comparative: barred at more than 50% fault (some states bar at 50% exactly)",
+            "Contributory negligence: any plaintiff negligence bars all recovery; last-clear-chance softened it",
+            "Worked chunk: $100,000 damages, 50/50 fault → $0 contributory, $50,000 pure comparative, $50,000 majority modified",
+            "Assumption of risk: express (enforceable unless public policy) vs implied (folds into comparative fault in most states)"],
+    trap: "Comparative fault also reduces strict-liability and products recoveries in most jurisdictions." },
+  { t: "Defamation + privacy + nuisance", k: "Chunk", h: "False statement of fact, published, fault, damages — then privileges.",
+    items: ["Elements: defamatory false statement of fact about plaintiff, published to a third party who understands it, fault (negligence for private figures; actual malice — knowledge/reckless disregard — for public officials/figures), damages (libel presumed more readily than slander; slander per se categories)",
+            "Defenses: truth (absolute), absolute privilege (judicial/legislative proceedings, spousal), qualified privilege (common interest, lost by malice/excess)",
+            "Privacy 4: intrusion on seclusion, public disclosure of private facts, false light, appropriation of name/likeness",
+            "Nuisance: private = substantial + unreasonable interference with use/enjoyment; public = interference with a public right, private plaintiff needs special injury; coming to the nuisance is a factor, not a bar"],
+    trap: "Opinion based on disclosed true facts is protected; opinion implying false facts is not." },
+  { t: "Damages + wrongful death chunks", k: "Chunk", h: "Compensatory first; punitive needs malice/recklessness; collateral source ignored.",
+    items: ["Compensatory: economic (medical, lost earnings) + noneconomic (pain and suffering); mitigation required; collateral-source rule bars reducing by insurance payouts (many states modified)",
+            "Punitive: willful, wanton, or malicious conduct; due-process ratio limits apply",
+            "Wrongful death: statutory claim for survivors' losses; survival action: decedent's own claim survives to the estate — keep the two claims separate",
+            "Joint and several liability is modified/abolished in many states; contribution and indemnity sort shares among tortfeasors; settlement releases follow the jurisdiction's rule"],
+    trap: "NY note: CPLR Article 16 — Limited Joint and Several Liability caps noneconomic joint liability for defendants 50% or less at fault (exceptions apply)." }
+  ]},
+{ s: "Business Associations", icon: "🏢",
+  w: "BarForge-created in the Quick Tips pattern (not in Gio's document, no legacy MBE weight): a NextGen / essay subject — agency, partnerships, LLCs, corporations, fiduciary duties. NY distinctions flagged where they bite.",
+  src: [],
+  chunks: [
+  { t: "Agency: consent + control", k: "Chunk", h: "No writing or pay needed — manifestation, assent, control.",
+    items: ["Formation: principal manifests assent the agent act on the principal's behalf subject to the principal's control; agent consents",
+            "Actual authority: express + implied (incidental, customary, prior dealings); apparent authority: third party's reasonable belief traceable to the principal's manifestations",
+            "Ratification: principal affirms an unauthorized act with knowledge of material facts — relates back",
+            "Termination: revocation/renunciation, death/incapacity (apparent authority can linger until notice), completion, illegality"],
+    trap: "An agent's own statements cannot create apparent authority — trace it to the principal." },
+  { t: "Principal liability ladder", k: "Ladder", h: "Disclosed → partially disclosed → undisclosed: who is bound, who can sue.",
+    items: ["Disclosed principal: principal bound, agent generally not a party",
+            "Partially disclosed / undisclosed: agent is a party; principal also bound if agent had actual authority (undisclosed-principal limits: contract excludes, personal services, misrepresentation of identity)",
+            "Tort liability: respondeat superior for employees acting within scope (frolic vs detour); independent contractors generally not — nondelegable duties and apparent agency excepted",
+            "Agent duties: loyalty, obedience, care, accounting, no secret profits; principal duties: compensation, reimbursement, indemnity"],
+    trap: "Scope of employment turns on kind of conduct, time/place, and purpose to serve the employer — intentional torts usually fall outside." },
+  { t: "Partnership chunks", k: "Chunk", h: "Two or more co-owners of a business for profit — intent to be partners is not required.",
+    items: ["General partnership: each partner is an agent for partnership business; partners jointly and severally liable for partnership obligations (exhaust partnership assets first in many states)",
+            "Default rules: equal shares of profits/losses and management, no salary, unanimity for acts outside ordinary course; agreement can change most defaults",
+            "Dissociation vs dissolution: partner leaves (wrongful dissociation = damages) vs winding up; apparent authority lingers for 2 years / until notice in RUPA states",
+            "Limited partnership: general partner manages and is liable; limited partners risk only their contribution if they stay passive (modern statutes relax control rule); LLP shields partners from co-partner malpractice-type liability"],
+    trap: "Sharing gross returns or wages does not alone make a partnership; sharing net profits is presumptive evidence." },
+  { t: "LLC chunks", k: "Chunk", h: "Limited liability + pass-through tax + contract freedom. The operating agreement is king.",
+    items: ["Formation: articles/certificate of organization filed; operating agreement governs management (member-managed vs manager-managed), allocations, distributions",
+            "Members not liable for LLC debts solely as members; veil-piercing still possible for fraud/undercapitalization abuse",
+            "Fiduciary duties: default loyalty/care in most states, waivable/modifiable by agreement within limits (Delaware allows broad waiver; NY LLC Law — Limited Liability Company Law is less permissive)",
+            "Transfer: economic interest assignable, management rights only with consent; dissociation and dissolution per agreement/statute"],
+    trap: "NY trap: publication requirement for LLC formation and biennial statements — easy points, easy to miss." },
+  { t: "Corporation formation + veil", k: "Flowchart", h: "File articles, adopt bylaws, issue shares — then respect the form or lose it.",
+    items: ["Formation: articles of incorporation (name, shares, registered agent, incorporators), organizational meeting, bylaws; de facto corporation / corporation by estoppel rescue defective filings",
+            "Promoter liability: personally liable on pre-incorporation contracts unless novation releases; corporation liable only on adoption",
+            "Piercing the veil: alter ego / unity of interest + injustice — commingling, undercapitalization, ignoring formalities, fraud. NY: domination + wrong causing injury",
+            "Ultra vires acts are generally valid against outsiders; shareholders/directors/AG can challenge internally"],
+    trap: "Close corporations may contract around formalities by shareholder agreement — NY BCL — Business Corporation Law § 620 — Agreements as to Voting; Management by Shareholders allows it within limits." },
+  { t: "Directors, officers, shareholders", k: "Chunk", h: "Board manages, officers execute, shareholders elect and approve the big moves.",
+    items: ["Business judgment rule: informed, disinterested, good-faith decisions are protected; duty of care (gross negligence standard in Delaware) + duty of loyalty (self-dealing needs fairness or informed disinterested approval)",
+            "Caremark oversight, Revlon sale duties, entire-fairness review for conflicted-controller deals — name the standard before the facts",
+            "Shareholder voting: record date, quorum, proxies (irrevocable if coupled with interest), cumulative voting if provided; fundamental changes (merger, sale of substantially all assets, dissolution, charter amendment) need board + shareholder approval, dissenters get appraisal where granted",
+            "Derivative vs direct suits: demand on the board or futility pleaded; recovery goes to the corporation in derivative cases"],
+    trap: "A controlling shareholder owes fiduciary duties when exercising control — majority power is not a free pass." },
+  { t: "Securities + distributions numbers", k: "Numbers", h: "10b-5 fraud, Section 16 short-swing, solvency tests for dividends.",
+    items: ["Rule 10b-5 — Employment of Manipulative and Deceptive Devices (Securities Exchange Act): material misstatement/omission, scienter, reliance (fraud-on-the-market), economic loss, loss causation; insider trading = duty + material nonpublic information (classical, misappropriation, tipper/tippee)",
+            "Section 16(b) — Short-Swing Profits: officers/directors/10% holders disgorge profits from buy-sell within 6 months, strict liability",
+            "Distributions/dividends: board discretion protected if solvency tests met (balance-sheet + equity/insolvency tests; NY BCL — Business Corporation Law surplus test); unlawful distributions claw back from directors/shareholders who knew",
+            "Preemptive rights only if charter grants them; stock subscriptions, watered stock, and par-value rules are charter/statute specific"],
+    trap: "Silence is actionable under 10b-5 only with a duty to disclose — insider status or a prior statement needing correction." }
+  ]},
+{ s: "Family Law", icon: "👪",
+  w: "BarForge-created in the Quick Tips pattern (not in Gio's document, no legacy MBE weight): a NextGen / essay subject — marriage, divorce, property division, support, custody. NY distinctions flagged where they bite.",
+  src: [],
+  chunks: [
+  { t: "Marriage validity chunks", k: "Chunk", h: "License + solemnization + capacity. Defects split void vs voidable.",
+    items: ["Requirements: license, ceremony/solemnization, capacity (age, mental), no existing marriage, not within prohibited degrees",
+            "Void marriage: bigamy, incest — invalid from the start, anyone may attack, no divorce needed (annulment/declaration still useful)",
+            "Voidable: underage, incapacity, fraud going to essentials, duress, impotence — valid until annulled, only a spouse may attack, ratification by continued cohabitation",
+            "Common-law marriage: capacity + present agreement + cohabitation + holding out — valid where formed, recognized elsewhere; NY does not create it but recognizes valid out-of-state ones"],
+    trap: "A marriage valid where celebrated is generally valid everywhere — public-policy exceptions are narrow (bigamy, close incest)." },
+  { t: "Divorce grounds ladder", k: "Ladder", h: "No-fault everywhere now; fault still matters for money in some states.",
+    items: ["No-fault: irretrievable breakdown / irreconcilable differences; NY DRL 170 — Action for Divorce includes irretrievable breakdown for 6 months as a ground",
+            "Fault grounds (where kept): adultery, cruelty, abandonment/desertion, imprisonment, habitual drunkenness — defenses: condonation, connivance, recrimination, collusion",
+            "Jurisdiction: domicile of one spouse for status (ex parte divorce); personal jurisdiction needed for support/property orders (divisible divorce); residency waiting periods apply",
+            "Annulment vs divorce vs legal separation: annulment erases, divorce ends, separation keeps marriage but sorts rights"],
+    trap: "Full faith and credit protects a divorce granted by a court with domicile jurisdiction — the other spouse's later collateral attack is limited." },
+  { t: "Property division: equitable vs community", k: "Flowchart", h: "Classify (marital vs separate) → value → divide fairly (or equally).",
+    items: ["Equitable distribution (NY and majority): marital property divided equitably on factors — contributions, duration, earning capacity, waste, tax consequences; title does not control",
+            "Community property (minority): property acquired during marriage is community, generally split equally; separate property = before marriage, gift, inheritance",
+            "Separate property can transmute by commingling or agreement; appreciation from spousal effort during marriage is marital in many states",
+            "Pensions/retirement earned during marriage are marital (deferred distribution or offset); professional licenses/degrees: NY treats enhanced earning capacity as marital property (O'Brien) — most states do not"],
+    trap: "Classify first, divide second — arguing percentages before classification loses the thread." },
+  { t: "Spousal support chunks", k: "Chunk", h: "Need + ability to pay, shaped by the marriage's economics.",
+    items: ["Types: temporary (pendente lite), rehabilitative (time to become self-supporting), permanent (long marriage, limited earning capacity), lump sum / reimbursement",
+            "Factors: duration, standard of living, earning capacities, contributions (including homemaking/career sacrifice), age/health, fault where considered",
+            "Modification: substantial change in circumstances; terminates on death or remarriage of recipient (cohabitation may modify/terminate by statute/agreement)",
+            "NY: maintenance guidelines with a formula for temporary and post-divorce maintenance, duration tied to marriage length; deviation needs stated reasons"],
+    trap: "Property division is generally nonmodifiable; support usually is — the label in the decree controls the future." },
+  { t: "Child custody: best interests", k: "Chunk", h: "Best interests of the child — no parental right beats the standard between parents.",
+    items: ["Legal custody (decisions) vs physical custody (residence); joint or sole each; parenting plans and schedules implement it",
+            "Factors: child's wishes (age-weighted), each parent's fitness and caregiving history, stability/continuity, sibling bonds, domestic violence, willingness to foster the other relationship",
+            "Modification: substantial change + best interests; relocation cases weigh benefits, motives, and feasibility of preserving the other relationship",
+            "Third parties vs parents: fit parent presumed to act in child's best interests (Troxel) — grandparents/nonparents need special circumstances; NY Domestic Relations Law visitation for grandparents/siblings is statutory and narrow"],
+    trap: "Gender and tender-years presumptions are dead — primary-caregiver history is evidence, not a presumption." },
+  { t: "Child support + parentage", k: "Numbers", h: "Guidelines are presumptive; deviation needs written reasons.",
+    items: ["Models: income-shares (majority) or percentage-of-obligor; NY Child Support Standards Act percentages: 17% one child, 25% two, 29% three, 31% four, 35%+ five or more, applied to combined parental income up to the statutory cap",
+            "Modification: substantial change; arrears cannot be retroactively modified (Bradley Amendment); support generally to 18 (NY: 21, with emancipation exceptions)",
+            "Parentage: marital presumption (child born during marriage presumed spouse's), voluntary acknowledgment, genetic testing, equitable estoppel can bar denial after holding out as parent",
+            "Enforcement: income withholding, liens, license suspension, contempt (willful nonpayment + ability to pay); UIFSA — Uniform Interstate Family Support Act sorts interstate orders, one controlling order"],
+    trap: "Visitation and support are independent — withholding one does not excuse the other." },
+  { t: "Agreements: prenup to separation", k: "Ladder", h: "Voluntary + informed + not unconscionable — formality rises with the stakes.",
+    items: ["Premarital agreement: writing, signed; enforceable if voluntary, with fair disclosure (or valid waiver), not unconscionable at execution (UPAA states) — child custody/support terms never binding on the court",
+            "Postnuptial: same fairness scrutiny, often stricter; separation agreements merge or survive into the divorce decree as drafted",
+            "NY trap: DRL 236 — Equitable Distribution; Maintenance and support agreements and prenups need acknowledgment formalities to be enforceable",
+            "Mediation/collaborative divorce: agreements still need court approval where children or support are involved"],
+    trap: "A prenup signed on the wedding eve with no disclosure and no counsel is the classic unenforceable fact pattern." }
+  ]}
+];
+function bfQTState() {
+  var x = bfX();
+  if (!x.quickTips || typeof x.quickTips !== "object") x.quickTips = {};
+  var q = x.quickTips;
+  if (!q.known || typeof q.known !== "object") q.known = {};
+  if (!q.quiz || typeof q.quiz !== "object") q.quiz = { right: 0, total: 0 };
+  return q;
+}
+function bfQTTotal() { return BF_QT.reduce(function (a, s) { return a + s.chunks.length; }, 0); }
+function bfQTKnownCount(subj) {
+  var q = bfQTState(), n = 0;
+  BF_QT.forEach(function (s) {
+    if (subj && s.s !== subj) return;
+    s.chunks.forEach(function (c, i) { if (q.known[s.s + "|" + i]) n += 1; });
+  });
+  return n;
+}
+function bfQTSubject(name) {
+  for (var i = 0; i < BF_QT.length; i++) if (BF_QT[i].s === name) return BF_QT[i];
+  return BF_QT[0];
+}
+function bfQTChunkText(subj, c) {
+  return subj.s + ". " + c.t + ". " + c.h + " " + c.items.join(". ") + ". Trap. " + c.trap;
+}
+function bfRenderQuickTips() {
+  var q = bfQTState();
+  var html = backHead("Quick Tips — Memory Ladders");
+  html += '<p class="small dim" style="margin-top:0;line-height:1.6">Every subject as number chunks, mnemonics, ladders and flowcharts — the Civil Procedure 14–21–28 / 30–60–90 pattern, applied to all nine subjects. Tap a subject, read the chunks, then drill them.</p>';
+  html += '<div class="card"><p style="margin:0;line-height:1.6"><strong class="gold">' + bfQTKnownCount() + " / " + bfQTTotal() +
+    " chunks known</strong>" + (q.quiz.total ? " · quiz " + q.quiz.right + "/" + q.quiz.total + " correct" : "") +
+    '</p><div class="progress" style="margin:.5rem 0 0"><div style="width:' + Math.round(100 * bfQTKnownCount() / bfQTTotal()) + '%"></div></div></div>';
+  html += '<div class="stack mt">' + BF_QT.map(function (s) {
+    var known = bfQTKnownCount(s.s);
+    return '<button type="button" class="rowbtn" data-act="bfQTSubject" data-subject="' + esc(s.s) + '">' +
+      '<span class="grow"><span class="t">' + s.icon + " " + esc(s.s) + '</span><span class="s">' +
+      s.chunks.length + " chunks · " + known + " known — " + esc(s.chunks.map(function (c) { return c.k; }).join(" · ")) +
+      '</span></span><span class="chev" aria-hidden="true">›</span></button>';
+  }).join("") + "</div>";
+  html += '<p class="small dim mt" style="line-height:1.6">Paraphrased in BarForge\'s own words from the Quick Tips document you provided (UWorld Legal Quick Tips; source link on each subject). Business Associations and Family Law are BarForge-created in the same pattern. Study aid only — not official NCBE material.</p>';
+  return html;
+}
+function bfRenderQuickSubject() {
+  var subj = bfQTSubject(S.qtSubject), q = bfQTState();
+  var html = backHead(subj.s + " — Quick Tips");
+  html += '<div class="card"><p class="small" style="margin:0;line-height:1.65"><strong class="gold">What\'s tested.</strong> ' + esc(subj.w) + "</p>" +
+    '<div class="grid2 mt"><button type="button" class="goldbtn" data-act="bfQTDrill" data-subject="' + esc(subj.s) + '">🃏 Drill chunks (' + subj.chunks.length + ")</button>" +
+    '<button type="button" class="ghostbtn" data-act="bfQTQuiz" data-subject="' + esc(subj.s) + '">❓ Quiz me</button></div>' +
+    '<button type="button" class="ghostbtn full mt" data-act="bfQTListenAll" data-subject="' + esc(subj.s) + '">🔊 Listen — all ' + esc(subj.s) + " chunks</button></div>";
+  subj.chunks.forEach(function (c, i) {
+    var known = !!q.known[subj.s + "|" + i];
+    html += '<div class="card mt"><p style="margin:0;line-height:1.5"><span class="badge">' + esc(c.k) + '</span> <strong>' + esc(c.t) + "</strong>" +
+      (known ? ' <span class="gold small">✓ known</span>' : "") + "</p>" +
+      '<p class="small gold" style="margin:.375rem 0 0;line-height:1.6">' + esc(c.h) + "</p>" +
+      '<div class="stack" style="margin-top:.5rem">' + c.items.map(function (it, j) {
+        return '<p class="small" style="margin:0;line-height:1.6;padding:.45rem .6rem;border:1px solid rgba(201,162,39,.25);border-radius:.6rem"><strong class="gold">' + (j + 1) + ".</strong> " + esc(it) + "</p>";
+      }).join("") + "</div>" +
+      '<p class="small dim" style="margin:.5rem 0 0;line-height:1.6">⚠️ Trap: ' + esc(c.trap) + "</p>" +
+      '<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfQTListen" data-subject="' + esc(subj.s) + '" data-i="' + i + '">🔊 Listen</button>' +
+      '<button type="button" class="ghostbtn" data-act="bfQTToggleKnown" data-subject="' + esc(subj.s) + '" data-i="' + i + '">' + (known ? "Mark not known" : "✓ I know this") + "</button></div></div>";
+  });
+  if (subj.src && subj.src.length) {
+    html += '<p class="small dim mt" style="line-height:1.7">Sources (paraphrased): ' + subj.src.map(function (u) {
+      return '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + esc(u.replace("https://legal.uworld.com/", "UWorld Legal — ")) + "</a>";
+    }).join(" · ") + "</p>";
+  } else {
+    html += '<p class="small dim mt" style="line-height:1.6">BarForge-created in the Quick Tips pattern — this subject was not in the document you provided.</p>';
+  }
+  return html;
+}
+function bfRenderQuickDrill() {
+  var subj = bfQTSubject(S.qtSubject), q = bfQTState();
+  var idx = Math.min(S.qtIdx || 0, subj.chunks.length - 1), c = subj.chunks[idx];
+  var html = backHead(subj.s + " — Chunk Drill");
+  html += '<p class="small dim" style="margin-top:0">Chunk ' + (idx + 1) + " of " + subj.chunks.length + " · " + bfQTKnownCount(subj.s) + " known · say it out loud, then reveal</p>";
+  html += '<div class="card center"><span class="badge">' + esc(c.k) + '</span>' +
+    '<p style="font-size:1.2rem;font-weight:700;line-height:1.45;margin:.6rem 0 0">' + esc(c.t) + "</p>" +
+    '<p class="small gold" style="line-height:1.6">' + esc(c.h) + "</p>";
+  if (S.qtReveal) {
+    html += '<div class="stack" style="text-align:left;margin-top:.5rem">' + c.items.map(function (it, j) {
+      return '<p class="small" style="margin:0;line-height:1.6"><strong class="gold">' + (j + 1) + ".</strong> " + esc(it) + "</p>";
+    }).join("") + '</div><p class="small dim" style="text-align:left;line-height:1.6">⚠️ Trap: ' + esc(c.trap) + "</p>";
+  } else {
+    html += '<button type="button" class="goldbtn full mt" data-act="bfQTReveal">Tap to reveal the chunk</button>';
+  }
+  html += "</div>";
+  html += '<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfQTGrade" data-known="0">Don\'t know yet</button>' +
+    '<button type="button" class="goldbtn" data-act="bfQTGrade" data-known="1">✓ Know it</button></div>' +
+    '<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfQTListen" data-subject="' + esc(subj.s) + '" data-i="' + idx + '">🔊 Listen</button>' +
+    '<button type="button" class="ghostbtn" data-act="bfQTSubject" data-subject="' + esc(subj.s) + '">All ' + esc(subj.s) + " chunks</button></div>";
+  return html;
+}
+function bfQTQuizQuestion(subj, seed) {
+  /* Deterministic rotation: chunk seed % n, item rotates by seed; distractors are sibling chunks. */
+  var ci = seed % subj.chunks.length, c = subj.chunks[ci];
+  var item = c.items[seed % c.items.length];
+  var opts = [ci];
+  for (var d = 1; opts.length < Math.min(4, subj.chunks.length); d++) {
+    var cand = (ci + d * 2 + 1) % subj.chunks.length;
+    if (opts.indexOf(cand) < 0) opts.push(cand);
+    if (d > 12) break;
+  }
+  var rot = seed % opts.length;
+  opts = opts.slice(rot).concat(opts.slice(0, rot));
+  return { ci: ci, item: item, opts: opts, answer: opts.indexOf(ci) };
+}
+function bfRenderQuickQuiz() {
+  var subj = bfQTSubject(S.qtSubject), q = bfQTState();
+  var seed = S.qtSeed || 0, qq = bfQTQuizQuestion(subj, seed);
+  var html = backHead(subj.s + " — Chunk Quiz");
+  html += '<p class="small dim" style="margin-top:0">Question ' + (seed + 1) + " · lifetime quiz " + q.quiz.right + "/" + q.quiz.total + " correct</p>";
+  html += '<div class="card"><p class="small dim" style="margin:0">Which ' + esc(subj.s) + " chunk does this belong to?</p>" +
+    '<p style="line-height:1.65;margin:.5rem 0 0">' + esc(qq.item) + "</p></div>";
+  html += '<div class="stack mt">' + qq.opts.map(function (oi, j) {
+    var picked = S.qtPicked != null, isRight = j === qq.answer, isPick = j === S.qtPicked;
+    var style = picked && isRight ? ' style="border-color:#34d399"' : (picked && isPick ? ' style="border-color:#f87171"' : "");
+    return '<button type="button" class="rowbtn" data-act="bfQTAnswer" data-i="' + j + '"' + style + (picked ? " disabled" : "") +
+      '><span class="grow"><span class="t">' + "ABCD"[j] + ". " + esc(subj.chunks[oi].t) + "</span>" +
+      (picked && isRight ? '<span class="s">✓ ' + esc(subj.chunks[oi].h) + "</span>" : "") +
+      "</span></button>";
+  }).join("") + "</div>";
+  if (S.qtPicked != null) {
+    html += '<p class="small mt" role="status" style="line-height:1.6">' +
+      (S.qtPicked === qq.answer ? "✅ Correct — chunk locked in." : "❌ Not that one — the green chunk is home. Drill it once and it sticks.") +
+      '</p><div class="grid2 mt"><button type="button" class="goldbtn" data-act="bfQTNextQ">Next question</button>' +
+      '<button type="button" class="ghostbtn" data-act="bfQTSubject" data-subject="' + esc(subj.s) + '">Back to chunks</button></div>';
+  }
+  return html;
+}
+/* ---- 10-improvements dashboard: surfaces existing features, no duplicates ---- */
+function bfRenderImprove10() {
+  var rows = bfSubjectStats(), weak = bfWeakSubjects();
+  var weakest = weak.length ? weak[0] : null;
+  var trap = bfTrapReport();
+  var confUsed = trap.confRows.reduce(function (a, r) { return a + r.n; }, 0);
+  var mastery = rows.length ? Math.round(rows.reduce(function (a, r) { return a + r.mastery; }, 0) / rows.length) : 0;
+  var nyCount = (bfSub().nyDistinctions || []).length;
+  var recapSubj = weakest ? weakest.subject : "Civil Procedure";
+  var eps = PODCASTS.filter(function (e) { return e.subject === recapSubj && !e.deep && e.audio; })
+    .sort(function (a, b) { return a.dur - b.dur; });
+  var recap = eps.length ? eps[0] : null;
+  var html = backHead("10 Improvements");
+  html += '<p class="small dim" style="margin-top:0;line-height:1.6">One tap each — every row opens the existing BarForge feature with your live numbers. Nothing here resets progress.</p><div class="stack">';
+  html += bfRow("bfScreen", "1 · Weakness Map", weakest ? "Weakest now: " + weakest.subject + (weakest.acc == null ? " (no answers yet)" : " · " + Math.round(weakest.acc * 100) + "%") + " — subject + topic heat map, red is weak" : "Subject + topic heat map, red is weak", "", ' data-screen="analytics"');
+  html += bfScreenRow("simulator", "2 · NextGen Simulator", "Mixed single, select-two and short-answer under one clock (simulator-lite, not the official exam)", "");
+  html += bfRow("bfStart", "3 · One-Tap Weak Review", "20 questions from your weakest subjects + mistake variants — never the same question twice", "", ' data-kind="weak"');
+  html += bfScreenRow("issue", "4 · Essay Issue Drill", "List every issue in a fact pattern before seeing the questions asked", "");
+  html += bfScreenRow("nydist", "5 · NY Distinctions", nyCount + " flagged New York distinctions with traps, NY rule next to the general rule", nyCount);
+  html += bfScreenRow("quickTips", "6 · Memory Hooks — Quick Tips", bfQTKnownCount() + " / " + bfQTTotal() + " chunks known across all 9 subjects — number ladders, mnemonics, flowcharts", bfQTKnownCount() + "/" + bfQTTotal());
+  html += bfScreenRow("top10", "7 · Confidence Calibration", confUsed ? confUsed + " confidence-rated answers — see where High confidence hides low accuracy" : "Rate Low / Med / High in Multiple Choice and Tests; calibration appears here", confUsed || "");
+  html += recap
+    ? bfRow("podcastOpen", "8 · Audio Weak Recap", "🎧 " + recapSubj + " — " + recap.title + " · " + fmtClock(recap.dur), fmtClock(recap.dur), ' data-i="' + PODCASTS.indexOf(recap) + '"')
+    : bfRow("podcasts", "8 · Audio Weak Recap", "Shortest Essentials episode for your weakest subject", "");
+  html += bfScreenRow("searchAll", "9 · Global Search", "Questions, cards, essays, podcasts, cases, glossary and rules in one search", "");
+  html += bfScreenRow("analytics", "10 · Streak & Mastery", (P.streak.count ? "🔥 " + P.streak.count + "-day streak · " : "") + mastery + "% average mastery across 9 subjects", mastery + "%");
+  html += "</div>";
+  return html;
+}
+function bfQTClick(act, el) {
+  var q = bfQTState(), subj;
+  switch (act) {
+    case "bfQTSubject":
+      go({ screen: "quickSubject", qtSubject: el.getAttribute("data-subject") }); return true;
+    case "bfQTDrill":
+      go({ screen: "quickDrill", qtSubject: el.getAttribute("data-subject"), qtIdx: 0, qtReveal: false }); return true;
+    case "bfQTQuiz":
+      go({ screen: "quickQuiz", qtSubject: el.getAttribute("data-subject"), qtSeed: q.quiz.total, qtPicked: null }); return true;
+    case "bfQTReveal": S.qtReveal = true; render(); return true;
+    case "bfQTGrade": {
+      subj = bfQTSubject(S.qtSubject);
+      var key = subj.s + "|" + (S.qtIdx || 0);
+      if (el.getAttribute("data-known") === "1") q.known[key] = 1; else delete q.known[key];
+      save();
+      if ((S.qtIdx || 0) + 1 >= subj.chunks.length) go({ screen: "quickSubject", qtSubject: subj.s });
+      else go({ screen: "quickDrill", qtSubject: subj.s, qtIdx: (S.qtIdx || 0) + 1, qtReveal: false });
+      return true;
+    }
+    case "bfQTToggleKnown": {
+      var k2 = el.getAttribute("data-subject") + "|" + el.getAttribute("data-i");
+      if (q.known[k2]) delete q.known[k2]; else q.known[k2] = 1;
+      save(); render(); return true;
+    }
+    case "bfQTAnswer": {
+      if (S.qtPicked != null) return true;
+      subj = bfQTSubject(S.qtSubject);
+      var qq = bfQTQuizQuestion(subj, S.qtSeed || 0);
+      S.qtPicked = Number(el.getAttribute("data-i"));
+      q.quiz.total += 1;
+      if (S.qtPicked === qq.answer) { q.quiz.right += 1; q.known[subj.s + "|" + qq.ci] = 1; }
+      save(); render(); return true;
+    }
+    case "bfQTNextQ":
+      go({ screen: "quickQuiz", qtSubject: S.qtSubject, qtSeed: (S.qtSeed || 0) + 1, qtPicked: null }); return true;
+    case "bfQTListen": {
+      subj = bfQTSubject(el.getAttribute("data-subject"));
+      var c = subj.chunks[Number(el.getAttribute("data-i")) || 0];
+      if (c) readAloudText(bfQTChunkText(subj, c), 0.98);
+      return true;
+    }
+    case "bfQTListenAll": {
+      subj = bfQTSubject(el.getAttribute("data-subject"));
+      readAloudText(subj.s + " quick tips. What's tested. " + subj.w + " " +
+        subj.chunks.map(function (c) { return bfQTChunkText(subj, c); }).join(" "), 0.98);
+      return true;
+    }
+  }
+  return false;
+}
+/* BF-QT-END */
 bfInit();
 render();
 (function () {
