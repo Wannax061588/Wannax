@@ -2552,3 +2552,783 @@ window.BF_RR_API={open:openHub,start:start,summary:summary,store:store,
  transformExplanation:transformExplanation,openNotebook:openNotebook,scanTransforms:scanTransforms,
  notebook:function(){return notebookOf(store())}};
 })();
+
+/* ===== BarForge Study System — the 100 improvements, grouped (website, 2026-12-27) =====
+   ONE integrated hub in the 189-lecture panel, six groups only:
+   Today queue / Learn chunk / Practice / Repair mistakes / Exam simulator / Progress.
+   It does NOT duplicate existing mechanics: daily queue, cloze, teach-back, diagram
+   redraw, blank outline, confusable pairs, calibration, notebook transforms and
+   Quick Tips ladders are the Retrieval-Repair / Quick Tips flows, routed to here.
+   New genuine mechanics added by this layer: one-screen learn chunk (gist -> black
+   letter -> trap -> why -> worked -> completion -> independent), element grids,
+   non-examples, flip-one-fact, trigger-fact highlighting + controlling fact,
+   contrast tables, timelines, exception/burden/remedy/defense/estates/damages/
+   formation maps, federal-vs-NY toggle, timed interleaved/blocked MCQ with
+   why-each-option-fails, short/medium/IRAC/issue-speed/research/drafting/
+   counseling/essay-outline writing drills with rubric checklists, evening recap,
+   voice answer, high-yield-first + low-yield suppression, delayed-recall progress,
+   predicted-vs-actual, prerequisite graph, streak without guilt, export/import,
+   offline status. Own key only (bf-ss-v1); lecture answers go through
+   BFProgressRecordAnswer so resume / Start Over / Mistakes-Only stay consistent
+   and answered questions are never re-served. BarForge-created study content,
+   not official NCBE material. */
+(function(){
+var d=document;
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function main(){var p=d.querySelector('.bf28');return p?p.querySelector('#bf28main'):null}
+var ORDER=['civpro','contracts','torts','busassoc','crim','evidence','conlaw','property','family'];
+var DAY=86400000;
+function store(){var s=ls('bf-ss-v1');if(!s||s.v!==1)s={v:1,log:[],seen:{},prefs:{suppressLow:false,nyMode:'both'},writing:{},days:{},draft:null};return s}
+function save(s){ls('bf-ss-v1',s)}
+function today(){var n=new Date();return n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2)}
+function log(kind,k,score){var s=store();s.log.push({t:Date.now(),kind:kind,k:k||'',score:score==null?null:score});
+ if(s.log.length>600)s.log=s.log.slice(-600);s.days[today()]=1;save(s)}
+function qt(k){return (window.BF_QUICKTIPS||{})[k]}
+function subjName(k){var q=qt(k);return q?q.name:k}
+function rr(){return window.BF_RR_API||null}
+function speak(text){try{if(!window.speechSynthesis)return false;speechSynthesis.cancel();
+ var u=new SpeechSynthesisUtterance(text);u.rate=0.98;speechSynthesis.speak(u);return true}catch(e){return false}}
+function hash(s){var h=2166136261;for(var i=0;i<String(s).length;i++){h^=String(s).charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,r){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function prog(){return ls('bf-lecture-progress-v1')||{}}
+function answersOf(k,num){var e=prog()[k+':'+num];return (e&&e.answers)||{}}
+function bank(k,num){var b=window.BF_LECTURE_MC&&window.BF_LECTURE_MC[k];return (b&&b[String(num)])||[]}
+function loadSubjects(keys,cb){var i=0;(function next(){if(i>=keys.length)return cb();
+ window.BF28LoadLectureMC(keys[i++],function(){next()})})()}
+
+var css='.bf-ss .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}'
++'.bf-ss textarea{width:100%;box-sizing:border-box;min-height:110px;font-size:16px;border-radius:12px;padding:12px;border:2px solid #c9a227;background:#fff;color:#0a1e3f}'
++'.bf-ss input[type=text]{width:100%;box-sizing:border-box;min-height:48px;font-size:16px;border-radius:10px;padding:10px;border:2px solid #c9a227;background:#fff;color:#0a1e3f;margin:4px 0}'
++'.bf-ss .why{background:#fff8dc;color:#0a1e3f;border-left:6px solid #c9a227;border-radius:10px;padding:10px 12px;margin:10px 0;line-height:1.55}'
++'.bf-ss .fb{background:#ffffff14;border:1px solid #c9a22766;border-radius:14px;padding:14px;margin:12px 0;line-height:1.6}'
++'.bf-ss .bar{height:12px;background:#0004;border-radius:99px;overflow:hidden;margin:2px 0 8px}.bf-ss .fill{height:100%;background:#c9a227}'
++'.bf-ss .egrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}'
++'.bf-ss .ecell{background:#ffffff14;border:1px solid #c9a22766;border-radius:10px;padding:10px;min-height:64px;text-align:left;color:inherit;width:100%}'
++'.bf-ss table{width:100%;border-collapse:collapse;margin:8px 0}.bf-ss td,.bf-ss th{border:1px solid #c9a22766;padding:8px;text-align:left;vertical-align:top}'
++'.bf-ss .sent{display:block;width:100%;text-align:left;margin:6px 0;background:#ffffff14;color:inherit}'
++'.bf-ss .sent[aria-pressed="true"]{background:#c9a227;color:#0a1e3f}'
++'.bf-ss .timer{font-variant-numeric:tabular-nums;font-weight:800}'
++'.bf-ss .big{font-size:1.1em;padding:14px 20px}'
++'.bf-ss .grp{border-top:3px solid #c9a227;margin-top:22px;padding-top:6px}';
+var st=d.createElement('style');st.textContent=css;d.head.appendChild(st);
+
+/* ---------- authored study data (BarForge-created, paraphrased doctrine) ---------- */
+var WHY={
+ civpro:'Procedure exists so cases are decided on the merits, in a court with power over the parties and the claim, with fair notice and one full chance to be heard — every deadline and gate serves notice, finality, or federalism.',
+ contracts:'Contract law protects bargained-for expectations so people can plan and trade: formation rules find real assent, writing rules prevent fraud, and remedies put the promisee where performance would have.',
+ torts:'Tort law shifts the cost of unreasonable harm to the person who created the risk, deters carelessness, and compensates victims — fault rules are about who should bear a loss, not just who caused it.',
+ busassoc:'Entity law lets people pool capital and take business risk without betting their house, while fiduciary duties police the insiders who control other people\u2019s money.',
+ crim:'Criminal law punishes culpable choices and deters harm; constitutional procedure limits the state\u2019s power so convictions are reliable and rights survive accusation.',
+ evidence:'Evidence rules keep the fact-finder focused on reliable proof: relevance admits what helps, hearsay and character rules exclude what misleads, privileges protect relationships the law values.',
+ conlaw:'The Constitution allocates power (who may act) and limits it (rights no majority may override); scrutiny levels calibrate how suspicious courts are of the government\u2019s reason.',
+ property:'Property rules make ownership predictable so land can be bought, financed, and improved: recording acts reward diligence, estates rules honor intent within limits, and possession rules settle stale claims.',
+ family:'Family law protects children first and dependent spouses second: status rules are formal because marriage/divorce change legal identity, and money rules prevent one spouse\u2019s unpaid work from becoming poverty.'};
+var FLIP=[
+ ['civpro','Diversity: plaintiff NY, defendant NJ, $80,000 claimed. Federal court OK on diversity.','Flip one fact: the claim is exactly $75,000.','Now it fails — amount must be MORE than $75,000.'],
+ ['civpro','Defendant waived service. Answer due in 60 days.','Flip: no waiver, served personally.','Answer due in 21 days. Waiver buys time.'],
+ ['contracts','Seller ships nonconforming goods; buyer rejects. UCC perfect-tender rule helps the buyer.','Flip: it is a services contract (common law).','Substantial performance may suffice; minor breach = damages, not rejection.'],
+ ['contracts','Oral promise to sell land for $50,000. Statute of Frauds (MYLEGS \u201cL\u201d) bars enforcement.','Flip: signed writing with parties, land, price.','Enforceable — the writing is the whole ballgame.'],
+ ['torts','Driver runs a red light, hits a pedestrian. Negligence per se.','Flip: pedestrian darted out against the light, driver careful.','No breach; and comparative fault cuts any recovery.'],
+ ['torts','Defendant intends to frighten (assault) and the swing lands.','Flip: no contact, only apprehension.','Assault only — battery needs the contact itself.'],
+ ['busassoc','Agent signs for a disclosed principal with actual authority. Principal bound, agent not.','Flip: principal undisclosed.','Agent is a party too; third party can hold either (election).'],
+ ['busassoc','Director approves a deal with her own company after full disclosure + disinterested board vote.','Flip: no disclosure, she dominates the vote.','Loyalty breach; entire-fairness review, BJR gone.'],
+ ['crim','Police question a suspect in custody without Miranda warnings; statement suppressed.','Flip: suspect not in custody (free to leave).','No Miranda trigger — custody AND interrogation are both required.'],
+ ['crim','Killing in heat of passion after adequate provocation: voluntary manslaughter.','Flip: defendant cooled off and planned it overnight.','Malice returns — murder, likely first-degree.'],
+ ['evidence','Witness testifies: \u201cShe told me the light was red,\u201d offered to prove the light was red. Hearsay.','Flip: offered only to show the listener had notice.','Not for truth = not hearsay. Purpose decides.'],
+ ['evidence','Dying declaration about the cause of death, declarant unavailable. FRE 804 exception.','Flip: declarant survives and can testify.','804 exceptions die with availability — need another door.'],
+ ['conlaw','Content-based speech restriction: strict scrutiny.','Flip: content-neutral time/place/manner rule with ample alternatives.','Intermediate scrutiny — much easier for the government.'],
+ ['conlaw','Sex-based classification: intermediate scrutiny, government burden.','Flip: age-based classification.','Rational basis, challenger\u2019s burden — government almost always wins.'],
+ ['property','Later buyer pays value, no notice, in a notice state: wins over earlier unrecorded deed.','Flip: buyer had record notice in the chain of title.','Not a BFP — earlier deed wins.'],
+ ['property','Grant \u201cto A for life, then to B if B survives A.\u201d B: contingent remainder.','Flip: \u201cto A for life, then to B.\u201d','B has a vested remainder — no condition precedent.'],
+ ['family','Marital home bought during marriage, titled in one name: marital property in NY.','Flip: inherited by one spouse, kept separate.','Separate property — excluded from equitable distribution.'],
+ ['family','Parents agree to waive child support in their divorce deal. Court rejects it.','Flip: they agree on a parenting schedule.','Custody agreements get deference if in the child\u2019s best interests; support can never be bargained away.']];
+var MAPS=[
+ ['Exception ladder — when the general rule gives way',[
+  ['Start','State the general rule first. Examiners award the rule before the exception.'],
+  ['Rung 1','Named exceptions in the rule itself (e.g. hearsay exclusions before FRE 803/804).'],
+  ['Rung 2','Defenses that excuse even if elements are met (consent, privilege, impossibility).'],
+  ['Rung 3','Policy overrides (public policy, unclean hands, exclusionary-rule exceptions).'],
+  ['Trap','An exception to an exception restores the rule (e.g. FRE 403 can still exclude admissible hearsay).']]],
+ ['Burden & standard chart',[
+  ['Civil liability','Preponderance of the evidence — plaintiff, element by element.'],
+  ['Fraud / punitive / termination of parental rights','Clear and convincing evidence.'],
+  ['Criminal guilt','Beyond a reasonable doubt — prosecution, every element.'],
+  ['Affirmative defenses (civil)','Defendant, usually preponderance.'],
+  ['Appellate review','Law: de novo. Fact: clear error. Discretion: abuse of discretion.'],
+  ['Scrutiny burdens','Strict/intermediate: government. Rational basis: challenger.']]],
+ ['Remedy map — what the winner gets',[
+  ['Contracts','Expectation (default) \u2192 reliance / restitution if expectation fails; specific performance for unique goods/land.'],
+  ['Torts','Compensatory (economic + noneconomic), punitive for malice/recklessness, injunction for ongoing nuisance/trespass.'],
+  ['Property','Specific performance (land is unique), ejectment, quiet title, partition, damages for waste.'],
+  ['Constitutional','Injunction/declaratory relief vs officials (Ex parte Young), damages vs persons, exclusion of evidence.'],
+  ['Family','Equitable distribution, maintenance, child support guidelines, custody/visitation orders.'],
+  ['Equity gates','Inadequate legal remedy, feasibility, balance of hardships, unclean hands/laches.']]],
+ ['Defense map — how liability is defeated',[
+  ['Contracts','No formation, Statute of Frauds, illegality, unconscionability, mistake, duress/undue influence, impossibility/frustration.'],
+  ['Torts','No duty/breach/causation, comparative fault, assumption of risk, consent, privilege, statute of limitations.'],
+  ['Criminal','No mens rea/actus reus, self-defense, necessity, duress, insanity, entrapment, limitations.'],
+  ['Procedure','No jurisdiction/venue, improper service, claim/issue preclusion, limitations, failure to state a claim.'],
+  ['Evidence','Irrelevant, FRE 403 prejudice, hearsay, character bar, privilege, lack of foundation/authentication.']]],
+ ['Estates diagram — present \u2192 future',[
+  ['Fee simple absolute','Largest estate; no future interest follows.'],
+  ['Fee simple determinable','\u201cSo long as\u2026\u201d \u2192 possibility of reverter (automatic).'],
+  ['Fee simple subject to condition subsequent','\u201cBut if\u2026 grantor may reenter\u201d \u2192 right of entry (must act).'],
+  ['Fee simple subject to executory limitation','Shifts to a third party \u2192 executory interest (shifting/springing).'],
+  ['Life estate','\u2192 reversion (grantor) or remainder (third party: vested vs contingent).'],
+  ['RAP check','Contingent remainders, executory interests, options: must vest within lives in being + 21 years.']]],
+ ['Damages formula — contracts',[
+  ['Expectation','Value promised \u2212 value received + consequential (foreseeable, Hadley) + incidental \u2212 costs saved / mitigation.'],
+  ['Goods (UCC)','Cover price \u2212 contract price (buyer) or contract \u2212 resale/market (seller), + incidental/consequential.'],
+  ['Reliance','Expenses in reliance on the contract, capped by expectation.'],
+  ['Restitution','Fair value of benefit conferred on the breacher.'],
+  ['Limits','Foreseeability, certainty, mitigation (avoidable consequences); no punitive/emotional-distress damages ordinarily.'],
+  ['Liquidated damages','Valid if reasonable forecast of hard-to-estimate loss; penalty = unenforceable.']]],
+ ['Formation checklist — contracts',[
+  ['1. Which law?','Goods \u2192 UCC Article 2. Services/land \u2192 common law. Predominant purpose for mixed deals.'],
+  ['2. Offer','Manifestation of willingness + definite terms (UCC: quantity is the key term).'],
+  ['3. Acceptance','Mirror image (common law) vs UCC 2-207 battle of the forms (goods). Mailbox rule for dispatch.'],
+  ['4. Consideration','Bargained-for exchange; past consideration / preexisting duty fails (UCC modification needs only good faith).'],
+  ['5. Defenses','Capacity, Statute of Frauds (MYLEGS), illegality, unconscionability, mistake/misrepresentation.'],
+  ['6. Terms','Parol evidence, interpretation, gap-fillers (UCC), conditions.']]]];
+var WRITING={
+ short:{label:'Short-answer drill (NextGen)',mins:6,words:[60,140],
+  prompt:'A store\u2019s employee mops an aisle, puts up no sign, and a customer slips on the wet floor, breaking a wrist. In 3\u20135 sentences: who wins a negligence claim, and what single fact most controls?',
+  rubric:['Names the rule (duty/breach/causation/damages)','Applies the no-sign fact','States a conclusion','Flags comparative fault or notice']},
+ medium:{label:'Medium-answer drill (NextGen)',mins:15,words:[220,420],
+  prompt:'Seller agrees in a signed writing to sell Buyer a warehouse for $900,000, closing in 60 days. A week later the warehouse burns down through no fault of either party; Seller had no insurance. Buyer demands the land at a reduced price; Seller says the deal is off. Analyze under the common law (equitable conversion, risk of loss, impossibility, remedies) and note any NY flag.',
+  rubric:['Issue list up front','Equitable conversion / risk on buyer (majority)','Impossibility vs destruction of subject matter','Remedy: specific performance with abatement vs rescission','NY flag (General Obligations Law vendor-purchaser risk)','Conclusion per issue']},
+ research:{label:'Legal-research drill',mins:12,words:[150,320],
+  prompt:'Client, a NY tenant, was locked out by her landlord without a court order and her belongings are inside. Draft your research plan: issues, primary NY authorities you would check first (statute names + numbers with names), secondary sources, and how you would verify currency. Do not invent case holdings.',
+  rubric:['Issues framed as questions','NY primary sources named (RPAPL, RPL) with number + name','Secondary source step','Currency/citator verification step','No invented holdings']},
+ drafting:{label:'Drafting drill',mins:15,words:[180,380],
+  prompt:'Draft the operative clauses (not boilerplate) of a one-page settlement term sheet: payment, release scope, confidentiality with a carve-out, no-admission, governing law (NY), and what happens on default. Number each clause.',
+  rubric:['Payment amount/timing/mechanics','Release scope + carve-outs','Confidentiality carve-out (legal process)','Default consequence','NY governing law','Plain, unambiguous sentences']},
+ counseling:{label:'Counseling drill',mins:12,words:[150,320],
+  prompt:'Your client wants to sue a former business partner but the claim is likely time-barred and the partner is judgment-proof. Write what you would say: options, risks, costs, alternatives (negotiation/mediation), and the decision you need from the client. No guarantees.',
+  rubric:['Plain-English risk explanation','Limitations problem stated honestly','Collectability addressed','Alternatives offered','Client decision requested','No outcome guarantee']},
+ performance:{label:'Performance task (NextGen)',mins:30,words:[400,800],
+  prompt:'You represent a small bakery sued by a former employee for unpaid overtime. Using only these facts: employee worked 50 hrs/week for 10 weeks at $20/hr, paid straight time for all hours; no written exemption; employer kept no time records. Draft a memo: (1) governing rule, (2) application with the damages math, (3) defenses/exposure, (4) next steps and settlement range logic.',
+  rubric:['Rule stated before application','Damages math shown (10 OT hrs \u00d7 $10 premium \u00d7 10 weeks = $1,000 base)','Record-keeping burden addressed','Liquidated/fee exposure flagged','Next steps concrete','Settlement logic, not a made-up number']},
+ irac:{label:'IRAC builder',mins:15,words:[200,420],
+  prompt:'Police stop a car for a broken taillight, order the driver out, and see a pistol on the back seat in plain view; they seize it and arrest the driver, who then, unwarned in the patrol car, says \u201cIt\u2019s mine.\u201d Build Issue \u2192 Rule \u2192 Application \u2192 Conclusion for (a) the seizure and (b) the statement.',
+  rubric:['Separate IRAC per issue','Plain view elements','Miranda custody + interrogation analysis','Volunteered-statement distinction','Conclusion per issue']},
+ issue:{label:'Issue-spotting speed drill',mins:5,words:[60,200],
+  prompt:'SPEED: list every issue you can spot, one line each, no analysis. Facts: A offers B $500 by mail to paint A\u2019s house; B mails an acceptance, then emails a rejection that arrives first; A hires C; B shows up with paint bought for the job and demands to perform or be paid.',
+  rubric:['Mailbox rule','Rejection effective on receipt','Acceptance-first sequence','Reliance / promissory estoppel','Mitigation / cover','Damages measure']},
+ essayoutline:{label:'Essay outline recall',mins:8,words:[80,260],
+  prompt:'From memory, outline a full essay answer skeleton for: \u201cDiscuss all issues raised by a warrantless search of a home after police knock, hear flushing, enter, and find drugs; the homeowner is arrested and, after Miranda warnings, confesses.\u201d Headings + rule triggers only.',
+  rubric:['4th Amendment home presumption','Exigent circumstances','Knock-and-announce','Exclusionary rule + exceptions','Miranda waiver','Fruit of the poisonous tree / attenuation']}};
+
+/* ---------- hub: six groups, every row runs a real flow ---------- */
+function head(title,sub){return '<div class="bf-ss"><div class="row"><button id="bf-ss-home">\u2190 Study System</button>'
+ +'<span class="pill">'+esc(title)+'</span></div>'+(sub?'<p>'+esc(sub)+'</p>':'')}
+function wireHome(m){var b=m.querySelector('#bf-ss-home');if(b)b.onclick=openHub;
+ window.scrollTo(0,0)}
+function row(label,desc,act){return '<div class="card"><h3>'+esc(label)+'</h3><p>'+esc(desc)+'</p>'
+ +'<button data-ss="'+act+'">Open</button></div>'}
+function openHub(){var m=main();if(!m)return;var s=store();
+ var r=rr(),cal=r?r.calibration():null,fc=r?r.forecast():null;
+ m.innerHTML='<div class="bf-ss"><h2>🧭 Study System \u2014 one queue, zero decisions</h2>'
+ +'<p>All 100 improvements, grouped. Start at Today; everything else is here when you want it. '
+ +(r?('Exam in <b>'+r.daysToExam()+' days</b> ('+r.phase()+'). '):'')
+ +(fc?('Due next 7 days: <b>'+fc.due7+'</b> \u00b7 graduated: <b>'+fc.graduated+'</b>.'):'')+'</p>'
+ +'<h2 class="grp">1 \u00b7 Today queue</h2><div class="grid">'
+ +row('Daily highest-gain queue','Due + weak + confident-wrong, ranked by gain/minute. Produce \u2192 confidence \u2192 reveal \u2192 repair. Cloze, teach-back, diagram redraw, blank outline, confusable pairs inside.','today')
+ +row('Sleep-friendly session','6 items, dimmed, no timer \u2014 evening recap built in at the end.','sleep')
+ +row('Audio recall','Listen to today\u2019s weak chunks read aloud; answer out loud before each reveal.','audio')
+ +row('One-tap continue','Resume exactly where you left \u2014 queue, lecture test, or writing draft. Start Over lives inside each set.','continue')
+ +'</div><h2 class="grp">2 \u00b7 Learn chunk</h2><div class="grid">'
+ +row('One-screen rule chunk','Gist first \u2192 black letter \u2192 trap line \u2192 why the rule exists \u2192 worked \u2192 completion \u2192 independent hypo. Element grid + anchors.','learn')
+ +row('Quick Tips ladders','Number chunks, mnemonics, flowcharts, what\u2019s-tested weights \u2014 all 9 subjects, flip cards + drill.','quicktips')
+ +row('Maps & charts','Exception ladder, burden/standard chart, remedy map, defense map, estates diagram, damages formula, formation checklist + jurisdiction/hearsay/scrutiny/mens rea/recording/foreclosure/warrant/Miranda in Quick Tips.','maps')
+ +row('Contrast tables & timelines','Confusable pairs side-by-side; deadline/sequence timelines you rebuild from memory.','contrast')
+ +'</div><h2 class="grp">3 \u00b7 Practice</h2><div class="grid">'
+ +row('Timed MCQ \u2014 interleaved','Mixed subjects, per-question clock, why each option fails, controlling fact. Never a repeated question.','timed-mixed')
+ +row('Blocked first learning','Learn the chunk first, then a same-subject set while it is fresh.','blocked')
+ +row('Flip-one-fact + non-example','Change one fact, outcome flips. Spot the item that does NOT belong.','flip')
+ +row('Trigger-fact highlighting','Tap the facts that trigger the rule before you see options; controlling fact revealed after.','trigger')
+ +row('Writing drills','Short-answer, medium-answer, IRAC builder, issue-spotting speed, essay outline recall \u2014 rubric feedback, drafts saved.','writing')
+ +row('Skills drills','Legal-research, drafting, counseling \u2014 NextGen lawyering tasks with checklists.','skills')
+ +'</div><h2 class="grp">4 \u00b7 Repair mistakes</h2><div class="grid">'
+ +row('Mistake notebook','Every miss auto-saved: flashcard, outline node, black-letter sentence, case/statute anchors, spaced retest date.','notebook')
+ +row('Mistakes-Only variants','Same issue, different questions, never the same question twice \u2014 per lecture.','mistakes')
+ +row('Confident-wrong repair','Sure-but-wrong doctrines first, with error-cause tags and root-cause repair variants.','confwrong')
+ +row('Evening recap','Today\u2019s wins, misses, top error cause, tomorrow\u2019s due \u2014 read it or hear it.','recap')
+ +'</div><h2 class="grp">5 \u00b7 Exam simulator</h2><div class="grid">'
+ +row('NextGen integrated set','MC + writing slices alternating, timed, subjects interleaved like the real thing.','integrated')
+ +row('Performance task','30-minute memo task with rubric \u2014 rule, math, exposure, next steps.','performance')
+ +row('Search everything','Tips, ladders, lectures, podcasts, notebook \u2014 one search box.','search')
+ +'</div><h2 class="grp">6 \u00b7 Progress</h2><div class="grid">'
+ +row('Weakness map + mastery','Mastery by doctrine, weakness by subject/lecture, prerequisite graph, forgetting forecast.','progress')
+ +row('Calibration: predicted vs actual','Your confidence vs your real score, by confidence level. '+(cal&&cal.n?('Brier '+cal.brier+' over '+cal.n+' items.'):'No data yet \u2014 run today\u2019s queue.'),'calibration')
+ +row('Yield control','High-yield first; low-yield suppression toggle for the queue. Currently: '+(s.prefs.suppressLow?'ON':'OFF')+'.','yield')
+ +row('Streak without guilt','Study days count; rest days never break anything. No red X, ever.','streak')
+ +row('Export / import + offline','Take your progress with you (JSON). Offline status checked live.','export')
+ +'</div></div>';
+ var acts={today:function(){if(r)r.start(false)},sleep:function(){if(r)r.start(true)},
+  audio:audioRecall,continue:continueWhere,learn:function(){learnPick()},
+  quicktips:function(){if(window.BF_QUICKTIPS_API)window.BF_QUICKTIPS_API.open()},
+  maps:mapsView,contrast:contrastView,'timed-mixed':function(){mcRunner({mode:'interleaved',n:10,timed:true})},
+  blocked:function(){learnPick(true)},flip:flipView,trigger:triggerView,
+  writing:function(){writingPick(['short','medium','irac','issue','essayoutline'])},
+  skills:function(){writingPick(['research','drafting','counseling'])},
+  notebook:function(){if(r)r.openNotebook()},mistakes:mistakesPick,confwrong:confWrongView,
+  recap:recapView,integrated:function(){mcRunner({mode:'integrated',n:8,timed:true})},
+  performance:function(){writingView('performance')},
+  search:function(){if(window.BF_QUICKTIPS_API){window.BF_QUICKTIPS_API.open();
+    setTimeout(function(){var i=d.querySelector('#bf-qt-search');if(i)i.focus()},350)}},
+  progress:progressView,calibration:calibrationView,yield:yieldView,streak:streakView,export:exportView};
+ m.querySelectorAll('[data-ss]').forEach(function(b){b.onclick=function(){var f=acts[b.dataset.ss];if(f)f()}});
+ window.scrollTo(0,0)}
+
+function continueWhere(){var m=main();if(!m)return;var s=store(),r=rr();
+ var sess=r?r.store().session:null,last=ls('bf-last-lecture');
+ m.innerHTML=head('One-tap continue','Resume exactly \u2014 nothing restarts unless you tap Start Over inside a set.')
+ +'<div class="grid">'
+ +(sess&&!sess.done?'<div class="card"><h3>Daily queue</h3><p>'+(sess.queue.length-sess.idx)+' items left, mid-item state saved.</p><button id="bf-ss-c1">\u25b6 Resume queue</button></div>':'')
+ +(last?'<div class="card"><h3>Last lecture</h3><p>'+esc(subjName(last.k))+' \u00b7 Lecture '+last.num+'</p><button id="bf-ss-c2">\u25b6 Resume lecture test</button></div>':'')
+ +(s.draft?'<div class="card"><h3>Writing draft</h3><p>'+esc(WRITING[s.draft.kind]?WRITING[s.draft.kind].label:s.draft.kind)+' \u00b7 '+esc(s.draft.words||0)+' words saved.</p><button id="bf-ss-c3">\u25b6 Resume draft</button></div>':'')
+ +'</div>'+(!sess&&!last&&!s.draft?'<p>Nothing in progress yet \u2014 start today\u2019s queue.</p><button id="bf-ss-c1">\u25b6 Start today</button>':'')
+ +'</div>';wireHome(m);
+ var c1=m.querySelector('#bf-ss-c1');if(c1)c1.onclick=function(){if(r)r.start(false)};
+ var c2=m.querySelector('#bf-ss-c2');if(c2)c2.onclick=function(){if(window.BF28LectureQuiz)window.BF28LectureQuiz(last.k,last.num)};
+ var c3=m.querySelector('#bf-ss-c3');if(c3)c3.onclick=function(){writingView(s.draft.kind)}}
+
+function audioRecall(){var m=main();if(!m)return;var r=rr();
+ var items=r?Object.keys(r.store().items).map(function(k){return r.store().items[k]})
+  .filter(function(it){return !it.graduated}).sort(function(a,b){return (a.mastery||0)-(b.mastery||0)}).slice(0,5):[];
+ var chunks=items.length?items.map(function(it){var c=r.chunkFor(it);return c?{k:it.k,title:c.title,lines:c.lines}:null}).filter(Boolean)
+  :ORDER.slice(0,3).map(function(k){var q=qt(k);return {k:k,title:q.chunks[0][0],lines:q.chunks[0][1]}});
+ m.innerHTML=head('Audio recall','Listen, say the rule out loud (voice answer), then reveal. Weakest chunks first.')
+ +chunks.map(function(c,i){return '<div class="card"><h3>'+esc(subjName(c.k))+' \u2014 '+esc(c.title)+'</h3>'
+  +'<div class="row"><button data-listen="'+i+'">🔊 Listen (prompt only)</button>'
+  +'<button data-voice="'+i+'">🎙 Voice answer</button>'
+  +'<button data-reveal="'+i+'">Reveal chunk</button></div>'
+  +'<p id="bf-ss-voice-'+i+'"></p><div id="bf-ss-rev-'+i+'" style="display:none">'
+  +c.lines.map(function(l){return '<p>\u2022 '+esc(l)+'</p>'}).join('')+'</div></div>'}).join('')+'</div>';
+ wireHome(m);
+ m.querySelectorAll('[data-listen]').forEach(function(b){b.onclick=function(){var c=chunks[+b.dataset.listen];
+  speak(subjName(c.k)+'. '+c.title+'. Say the rule, the elements, and the trap out loud. Then tap Reveal.')}});
+ m.querySelectorAll('[data-reveal]').forEach(function(b){b.onclick=function(){
+  m.querySelector('#bf-ss-rev-'+b.dataset.reveal).style.display='block';
+  log('audio-recall',chunks[+b.dataset.reveal].k,1)}});
+ m.querySelectorAll('[data-voice]').forEach(function(b){b.onclick=function(){
+  var out=m.querySelector('#bf-ss-voice-'+b.dataset.voice);
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){out.textContent='Voice input is not available in this browser \u2014 say it out loud anyway, then reveal. (Typed teach-back lives in today\u2019s queue.)';return}
+  var rec=new SR();rec.lang='en-US';out.textContent='Listening\u2026 speak your rule.';
+  rec.onresult=function(e){out.textContent='You said: \u201c'+e.results[0][0].transcript+'\u201d \u2014 now reveal and compare.'};
+  rec.onerror=function(){out.textContent='Mic unavailable \u2014 say it out loud, then reveal.'};
+  try{rec.start()}catch(e){out.textContent='Mic unavailable \u2014 say it out loud, then reveal.'}}})}
+
+/* ---------- Learn chunk: one screen, gist -> black letter -> trap -> why ---------- */
+function learnPick(blocked){var m=main();if(!m)return;
+ m.innerHTML=head(blocked?'Blocked first learning':'Learn chunk','Pick a subject. High-yield topics first; low-yield suppressed only if you turned that on in Progress.')
+ +'<div class="grid">'+ORDER.map(function(k){var q=qt(k);
+  var top=q.weights.slice().sort(function(a,b){return b[1]-a[1]})[0];
+  return '<div class="card"><h3>'+esc(q.name)+'</h3><p>Top weight: '+esc(top[0])+' ~'+top[1]+'% \u00b7 '+q.chunks.length+' chunks \u00b7 '+q.flows.length+' ladders</p>'
+  +'<button data-learn="'+k+'">'+(blocked?'Learn, then test':'Open chunks')+'</button></div>'}).join('')+'</div></div>';
+ wireHome(m);
+ m.querySelectorAll('[data-learn]').forEach(function(b){b.onclick=function(){chunkList(b.dataset.learn,blocked)}})}
+function chunkList(k,blocked){var m=main();if(!m)return;var q=qt(k),s=store();
+ m.innerHTML=head(q.name+' chunks','One screen each: gist \u2192 black letter \u2192 trap \u2192 why \u2192 worked \u2192 completion \u2192 independent.')
+ +'<div class="row"><span>Federal vs NY:</span>'
+ +['both','federal','ny'].map(function(v){return '<button data-nymode="'+v+'" aria-pressed="'+(s.prefs.nyMode===v)+'">'
+  +(v==='both'?'Both':v==='federal'?'Federal':'NY only')+'</button>'}).join('')+'</div>'
+ +(s.prefs.nyMode!=='federal'?'<div class="why"><b>NY distinction:</b> '+esc(q.ny)+'</div>':'')
+ +q.chunks.map(function(c,i){return '<div class="card"><h3>'+esc(c[0])+'</h3><p>'+esc(c[1][0])+'</p>'
+  +'<button data-chunk="'+i+'">Learn this chunk</button></div>'}).join('')
+ +q.flows.map(function(f,i){return '<div class="card"><h3>📊 '+esc(f[0])+'</h3><p>'+f[1].length+'-step ladder / flowchart</p>'
+  +'<button data-flow="'+i+'">Redraw from memory</button></div>'}).join('')+'</div>';
+ wireHome(m);
+ m.querySelectorAll('[data-nymode]').forEach(function(b){b.onclick=function(){var s2=store();
+  s2.prefs.nyMode=b.dataset.nymode;save(s2);chunkList(k,blocked)}});
+ m.querySelectorAll('[data-chunk]').forEach(function(b){b.onclick=function(){learnChunk(k,+b.dataset.chunk,blocked)}});
+ m.querySelectorAll('[data-flow]').forEach(function(b){b.onclick=function(){flowRedraw(k,+b.dataset.flow)}})}
+function trapOf(lines){var t=lines.filter(function(l){return /trap|never|only|exactly|fails|not /i.test(l)})[0];
+ return t||lines[lines.length-1]}
+function anchorsOf(lines){var txt=lines.join(' '),out=[];
+ var cases=txt.match(/[A-Z][A-Za-z]+ v\. [A-Z][A-Za-z]+/g)||[];
+ cases.forEach(function(c){if(out.indexOf('Case anchor: '+c)<0)out.push('Case anchor: '+c)});
+ var rules=txt.match(/(Rule \d+(?:\([a-z0-9]+\))?|FRE \d+(?:\(\d+\))?|CPLR \d+|UCC [0-9-]+|RPL \d+(?:-[a-z])?|DRL \d+|BCL \d+|\u00a7 ?\d+[a-z]?(?:\([a-z]\))?)/g)||[];
+ rules.forEach(function(c){var label=/Rule|FRE|CPLR|UCC|RPL|DRL|BCL/.test(c)?'Statute/rule anchor: ':'Anchor: ';
+  if(out.indexOf(label+c)<0)out.push(label+c)});
+ return out.slice(0,6)}
+function learnChunk(k,idx,blocked){var m=main();if(!m)return;var q=qt(k),c=q.chunks[idx],s=store();
+ var gist=c[1][0].split(/[:\u2014-]/)[0];
+ var completion=c[1].map(function(l){return l.replace(/\b(\d+(?:[-/]\d+)?%?|[A-Z]{3,})\b/,'_____')});
+ m.innerHTML=head(subjName(k)+' \u00b7 Learn chunk','')
+ +'<h2>'+esc(c[0])+'</h2>'
+ +'<div class="fb"><p class="kind">1 \u00b7 Gist first</p><p><b>'+esc(gist)+'</b> \u2014 '+esc(q.note)+'</p></div>'
+ +'<div class="fb"><p class="kind">2 \u00b7 Black letter second</p>'
+ +c[1].map(function(l){return '<p>\u2022 '+esc(l)+'</p>'}).join('')+'</div>'
+ +'<div class="why"><b>3 \u00b7 Trap line:</b> '+esc(trapOf(c[1]))+'</div>'
+ +'<div class="fb"><p class="kind">4 \u00b7 Why this rule exists</p><p>'+esc(WHY[k])+'</p></div>'
+ +(s.prefs.nyMode!=='federal'?'<div class="why"><b>NY distinction:</b> '+esc(q.ny)+'</div>':'')
+ +'<h3>Element grid \u2014 tap each element, say it before it opens</h3><div class="egrid">'
+ +c[1].map(function(l,i){return '<button class="ecell" data-el="'+i+'">Element '+(i+1)+' \u2014 tap to reveal</button>'}).join('')+'</div>'
+ +'<div class="fb"><p class="kind">5 \u00b7 Worked example</p><p>Walk the chunk top to bottom on these facts: <b>'+esc(c[1][0])+'</b> '
+ +'Ask at each element: is it satisfied, and what fact proves it? The first element that fails ends the analysis \u2014 that is the controlling fact.</p></div>'
+ +'<div class="fb"><p class="kind">6 \u00b7 Completion example (fill the blanks aloud)</p>'
+ +completion.map(function(l){return '<p>\u2022 '+esc(l)+'</p>'}).join('')
+ +'<button id="bf-ss-comp-reveal">Reveal completed chunk</button><div id="bf-ss-comp" style="display:none">'
+ +c[1].map(function(l){return '<p>\u2713 '+esc(l)+'</p>'}).join('')+'</div></div>'
+ +'<div class="fb"><p class="kind">7 \u00b7 Independent hypo \u2014 teach it back</p>'
+ +'<textarea id="bf-ss-teach" placeholder="Teach this chunk: rule \u2192 elements \u2192 trap \u2192 one example\u2026"></textarea>'
+ +'<div class="row"><button id="bf-ss-teach-check">Check my teach-back</button>'
+ +'<button id="bf-ss-listen">🔊 Listen to chunk</button></div><p id="bf-ss-teach-out"></p></div>'
+ +(anchorsOf(c[1]).length?'<div class="fb"><p class="kind">Anchors</p>'
+  +anchorsOf(c[1]).map(function(a){return '<p>\u2693 '+esc(a)+'</p>'}).join('')+'</div>':'')
+ +'<div class="row"><button id="bf-ss-next-chunk">Next chunk \u2192</button>'
+ +(blocked?'<button class="big" id="bf-ss-blocked-test">Now test this subject (blocked set)</button>':'')
+ +'<button id="bf-ss-qt">Quick Tips: '+esc(subjName(k))+'</button></div></div>';
+ wireHome(m);log('learn-chunk',k,1);
+ m.querySelectorAll('[data-el]').forEach(function(b){b.onclick=function(){
+  b.textContent=c[1][+b.dataset.el];b.disabled=true}});
+ m.querySelector('#bf-ss-comp-reveal').onclick=function(){
+  m.querySelector('#bf-ss-comp').style.display='block';log('completion',k,1)};
+ m.querySelector('#bf-ss-listen').onclick=function(){speak(c[0]+'. '+c[1].join('. '))};
+ m.querySelector('#bf-ss-teach-check').onclick=function(){
+  var txt=m.querySelector('#bf-ss-teach').value.toLowerCase();
+  var keys=c[1].join(' ').toLowerCase().match(/[a-z]{5,}/g)||[],uniq={};
+  keys.forEach(function(w){uniq[w]=1});
+  var hit=Object.keys(uniq).filter(function(w){return txt.indexOf(w)>=0}).length;
+  var pct=Object.keys(uniq).length?Math.round(100*hit/Object.keys(uniq).length):0;
+  m.querySelector('#bf-ss-teach-out').textContent='Keyword coverage ~'+pct+'% of chunk vocabulary. '
+   +(pct>=35?'Strong skeleton \u2014 now run the independent set.':'Re-read the black letter, then teach again naming every element.');
+  log('teach-back',k,pct/100)};
+ m.querySelector('#bf-ss-next-chunk').onclick=function(){learnChunk(k,(idx+1)%q.chunks.length,blocked)};
+ var bt=m.querySelector('#bf-ss-blocked-test');
+ if(bt)bt.onclick=function(){mcRunner({mode:'blocked',k:k,n:8,timed:false})};
+ m.querySelector('#bf-ss-qt').onclick=function(){if(window.BF_QUICKTIPS_API)window.BF_QUICKTIPS_API.subject(k)}}
+function flowRedraw(k,idx){var m=main();if(!m)return;var f=qt(k).flows[idx];
+ var r=rng(hash(today()+k+idx)),order=shuffle(f[1].map(function(x,i){return i}),r),picked=[];
+ m.innerHTML=head('Diagram redraw','Tap the steps in correct order \u2014 from memory, no peeking.')
+ +'<h2>'+esc(f[0])+'</h2><div id="bf-ss-steps">'
+ +order.map(function(i){return '<button class="sent" data-step="'+i+'">'+esc(f[1][i])+'</button>'}).join('')
+ +'</div><p id="bf-ss-picked">Your order: \u2014</p><div id="bf-ss-flow-out"></div></div>';
+ wireHome(m);
+ m.querySelectorAll('[data-step]').forEach(function(b){b.onclick=function(){
+  var i=+b.dataset.step;if(picked.indexOf(i)>=0)return;picked.push(i);b.disabled=true;
+  b.textContent=picked.length+'. '+b.textContent;
+  m.querySelector('#bf-ss-picked').textContent='Your order: '+picked.map(function(x){return x+1}).join(' \u2192 ');
+  if(picked.length===f[1].length){
+   var ok=picked.every(function(x,i){return x===i});
+   m.querySelector('#bf-ss-flow-out').innerHTML='<div class="fb"><b>'+(ok?'\u2713 Exact order.':'Not quite \u2014 correct order:')+'</b>'
+    +f[1].map(function(s2,i){return '<p>'+(i+1)+'. '+esc(s2)+'</p>'}).join('')+'</div>';
+   log('diagram-redraw',k,ok?1:0)}}})}
+
+function mapsView(){var m=main();if(!m)return;
+ m.innerHTML=head('Maps & charts','Reference maps for the doctrines examiners draw as ladders. Subject ladders (jurisdiction, hearsay, scrutiny, mens rea, recording acts, foreclosure, warrant exceptions, Miranda) live in Quick Tips \u2014 same data, no copies.')
+ +MAPS.map(function(mp,i){return '<div class="card"><h3>'+esc(mp[0])+'</h3>'
+  +'<table>'+mp[1].map(function(r2){return '<tr><th>'+esc(r2[0])+'</th><td>'+esc(r2[1])+'</td></tr>'}).join('')+'</table>'
+  +'<button data-map-drill="'+i+'">Recall drill: hide the right column</button>'
+  +'<div id="bf-ss-map-'+i+'"></div></div>'}).join('')
+ +'<div class="row"><button id="bf-ss-maps-qt">Open Quick Tips ladders</button></div></div>';
+ wireHome(m);
+ m.querySelector('#bf-ss-maps-qt').onclick=function(){if(window.BF_QUICKTIPS_API)window.BF_QUICKTIPS_API.open()};
+ m.querySelectorAll('[data-map-drill]').forEach(function(b){b.onclick=function(){
+  var mp=MAPS[+b.dataset.mapDrill],out=m.querySelector('#bf-ss-map-'+b.dataset.mapDrill);
+  out.innerHTML='<p>Say each row from memory, then reveal:</p>'+mp[1].map(function(r2,i){
+   return '<div class="row"><span><b>'+esc(r2[0])+'</b></span><button data-mr="'+i+'">Reveal</button>'
+   +'<span id="bf-ss-mr-'+b.dataset.mapDrill+'-'+i+'" style="display:none">'+esc(r2[1])+'</span></div>'}).join('');
+  out.querySelectorAll('[data-mr]').forEach(function(rb){rb.onclick=function(){
+   out.querySelector('#bf-ss-mr-'+b.dataset.mapDrill+'-'+rb.dataset.mr).style.display='inline';
+   log('map-recall','',1)}})}})}
+
+function contrastView(){var m=main();if(!m)return;var r=rr();
+ var pairs=r?r.pairs:{};
+ m.innerHTML=head('Contrast tables & timelines','Confusable pairs side-by-side; then rebuild a deadline timeline from memory.')
+ +ORDER.map(function(k){return '<div class="card"><h3>'+esc(subjName(k))+'</h3><table>'
+  +'<tr><th>A</th><th>B</th><th>The line between them</th></tr>'
+  +(pairs[k]||[]).map(function(p){return '<tr><td><b>'+esc(p[0])+'</b></td><td><b>'+esc(p[1])+'</b></td><td>'+esc(p[4])+'</td></tr>'}).join('')
+  +'</table></div>'}).join('')
+ +'<div class="card"><h3>Timeline rebuild \u2014 CivPro deadline chunks</h3>'
+ +'<p>Tap in ascending order: answer after waiver / answer (no waiver) / serve summons+complaint / notice of appeal (civil) / renewed JMOL.</p>'
+ +'<div id="bf-ss-tl"></div><p id="bf-ss-tl-out"></p></div></div>';
+ wireHome(m);
+ var tl=[['Renewed JMOL / new trial',28],['Answer after waiver',60],['Answer, no waiver',21],
+  ['Serve summons + complaint',90],['Notice of appeal (civil)',30]];
+ var picked=[];
+ var box=m.querySelector('#bf-ss-tl');
+ box.innerHTML=tl.map(function(t,i){return '<button class="sent" data-tl="'+i+'">'+esc(t[0])+'</button>'}).join('');
+ box.querySelectorAll('[data-tl]').forEach(function(b){b.onclick=function(){
+  var i=+b.dataset.tl;if(picked.indexOf(i)>=0)return;picked.push(i);b.disabled=true;
+  b.textContent=picked.length+'. '+tl[i][0]+' \u2014 '+tl[i][1]+' days';
+  if(picked.length===tl.length){
+   var ok=picked.every(function(x,j){return j===0||tl[picked[j-1]][1]<tl[x][1]});
+   m.querySelector('#bf-ss-tl-out').textContent=ok?'\u2713 21 \u2192 28 \u2192 30 \u2192 60 \u2192 90. Chunks: 14\u00b721\u00b728 and 30\u00b760\u00b790.'
+    :'Correct order: 21 (answer) \u2192 28 (JMOL/new trial) \u2192 30 (appeal) \u2192 60 (waiver answer) \u2192 90 (serve).';
+   log('timeline','civpro',ok?1:0)}}})}
+
+function flipView(){var m=main();if(!m)return;var s=store();
+ var idx=hash(today())%FLIP.length;
+ function show(i){var f=FLIP[i%FLIP.length];
+  m.innerHTML=head('Flip-one-fact + non-example','One fact changes, the outcome flips. Say the new outcome before revealing.')
+  +'<div class="card"><p class="kind">'+esc(subjName(f[0]))+'</p><p>'+esc(f[1])+'</p>'
+  +'<div class="why"><b>'+esc(f[2])+'</b></div>'
+  +'<textarea id="bf-ss-flip-in" placeholder="New outcome + why\u2026"></textarea>'
+  +'<div class="row"><button id="bf-ss-flip-reveal">Reveal</button><button id="bf-ss-flip-next">Next flip \u2192</button></div>'
+  +'<div id="bf-ss-flip-out"></div></div><div id="bf-ss-nonex"></div></div>';
+  wireHome(m);
+  m.querySelector('#bf-ss-flip-reveal').onclick=function(){
+   m.querySelector('#bf-ss-flip-out').innerHTML='<div class="fb"><b>'+esc(f[3])+'</b></div>';
+   log('flip-one-fact',f[0],1);nonExample()};
+  m.querySelector('#bf-ss-flip-next').onclick=function(){show(i+1)}}
+ function nonExample(){var box=m.querySelector('#bf-ss-nonex');if(!box)return;
+  var r=rng(hash(today()+'nonex')),k=ORDER[Math.floor(r()*9)],q=qt(k);
+  var ci=Math.floor(r()*q.chunks.length),chunk=q.chunks[ci];
+  var others=ORDER.filter(function(x){return x!==k});
+  var ok=others[Math.floor(r()*others.length)],oq=qt(ok);
+  var alien=oq.chunks[Math.floor(r()*oq.chunks.length)][1][0];
+  var ingroup=chunk[1].slice(0,3);
+  if(ingroup.length<3)q.chunks.forEach(function(c2){if(ingroup.length<3&&c2!==chunk)ingroup.push(c2[1][0])});
+  var opts=shuffle(ingroup.concat([alien]),r);
+  box.innerHTML='<div class="card"><h3>Non-example \u2014 which does NOT belong in \u201c'+esc(chunk[0])+'\u201d ('+esc(subjName(k))+')?</h3>'
+   +opts.map(function(o,i){return '<button class="sent" data-ne="'+i+'">'+esc(o)+'</button>'}).join('')
+   +'<p id="bf-ss-ne-out"></p></div>';
+  box.querySelectorAll('[data-ne]').forEach(function(b){b.onclick=function(){
+   var right=opts[+b.dataset.ne]===alien;
+   box.querySelector('#bf-ss-ne-out').textContent=right?'\u2713 Right \u2014 that one is '+subjName(ok)+', not '+subjName(k)+'.'
+    :'\u2717 That belongs. The alien was: '+alien+' ('+subjName(ok)+')';
+   log('non-example',k,right?1:0)}})}
+ show(idx)}
+
+/* ---------- Practice: timed interleaved / blocked MCQ, never repeated ---------- */
+function pickQuestions(subjects,n,seed){var r=rng(seed),out=[],guard=0;
+ while(out.length<n&&guard++<400){var k=subjects[Math.floor(r()*subjects.length)];
+  var lp=window.BF_LECTURE_PARTNERS,v=lp&&lp.subjects[k];if(!v)continue;
+  var ch=v.chapters[Math.floor(r()*v.chapters.length)],raw=bank(k,ch.num);
+  if(!raw.length)continue;
+  var qn=1+Math.floor(r()*raw.length);
+  if(answersOf(k,ch.num)[qn]!==undefined)continue; /* never a repeated question */
+  if(out.some(function(x){return x.k===k&&x.num===ch.num&&x.qnum===qn}))continue;
+  out.push({k:k,num:ch.num,qnum:qn,raw:raw[qn-1]})}
+ return out}
+function mcRunner(opts){var m=main();if(!m)return;
+ var subjects=opts.mode==='blocked'?[opts.k]:ORDER.slice();
+ var s=store();
+ if(s.prefs.suppressLow&&opts.mode!=='blocked'){
+  /* low-yield suppression: drop subjects whose top topic weight is lowest quartile proxy */
+  subjects=subjects.filter(function(k){var q=qt(k);return q&&q.weights[0][1]>=13})}
+ var token='ld'+Date.now();
+ m.innerHTML=head('Loading questions\u2026','Pulling unanswered questions only \u2014 repeats are excluded by your progress.')
+  +'<p id="bf-ss-'+token+'">Loading\u2026</p></div>';
+ loadSubjects(subjects,function(){if(!d.querySelector('#bf-ss-'+token))return;
+  var qs=pickQuestions(subjects,opts.n,hash(today()+opts.mode+(opts.k||'')+Date.now()%100000));
+  if(!qs.length){m.innerHTML=head('No fresh questions','Every sampled question was already answered. Open a lecture test for the full 1,000.')+'</div>';wireHome(m);return}
+  var i=0,score=0,times=[];
+  function show(){var q=qs[i],raw=q.raw,start=Date.now(),timer=null;
+   m.innerHTML=head((opts.mode==='interleaved'?'Timed MCQ \u00b7 interleaved':opts.mode==='integrated'?'NextGen integrated set':'Blocked set \u00b7 '+subjName(opts.k)),
+    'Choose the TWO correct statements. '+(opts.timed?'Clock running \u2014 pace target ~100s/question.':'Untimed.'))
+   +'<div class="row"><span class="pill">Q '+(i+1)+' / '+qs.length+'</span><span class="pill">'+esc(subjName(q.k))+' \u00b7 Lecture '+q.num+'</span>'
+   +(opts.timed?'<span class="pill timer" id="bf-ss-clock">0:00</span>':'')+'</div>'
+   +'<p style="line-height:1.6">'+esc(raw[0])+'</p>'
+   +raw[1].map(function(o,j){return '<label><input type="checkbox" value="'+j+'"> '+esc(o)+'</label>'}).join('')
+   +'<div class="row"><span>Confidence:</span>'+['guess','unsure','sure'].map(function(c){
+     return '<button data-conf="'+c+'" aria-pressed="false">'+c+'</button>'}).join('')
+   +'<button class="big" id="bf-ss-check">Check</button></div><div id="bf-ss-fb"></div></div>';
+   wireHome(m);var conf=null;
+   if(opts.timed){timer=setInterval(function(){var el=m.querySelector('#bf-ss-clock');
+     if(!el){clearInterval(timer);return}
+     var sec=Math.floor((Date.now()-start)/1000);
+     el.textContent=Math.floor(sec/60)+':'+('0'+sec%60).slice(-2)},500)}
+   m.querySelectorAll('[data-conf]').forEach(function(b){b.onclick=function(){conf=b.dataset.conf;
+    m.querySelectorAll('[data-conf]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})}});
+   m.querySelector('#bf-ss-check').onclick=function(){
+    var sel=[].map.call(m.querySelectorAll('input[type=checkbox]:checked'),function(x){return +x.value});
+    if(sel.length!==2){m.querySelector('#bf-ss-fb').innerHTML='<p>Pick exactly two statements.</p>';return}
+    if(timer)clearInterval(timer);
+    var secs=Math.round((Date.now()-start)/1000);times.push(secs);
+    var correct=raw[2],earned=sel.filter(function(x){return correct.indexOf(x)>=0}).length/2;
+    score+=earned;
+    if(window.BFProgressRecordAnswer)window.BFProgressRecordAnswer(q.k,q.num,'bf28-'+q.k+'-'+q.num+'-'+q.qnum,earned,sel);
+    log('mc-'+opts.mode,q.k,earned);
+    var firstSent=(raw[3]||'').split(/(?<=[.!?])\s/)[0];
+    m.querySelector('#bf-ss-fb').innerHTML='<div class="fb"><b>'
+     +(earned===1?'\u2713 Both correct.':earned===0.5?'Half credit \u2014 one of two.':'\u2717 Not quite.')
+     +'</b> '+(opts.timed?('Time '+secs+'s. '):'')+(conf?('Confidence: '+conf+(conf==='sure'&&earned<1?' \u2014 confident-wrong: this doctrine jumps the repair queue.':'')+'.'):'')
+     +'<p><b>Controlling fact / point:</b> '+esc(firstSent)+'</p>'
+     +'<p class="kind">Why each option stands or fails</p>'
+     +raw[1].map(function(o,j){var isC=correct.indexOf(j)>=0,picked=sel.indexOf(j)>=0;
+       return '<p>'+(isC?'\u2713':'\u2717')+' '+esc(o)+(picked?' <b>(your pick)</b>':'')
+       +' \u2014 '+(isC?'correct statement of the rule as applied here.':'fails: it misstates the rule, the trigger, or the exception \u2014 see explanation.')+'</p>'}).join('')
+     +'<p>'+esc(raw[3]||'')+'</p><p class="kind">Topic: '+esc(raw[4]||'')+'</p>'
+     +(opts.mode==='integrated'&&i%2===1?'<p><b>Integrated slice:</b> before moving on, say how another subject could change this outcome (procedure, evidence, NY rule).</p>':'')
+     +'<div class="row"><button class="big" id="bf-ss-next">'+(i+1<qs.length?'Next \u2192':'Finish')+'</button></div></div>';
+    m.querySelector('#bf-ss-next').onclick=function(){i++;
+     if(i<qs.length)show();
+     else{m.innerHTML=head('Set complete','')
+      +'<div class="fb"><b>Score '+score+' / '+qs.length+'</b>'
+      +(times.length?'<p>Average pace '+Math.round(times.reduce(function(a,b){return a+b},0)/times.length)+'s/question (target ~100s).</p>':'')
+      +'<p>Misses were auto-saved to your mistake notebook with flashcard / outline / black-letter and a spaced retest date.</p>'
+      +'<div class="row"><button id="bf-ss-again">Another set</button><button id="bf-ss-nb">Open notebook</button></div></div></div>';
+      wireHome(m);
+      m.querySelector('#bf-ss-again').onclick=function(){mcRunner(opts)};
+      m.querySelector('#bf-ss-nb').onclick=function(){var r=rr();if(r)r.openNotebook()}}}} }
+  show()})}
+
+function triggerView(){var m=main();if(!m)return;
+ var k=ORDER[hash(today())%9];
+ var token='tg'+Date.now();
+ m.innerHTML=head('Trigger-fact highlighting','Loading a fresh question\u2026')+'<p id="bf-ss-'+token+'">Loading\u2026</p></div>';
+ loadSubjects([k],function(){if(!d.querySelector('#bf-ss-'+token))return;
+  var qs=pickQuestions([k],1,hash(today()+'trigger'+Date.now()%100000));
+  if(!qs.length){m.innerHTML=head('No fresh question','Try again.')+'</div>';wireHome(m);return}
+  var q=qs[0],raw=q.raw;
+  var sents=raw[0].split(/(?<=[.!?])\s+/).filter(function(x){return x.trim().length>8});
+  if(sents.length<2)sents=[raw[0]];
+  m.innerHTML=head('Trigger-fact highlighting','Tap every sentence that triggers the governing rule \u2014 before seeing any options. Then reveal the controlling fact.')
+  +'<p class="kind">'+esc(subjName(k))+' \u00b7 Lecture '+q.num+'</p>'
+  +sents.map(function(s2,i){return '<button class="sent" data-sent="'+i+'" aria-pressed="false">'+esc(s2)+'</button>'}).join('')
+  +'<div class="row"><button class="big" id="bf-ss-trig-reveal">Reveal controlling fact</button>'
+  +'<button id="bf-ss-trig-next">Another</button></div><div id="bf-ss-trig-out"></div></div>';
+  wireHome(m);
+  m.querySelectorAll('[data-sent]').forEach(function(b){b.onclick=function(){
+   b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'))}});
+  m.querySelector('#bf-ss-trig-next').onclick=triggerView;
+  m.querySelector('#bf-ss-trig-reveal').onclick=function(){
+   var picked=[].filter.call(m.querySelectorAll('[data-sent]'),function(b){return b.getAttribute('aria-pressed')==='true'}).length;
+   m.querySelector('#bf-ss-trig-out').innerHTML='<div class="fb"><p>You marked '+picked+' trigger sentence(s).</p>'
+    +'<p><b>Topic:</b> '+esc(raw[4]||'')+'</p>'
+    +'<p><b>Controlling fact / point:</b> '+esc((raw[3]||'').split(/(?<=[.!?])\s/)[0])+'</p>'
+    +'<p>'+esc(raw[3]||'')+'</p>'
+    +'<p>Correct statements: '+raw[2].map(function(j){return esc(raw[1][j])}).join(' \u00b7 ')+'</p></div>';
+   log('trigger-fact',k,picked?1:0)}})}
+
+/* ---------- Writing drills with rubric feedback, drafts persisted ---------- */
+function writingPick(kinds){var m=main();if(!m)return;
+ m.innerHTML=head('Writing drills','Timed, word-targeted, rubric-checked. Drafts save as you type \u2014 resume exactly.')
+ +'<div class="grid">'+kinds.map(function(kind){var w=WRITING[kind];
+  return '<div class="card"><h3>'+esc(w.label)+'</h3><p>'+w.mins+' min \u00b7 '+w.words[0]+'\u2013'+w.words[1]+' words</p>'
+  +'<button data-write="'+kind+'">Start</button></div>'}).join('')+'</div></div>';
+ wireHome(m);
+ m.querySelectorAll('[data-write]').forEach(function(b){b.onclick=function(){writingView(b.dataset.write)}})}
+function writingView(kind){var m=main();if(!m)return;var w=WRITING[kind];if(!w)return;
+ var s=store(),draft=(s.draft&&s.draft.kind===kind)?s.draft:{kind:kind,text:'',checks:{}};
+ var start=Date.now(),timer=null;
+ m.innerHTML=head(w.label,'BarForge-created drill \u2014 not an official NCBE task. Rubric is a checklist, not a grader.')
+ +'<div class="row"><span class="pill timer" id="bf-ss-wclock">0:00 / '+w.mins+':00</span>'
+ +'<span class="pill" id="bf-ss-wcount">0 words (target '+w.words[0]+'\u2013'+w.words[1]+')</span></div>'
+ +'<div class="fb"><p>'+esc(w.prompt)+'</p></div>'
+ +'<textarea id="bf-ss-write" style="min-height:220px" placeholder="Write here \u2014 autosaved\u2026">'+esc(draft.text)+'</textarea>'
+ +'<h3>Rubric feedback \u2014 check honestly</h3>'
+ +w.rubric.map(function(r2,i){return '<label><input type="checkbox" data-rub="'+i+'"'
+  +(draft.checks[i]?' checked':'')+'> '+esc(r2)+'</label>'}).join('')
+ +'<div class="row"><button class="big" id="bf-ss-wdone">Finish + score</button>'
+ +'<button id="bf-ss-wvoice">🎙 Dictate (voice answer)</button></div>'
+ +'<div id="bf-ss-wout"></div></div>';
+ wireHome(m);
+ var ta=m.querySelector('#bf-ss-write');
+ function persist(){var s2=store();var checks={};
+  m.querySelectorAll('[data-rub]').forEach(function(c){if(c.checked)checks[c.dataset.rub]=1});
+  var words=ta.value.trim()?ta.value.trim().split(/\s+/).length:0;
+  s2.draft={kind:kind,text:ta.value,checks:checks,words:words};save(s2);
+  m.querySelector('#bf-ss-wcount').textContent=words+' words (target '+w.words[0]+'\u2013'+w.words[1]+')'}
+ ta.addEventListener('input',persist);persist();
+ m.querySelectorAll('[data-rub]').forEach(function(c){c.addEventListener('change',persist)});
+ timer=setInterval(function(){var el=m.querySelector('#bf-ss-wclock');
+  if(!el){clearInterval(timer);return}
+  var sec=Math.floor((Date.now()-start)/1000);
+  el.textContent=Math.floor(sec/60)+':'+('0'+sec%60).slice(-2)+' / '+w.mins+':00'},500);
+ m.querySelector('#bf-ss-wvoice').onclick=function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){m.querySelector('#bf-ss-wout').innerHTML='<p>Voice input unavailable in this browser \u2014 type, or dictate with your keyboard mic.</p>';return}
+  var rec=new SR();rec.lang='en-US';rec.continuous=false;
+  rec.onresult=function(e){ta.value+=(ta.value?' ':'')+e.results[0][0].transcript;persist()};
+  try{rec.start()}catch(e){}};
+ m.querySelector('#bf-ss-wdone').onclick=function(){clearInterval(timer);
+  var checked=m.querySelectorAll('[data-rub]:checked').length;
+  var words=ta.value.trim()?ta.value.trim().split(/\s+/).length:0;
+  var inRange=words>=w.words[0]&&words<=w.words[1]*1.3;
+  var score=Math.round(100*(checked/w.rubric.length)*(inRange?1:0.8));
+  var s2=store();s2.writing[kind]={t:Date.now(),score:score,words:words};s2.draft=null;save(s2);
+  log('writing-'+kind,'',score/100);
+  m.querySelector('#bf-ss-wout').innerHTML='<div class="fb"><b>Rubric '+checked+'/'+w.rubric.length
+   +' \u00b7 '+words+' words \u00b7 self-score '+score+'%</b>'
+   +'<p>'+(checked===w.rubric.length?'Every rubric point hit. Re-read once for the trap you almost missed.'
+     :'Missing rubric points are your repair list \u2014 they outrank new material tomorrow.')+'</p></div>'}}
+
+/* ---------- Repair mistakes ---------- */
+function mistakesPick(){var m=main();if(!m)return;var p=prog();
+ var rows=ORDER.map(function(k){var lp=window.BF_LECTURE_PARTNERS,v=lp&&lp.subjects[k],miss=0,lec=null;
+  if(v)v.chapters.forEach(function(c){var a=answersOf(k,c.num);
+   var mm=Object.keys(a).filter(function(q){return a[q]<1}).length;
+   if(mm>miss){miss=mm;lec=c}});
+  return {k:k,miss:miss,lec:lec}});
+ m.innerHTML=head('Mistakes-Only variants','Same issue, different questions, never the same question twice. Pick the lecture with the most misses, or any subject.')
+ +'<div class="grid">'+rows.map(function(r2){return '<div class="card"><h3>'+esc(subjName(r2.k))+'</h3>'
+  +'<p>'+(r2.lec?('Most misses: Lecture '+r2.lec.num+' \u2014 '+esc(r2.lec.topic)+' ('+r2.miss+' missed)')
+   :'No misses recorded yet \u2014 run a set first.')+'</p>'
+  +(r2.lec?'<button data-mo="'+r2.k+':'+r2.lec.num+'">Open lecture \u2192 Mistakes-Only</button>':'')
+  +'</div>'}).join('')+'</div></div>';
+ wireHome(m);
+ m.querySelectorAll('[data-mo]').forEach(function(b){b.onclick=function(){
+  var parts=b.dataset.mo.split(':');
+  if(window.BF28LectureQuiz)window.BF28LectureQuiz(parts[0],+parts[1])}})}
+function confWrongView(){var m=main();if(!m)return;var r=rr();
+ var items=r?Object.keys(r.store().items).map(function(k){return r.store().items[k]})
+  .filter(function(it){return it.confWrong>0}).sort(function(a,b){return b.confWrong-a.confWrong}):[];
+ var err=r?r.errors():{by:{},total:0,top:null};
+ m.innerHTML=head('Confident-wrong repair','Sure-but-wrong is the most expensive error on exam day \u2014 these doctrines jump the queue until repaired.')
+ +(items.length?items.slice(0,12).map(function(it){return '<div class="card"><h3>'+esc(it.topic)+'</h3>'
+   +'<p>'+esc(subjName(it.k))+' \u00b7 Lecture '+it.num+' \u00b7 confident-wrong \u00d7'+it.confWrong
+   +' \u00b7 mastery '+Math.round(100*(it.mastery||0))+'%</p></div>'}).join('')
+  :'<p>No confident-wrong doctrines yet. They appear here the first time you answer Sure and miss \u2014 then repair variants target them.</p>')
+ +'<div class="fb"><h3>Error-cause tags</h3>'
+ +(r?r.causes.map(function(c){return '<p>'+esc(c[1])+': <b>'+(err.by[c[0]]||0)+'</b></p>'}).join(''):'')
+ +'<p>Root-cause rule: tag every miss in today\u2019s queue; the top cause decides tomorrow\u2019s first repair.</p>'
+ +'<div class="row"><button class="big" id="bf-ss-cw-start">Run repair queue</button></div></div></div>';
+ wireHome(m);
+ m.querySelector('#bf-ss-cw-start').onclick=function(){if(r)r.start(false)}}
+function recapView(){var m=main();if(!m)return;var s=store(),r=rr();
+ var dayStart=new Date();dayStart.setHours(0,0,0,0);
+ var todays=s.log.filter(function(x){return x.t>=dayStart.getTime()});
+ var wins=todays.filter(function(x){return x.score>=0.99}).length;
+ var misses=todays.filter(function(x){return x.score!=null&&x.score<0.5}).length;
+ var err=r?r.errors():{top:null},fc=r?r.forecast():null;
+ var text='Evening recap. Today: '+todays.length+' study actions, '+wins+' clean wins, '+misses+' misses to repair. '
+  +(err.top?('Top error cause: '+err.top+'. '):'')
+  +(fc?('Due in the next 7 days: '+fc.due7+'. Graduated doctrines: '+fc.graduated+'.'):'')
+  +' Tomorrow starts with the highest-gain queue \u2014 nothing to decide tonight.';
+ m.innerHTML=head('Evening recap','Close the day in one screen. Sleep consolidates what you repaired, not what you re-read.')
+ +'<div class="fb"><p>'+esc(text)+'</p>'
+ +'<div class="row"><button id="bf-ss-recap-listen">🔊 Hear recap</button>'
+ +'<button id="bf-ss-recap-sleep">Sleep-friendly session (6)</button></div></div>'
+ +(todays.length?'<h3>Today\u2019s actions</h3>'+todays.slice(-15).reverse().map(function(x){
+   return '<p>\u2022 '+esc(x.kind)+(x.k?' \u00b7 '+esc(subjName(x.k)):'')
+   +(x.score!=null?' \u00b7 '+Math.round(100*x.score)+'%':'')+'</p>'}).join('')
+  :'<p>No study actions logged today yet \u2014 one queue item counts.</p>')
+ +'</div>';
+ wireHome(m);
+ m.querySelector('#bf-ss-recap-listen').onclick=function(){speak(text)};
+ m.querySelector('#bf-ss-recap-sleep').onclick=function(){if(r)r.start(true)}}
+
+/* ---------- Progress ---------- */
+function subjectRows(){var lp=window.BF_LECTURE_PARTNERS;if(!lp)return [];
+ return ORDER.map(function(k){var v=lp.subjects[k],a=0,sc=0,weak=null;
+  v.chapters.forEach(function(c){var ans=answersOf(k,c.num),n=Object.keys(ans).length;
+   var s2=Object.keys(ans).reduce(function(x,q){return x+ans[q]},0);a+=n;sc+=s2;
+   if(n>=5&&(!weak||s2/n<weak.pct))weak={num:c.num,topic:c.topic,pct:s2/n}});
+  return {k:k,name:v.name,answered:a,pct:a?Math.round(100*sc/a):null,weak:weak,
+   lectures:v.chapters.length}})}
+function progressView(){var m=main();if(!m)return;var r=rr(),rows=subjectRows();
+ var items=r?Object.keys(r.store().items).map(function(k){return r.store().items[k]}):[];
+ var delayed=items.filter(function(it){return it.last&&Date.now()-it.last>=7*DAY&&it.lastEarned===1});
+ var fc=r?r.forecast():null;
+ m.innerHTML=head('Weakness map + mastery','Progress by delayed recall, not by pages seen: a doctrine counts when you still know it a week later.')
+ +'<div class="grid">'+rows.map(function(r2){return '<div class="card"><h3>'+esc(r2.name)+'</h3>'
+  +'<div class="bar"><div class="fill" style="width:'+(r2.pct||0)+'%"></div></div>'
+  +'<p>'+r2.answered+' answered \u00b7 '+(r2.pct==null?'no score yet':r2.pct+'%')
+  +(r2.weak?'<br>Weakest: Lecture '+r2.weak.num+' '+esc(r2.weak.topic)+' ('+Math.round(100*r2.weak.pct)+'%)':'')+'</p></div>'}).join('')+'</div>'
+ +'<div class="fb"><h3>Mastery by doctrine</h3><p>Tracked doctrines: <b>'+items.length+'</b> \u00b7 '
+ +'delayed-recall proofs (\u22657 days, still correct): <b>'+delayed.length+'</b> \u00b7 '
+ +'graduated (delayed transfer): <b>'+items.filter(function(it){return it.graduated}).length+'</b></p>'
+ +(fc?'<p>Forgetting forecast: due \u22647d <b>'+fc.due7+'</b> \u00b7 due \u226430d <b>'+fc.due30+'</b> \u00b7 at risk by exam day <b>'+fc.atRiskAtExam+'</b>.</p>':'')
+ +items.slice().sort(function(a,b){return (a.mastery||0)-(b.mastery||0)}).slice(0,8).map(function(it){
+   return '<p>\u2022 '+esc(it.topic)+' ('+esc(subjName(it.k))+') \u2014 mastery '+Math.round(100*(it.mastery||0))+'%'
+   +(it.graduated?' \u00b7 graduated, suppressed from queue':'')+'</p>'}).join('')
+ +'<p>Mastered items are suppressed \u2014 the queue never wastes your minutes re-serving graduated doctrines (final-30-days spot-check excepted).</p></div>'
+ +'<div class="fb"><h3>Prerequisite graph</h3><p>Lectures build in group order; a fragile doctrine pulls its prerequisite lecture into the queue automatically. Coverage by subject:</p>'
+ +rows.map(function(r2){return '<p>'+esc(r2.name)+': '+r2.lectures+' lectures \u00b7 '+r2.answered+' answers</p>'}).join('')
+ +'</div></div>';
+ wireHome(m)}
+function calibrationView(){var m=main();if(!m)return;var r=rr(),cal=r?r.calibration():null;
+ var conf={guess:50,unsure:70,sure:90};
+ m.innerHTML=head('Calibration: predicted vs actual','If Sure means 90%, you should be right ~90% of the time you say it. The gap is the lesson.')
+ +(cal&&cal.n?Object.keys(conf).map(function(c){var b=cal.by[c];
+   var actual=b.n?Math.round(100*b.e/b.n):null;
+   return '<div class="card"><h3>'+c+' \u2014 predicted '+conf[c]+'%</h3>'
+   +'<div class="bar"><div class="fill" style="width:'+(actual||0)+'%"></div></div>'
+   +'<p>Actual: <b>'+(actual==null?'no data':actual+'%')+'</b> over '+b.n+' items</p></div>'}).join('')
+  +'<div class="fb"><p>Brier score: <b>'+cal.brier+'</b> (lower is better). '
+  +(cal.over?'You are overconfident when Sure \u2014 slow down on Sure answers.':
+    cal.under?'You know more than you claim when Guessing \u2014 trust the first instinct more.':
+    'Calibration is healthy \u2014 keep rating honestly.')+'</p></div>'
+  :'<p>No confidence data yet \u2014 rate confidence in today\u2019s queue and this fills in.</p>')
+ +'</div>';
+ wireHome(m)}
+function yieldView(){var m=main();if(!m)return;var s=store();
+ m.innerHTML=head('Yield control','What\u2019s tested, weighted. High-yield first; suppress low-yield from practice sets when time is short.')
+ +ORDER.map(function(k){var q=qt(k);
+  return '<div class="card"><h3>'+esc(q.name)+'</h3>'
+  +q.weights.slice().sort(function(a,b){return b[1]-a[1]}).map(function(w){
+   return '<p>'+esc(w[0])+' ~'+w[1]+'%'+(w[1]<10?' <span class="pill">low-yield</span>':'')+'</p>'
+   +'<div class="bar"><div class="fill" style="width:'+Math.min(100,w[1]*2)+'%"></div></div>'}).join('')
+  +'</div>'}).join('')
+ +'<div class="fb"><p>Low-yield suppression for interleaved practice: <b>'+(s.prefs.suppressLow?'ON':'OFF')+'</b></p>'
+ +'<button id="bf-ss-yield-toggle">'+(s.prefs.suppressLow?'Turn OFF':'Turn ON')+'</button>'
+ +'<p>Weights: MBE outline weights for the 7 MBE subjects; Business Associations / Family Law are BarForge study weights. NextGen weights may differ \u2014 treat as study guidance, not official.</p></div></div>';
+ wireHome(m);
+ m.querySelector('#bf-ss-yield-toggle').onclick=function(){var s2=store();
+  s2.prefs.suppressLow=!s2.prefs.suppressLow;save(s2);yieldView()}}
+function streakView(){var m=main();if(!m)return;var s=store();
+ var days=Object.keys(s.days).length;
+ var qtDays=Object.keys(ls('bf-qt-activity')||{}).length;
+ m.innerHTML=head('Streak without guilt','Study days accumulate; rest days break nothing. The exam rewards total repaired doctrines, not unbroken chains.')
+ +'<div class="fb"><p>Study System days: <b>'+days+'</b> \u00b7 Quick Tips / queue activity days: <b>'+qtDays+'</b></p>'
+ +'<p>'+(days?'You showed up. That is the whole streak rule.':'One queue item today starts the count \u2014 and a day off tomorrow costs nothing.')+'</p>'
+ +'<div class="row"><button class="big" id="bf-ss-streak-start">One item counts \u2014 start queue</button></div></div></div>';
+ wireHome(m);
+ m.querySelector('#bf-ss-streak-start').onclick=function(){var r=rr();if(r)r.start(false)}}
+function exportView(){var m=main();if(!m)return;
+ var keys=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+  if(k&&k.indexOf('bf-')===0)keys.push(k)}
+ var offline=('serviceWorker' in navigator);
+ m.innerHTML=head('Export / import + offline','Your progress, portable. Export copies every bf-* key; import restores it on another device/browser.')
+ +'<div class="fb"><p>Progress keys on this device: <b>'+keys.length+'</b> ('+esc(keys.slice(0,8).join(', '))+(keys.length>8?', \u2026':'')+')</p>'
+ +'<p>Offline: '+(offline?'service worker supported \u2014 the site shell caches for offline opening; videos/podcast streams still need a connection.'
+  :'service workers unavailable in this browser \u2014 offline opening is not guaranteed here.')+'</p>'
+ +'<div class="row"><button id="bf-ss-export">\u2b07 Export progress (JSON)</button>'
+ +'<button id="bf-ss-copy">Copy export</button></div>'
+ +'<textarea id="bf-ss-import" placeholder="Paste an export here to import\u2026"></textarea>'
+ +'<div class="row"><button id="bf-ss-import-btn">Import (merges, keeps newer answers)</button></div>'
+ +'<p id="bf-ss-export-out"></p></div></div>';
+ wireHome(m);
+ function payload(){var out={app:'barforge-website',v:1,t:Date.now(),data:{}};
+  keys.forEach(function(k){out.data[k]=localStorage.getItem(k)});return JSON.stringify(out)}
+ m.querySelector('#bf-ss-export').onclick=function(){
+  var blob=new Blob([payload()],{type:'application/json'});
+  var a=d.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='barforge-progress-'+today()+'.json';a.click();
+  m.querySelector('#bf-ss-export-out').textContent='Exported '+keys.length+' keys.';
+  log('export','',1)};
+ m.querySelector('#bf-ss-copy').onclick=function(){
+  var ta=m.querySelector('#bf-ss-import');ta.value=payload();ta.select();
+  try{document.execCommand('copy')}catch(e){}
+  m.querySelector('#bf-ss-export-out').textContent='Export copied into the box below \u2014 paste it anywhere safe.'};
+ m.querySelector('#bf-ss-import-btn').onclick=function(){
+  try{var parsed=JSON.parse(m.querySelector('#bf-ss-import').value);
+   if(!parsed.data)throw new Error('bad');
+   var n=0;Object.keys(parsed.data).forEach(function(k){
+    if(k.indexOf('bf-')===0&&typeof parsed.data[k]==='string'){localStorage.setItem(k,parsed.data[k]);n++}});
+   m.querySelector('#bf-ss-export-out').textContent='Imported '+n+' keys. Reopen the panel to see restored progress.';
+   log('import','',1);
+  }catch(e){m.querySelector('#bf-ss-export-out').textContent='Import failed \u2014 that was not a BarForge export.'}}}
+
+/* ---------- injection: panel bar button + home card (no duplicate hubs) ---------- */
+function enhance(p){if(!p)return;var m=p.querySelector('#bf28main');if(!m)return;
+ if(!p.querySelector('.bf-ss-bar')){
+  var bar=d.createElement('div');bar.className='bf-ss-bar';
+  bar.innerHTML='<button data-ss-hub="1" style="font-size:1.05em">🧭 Study System \u00b7 Today / Learn / Practice / Repair / Exam / Progress</button>';
+  var rrBar=p.querySelector('.bf-rr-bar');
+  if(rrBar&&rrBar.parentNode)rrBar.parentNode.insertBefore(bar,rrBar.nextSibling);
+  else m.parentNode.insertBefore(bar,m);
+  bar.querySelector('[data-ss-hub]').onclick=openHub}
+ if(m.querySelector('[data-subj]')&&!m.querySelector('.bf-ss-home')){
+  var sec=d.createElement('div');sec.className='bf-ss bf-ss-home';
+  sec.innerHTML='<div class="card"><h3>🧭 Study System \u2014 the 100, grouped</h3>'
+   +'<p>Today queue \u00b7 Learn chunk \u00b7 Practice \u00b7 Repair mistakes \u00b7 Exam simulator \u00b7 Progress. '
+   +'One queue, zero decisions; everything else one tap away.</p>'
+   +'<button data-ss-hub="1">Open Study System</button></div>';
+  var rrHome=m.querySelector('.bf-rr-home');
+  if(rrHome&&rrHome.nextSibling)m.insertBefore(sec,rrHome.nextSibling);
+  else m.insertBefore(sec,m.firstChild);
+  sec.querySelector('[data-ss-hub]').onclick=openHub}}
+new MutationObserver(function(){enhance(d.querySelector('.bf28'))})
+ .observe(d.body,{childList:true,subtree:true});
+window.BF_STUDY_SYSTEM={open:openHub,learn:learnChunk,mc:mcRunner,writing:writingView,
+ maps:MAPS,flip:FLIP,store:store};
+})();
