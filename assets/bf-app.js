@@ -563,6 +563,7 @@ function renderHome() {
   if (due > 0) bits.push(due + " due for spaced review");
   if (P.mq.length > 0) bits.push(P.mq.length + " mistakes to clear");
   if (bits.length) html += '<p class="small dim" style="margin:.5rem 0 0">' + esc(bits.join(" \u00b7 ")) + "</p>";
+  html += bfRRHomeHtml();
   html += '<div class="modegrid bf-hubgrid" style="margin-top:1.25rem">';
   BF_HUBS.forEach(function (h) {
     html += '<button type="button" class="modecard bf-hubcard" data-act="bfHub" data-hub="' + h[0] + '">' +
@@ -796,7 +797,7 @@ function renderQuiz() {
       var wasCorrect = isCorrectSel(q, S.selected);
       html += '<div class="mt"><p class="verdict ' + (wasCorrect ? "ok" : "bad") + '" role="status">' + (wasCorrect ? "Correct" : "Incorrect") + "</p>" +
         '<div class="expl"><h3>Explanation</h3>' + stemHtml(bfExpl(q)) + "</div>" +
-        bfAutopsyHtml(q) +
+        bfAutopsyHtml(q) + bfRRSavedHtml((S.mistakeMap && S.mistakeMap[q.id]) || q.id) + bfRRLinksForQ(q) +
         (S.mistakesMode ? notebookEntryHtml(q, true) : "") +
         '<button type="button" class="goldbtn full mt" data-act="next">' + (S.index + 1 === S.questions.length ? "Finish" : "Next question") + "</button></div>";
     }
@@ -1595,7 +1596,8 @@ function renderTestResults(answered, totalTime) {
         });
         html += "</div>";
         if (!sel.length) html += '<p class="small dim">You did not answer this question.</p>';
-        html += '<div class="expl mt"><h3>Explanation</h3>' + stemHtml(bfExpl(q)) + "</div></div>";
+        html += '<div class="expl mt"><h3>Explanation</h3>' + stemHtml(bfExpl(q)) + "</div>" +
+          bfRRSavedHtml(q.id) + bfRRLinksForQ(q) + "</div>";
       }
       html += "</div>";
     });
@@ -2352,6 +2354,9 @@ function bfOnAnswer(q, correct) {
   if (conf) x.conf[q.id] = conf;
   if (typeof bfAdaptUpdate === "function") bfAdaptUpdate(q, correct, conf, guess);
   if (guess && x.guess.indexOf(q.id) < 0) x.guess.push(q.id);
+  if (typeof bfRRTransformExplanation === "function")
+    bfRRTransformExplanation(q, correct, conf, q.id, guess ? "guess" : null, true,
+      (S && S.screen === "test" && S.answers && S.questions) ? S.answers[S.questions.indexOf(q)] : picked);
   bfTouchActivity();
 }
 function bfOnCard(card, known) {
@@ -3273,6 +3278,7 @@ function bfRenderHub(hub) {
       bfRow("testsSetup", "Tests", "Fixed numbered tests by subject + Mixed all-subjects tests, exam conditions", ["Mixed"].concat(SUBJECTS).reduce(function(a,x){return a+fixedTestsFor(x).length;},0)) +
       bfRow("bfCombined100", "Combined 100 — Mixed Test (new)", "100 new BarForge-created select-two questions, every subject, one timed mixed test — distinct from the website bank", 100) +
       bfScreenRow("simulator", "NextGen Simulator", "Mixed single, select-two and short-answer set under one clock (simulator-lite, not the official exam)", "") +
+      bfSection("Daily Retrieval-Repair") + bfScreenRow("repair", "Daily Retrieval-Repair Queue", "One tap: due + weak + confident-wrong first, produce-before-reveal, delayed-transfer proof, calibration", bfRRDueCount() || "") +
       bfSection("Targeted Drills") + bfRow("bfStart", "Adaptive Practice — Targets Your Weak Topics", bfAdaptStatusLine(), "20", ' data-kind="adaptive"') +
       bfRow("bfStart", "Weak-Topic Drill", weak ? "Weakest now: " + weak.subject + (weak.acc == null ? "" : " · " + Math.round(weak.acc * 100) + "%") + " — 20 questions from your weakest subjects + mistakes" : "Answer questions first; then this targets your weakest subjects", "", ' data-kind="weak"') +
       bfRow("bfStart", "Spaced Repetition — Due Questions", dueQ ? dueQ + " questions due for review now" : "Nothing due right now — missed and answered questions schedule themselves", dueQ, ' data-kind="srsQ"') +
@@ -3312,7 +3318,9 @@ function bfRenderHub(hub) {
       "</div>";
   } else if (hub === "review") {
     var pred = bfPredictor();
-    html = backHead("Review") + '<div class="stack">' + bfSection("Your Mistakes") +
+    html = backHead("Review") + '<div class="stack">' + bfSection("Daily Retrieval-Repair") +
+      bfScreenRow("repair", "Daily Retrieval-Repair Queue", "Calibration, error taxonomy, forgetting forecast and today's queue — why each item, gain per minute", bfRRDueCount() || "") +
+      bfSection("Your Mistakes") +
       bfScreenRow("patterns", "Wrong-Answer Patterns", P.mq.length ? "Trap, topic and subject patterns from your " + P.mq.length + " active mistakes + repeat misses — drill the biggest leak" : "Trap, topic and subject patterns from your saved mistakes and repeat misses", P.mq.length) +
       bfRow("notebook", "Notebook — Mistakes, Outlines & Black Letter Rules",
         P.notebook.length + " mistake entries · " + bfHlEntries().length + " highlights — select any text and tap Highlight → Card; listen, print or save as PDF",
@@ -3997,6 +4005,7 @@ function bfRender(screen) {
     case "analytics": return bfRenderAnalytics();
     case "top10": return bfRenderTop10();
     case "quickTips": return bfRenderQuickTips();
+    case "repair": return bfRenderRepair();
     case "quickSubject": return bfRenderQuickSubject();
     case "quickDrill": return bfRenderQuickDrill();
     case "quickQuiz": return bfRenderQuickQuiz();
@@ -4040,6 +4049,7 @@ function bfRender(screen) {
   }
 }
 function bfBack() {
+  if (S.returnRepair) { go({ screen: "repair", rrView: "run" }); return true; }
   if (S.screen === "quickDrill" || S.screen === "quickQuiz") { go({ screen: "quickSubject", qtSubject: S.qtSubject }); return true; }
   if (S.screen === "quickSubject") { go({ screen: "quickTips" }); return true; }
   if (S.screen === "hub") { bfHub = null; go({ screen: "home" }); return true; }
@@ -4052,7 +4062,7 @@ function bfBack() {
     "alarm", "transfer", "notebook", "mistakesEmpty", "analytics", "rules", "cases", "glossary", "diagrams",
     "mnemonics", "youtube", "mpre", "nyle", "searchAll", "saved", "simulator", "issue", "irac", "pt",
     "teach", "pomodoro", "backup", "settings", "checklists", "shortcuts", "bfMsg", "drill", "patterns", "audioCards", "top10",
-    "outlines", "blackletter", "nydist", "traps", "subjChecklists", "lectures", "essayRubric", "quickTips", "improve10"];
+    "outlines", "blackletter", "nydist", "traps", "subjChecklists", "lectures", "essayRubric", "quickTips", "improve10", "repair"];
   if (bfHub && hubScreens.indexOf(S.screen) >= 0) {
     if (S.screen === "notebook") nbStopAudio();
     if (S.screen === "audioCards") bfAudioStop();
@@ -4432,6 +4442,7 @@ function bfToggleIn(list, id) {
   if (i >= 0) list.splice(i, 1); else list.push(id);
 }
 function bfClick(act, el) {
+  if (act.indexOf("bfRR") === 0) return bfRRClick(act, el);
   if (act.indexOf("bfQT") === 0) return bfQTClick(act, el);
   var x = bfX(), key, id;
   if (act.indexOf("bfHl") === 0 ||
@@ -4942,6 +4953,13 @@ function bfClick(act, el) {
 }
 function bfInput(bind, el) {
   var x = bfX();
+  if (bind === "bfRRDraft") {
+    var rq = bfRRQueue();
+    if (rq) { rq.cur.draft = el.value; save(); }
+    var ready = el.value.trim().length >= 3 || (rq && rq.cur.said);
+    Array.prototype.forEach.call(document.querySelectorAll(".bf-rr-reveal"), function (b) { b.disabled = !ready; });
+    return true;
+  }
   if (bind.indexOf("bfHl") === 0) return bfHlInput(bind, el);
   function searchBind(id) {
     S.term = el.value;
@@ -5587,7 +5605,9 @@ function bfRenderOutlines() {
       return backHead(o.subject + " Outline") +
         '<p class="small dim" style="margin-top:0;line-height:1.6">' + esc(o.label || bfSubNote()) + "</p>" +
         o.sections.map(function (sec) {
-          return '<h2 class="mt2">' + esc(sec.section) + '</h2><div class="stack">' +
+          return '<h2 class="mt2" data-outline-section="' + esc(sec.section) + '"' +
+            (S.focusSection === sec.section ? ' style="outline:2px solid #c9a227;border-radius:.5rem;padding:.25rem .5rem"' : "") +
+            '>' + esc(sec.section) + '</h2><div class="stack">' +
             sec.rules.map(function (r) {
               return '<div class="card" style="padding:.875rem"><p class="small" style="margin:0;line-height:1.65">' + esc(r.rule) +
                 '</p><p class="small" style="margin:.375rem 0 0;line-height:1.65"><strong class="gold">Trap:</strong> ' + esc(r.trap) + "</p></div>";
@@ -7771,6 +7791,1124 @@ function bfQTClick(act, el) {
   }
   return false;
 }
+
+/* ============================================================
+   Daily Retrieval-Repair queue (Dec 27, 2026) — APP ONLY.
+   One auto-prioritized queue inside existing hubs (no new tab):
+   produce-before-reveal, confidence, elaborated feedback,
+   error-cause repair variants, spaced delayed-transfer proof,
+   interleaved confusables, cloze / teach-back / diagram redraw /
+   blank outline / writing slices, calibration + forgetting
+   forecast. State: P.x.repair only. LS_KEY, progress, resume,
+   Start Over and Mistakes-Only are preserved; a queue-correct
+   variant does NOT graduate a mistake same-session — graduation
+   requires a delayed transfer success on a later day.
+   Gain/minute is a labelled heuristic, not a score prediction.
+   ============================================================ */
+var BF_RR_WEIGHT = { "Civil Procedure": .13, "Constitutional Law": .12, "Contracts": .12,
+  "Criminal Law & Procedure": .12, "Evidence": .11, "Real Property": .10, "Torts": .11,
+  "Business Associations": .10, "Family Law": .09 };
+var BF_RR_PREREQ = { /* chunk index -> foundation chunk index (same subject) */
+  "Civil Procedure": { 2: 4, 3: 4, 1: 0, 5: 1 },
+  "Constitutional Law": { 3: 0, 4: 0, 6: 0 },
+  "Contracts": { 3: 5, 5: 2, 6: 2, 1: 0 },
+  "Criminal Law & Procedure": { 1: 0, 6: 3, 5: 4 },
+  "Evidence": { 1: 0, 2: 0, 5: 4, 6: 3 },
+  "Real Property": { 1: 0, 2: 1, 3: 0, 5: 4, 7: 0, 8: 0, 9: 0 },
+  "Torts": { 2: 0, 4: 0, 6: 0, 3: 0 },
+  "Business Associations": { 1: 0, 5: 4, 6: 5, 3: 2 },
+  "Family Law": { 2: 0, 3: 1, 6: 0, 5: 4 } };
+var BF_RR_PAIRS = [ /* explicit confusables: [subjA, chunkA, subjB, chunkB, note] */
+  ["Evidence", 1, "Evidence", 2, "Not-hearsay exclusions vs 803/804 exceptions — same door, different key"],
+  ["Civil Procedure", 4, "Constitutional Law", 1, "Court power (jurisdiction) vs plaintiff's right to sue (standing)"],
+  ["Criminal Law & Procedure", 0, "Torts", 0, "Mens rea levels vs negligence fault — intent is not carelessness"],
+  ["Real Property", 3, "Real Property", 5, "Recording-act notice vs covenant notice — who is bound, and why"],
+  ["Contracts", 1, "Real Property", 9, "MYLEGS Statute of Frauds vs real-estate contract/title rules"],
+  ["Constitutional Law", 0, "Constitutional Law", 6, "Scrutiny ladder vs due process — classification or deprivation?"],
+  ["Business Associations", 0, "Business Associations", 2, "Agency authority vs partnership authority"],
+  ["Family Law", 2, "Family Law", 3, "Property division (what exists) vs spousal support (what is needed)"],
+  ["Evidence", 4, "Evidence", 5, "Impeachment vs refresh/recorded recollection"],
+  ["Civil Procedure", 2, "Civil Procedure", 3, "Erie (which law) vs supplemental jurisdiction (which claims)"],
+  ["Torts", 3, "Torts", 2, "Strict liability sources vs products-liability defects"],
+  ["Contracts", 0, "Contracts", 2, "Common law vs UCC Article 2 — Sales, before formation rules"] ];
+var BF_RR_CAUSES = { "rule-gap": "Rule gap — did not know the rule",
+  "misread": "Misread — call of the question / a fact",
+  "trap-absolute": "Trap — absolute / overbroad option",
+  "wrong-standard": "Wrong standard or burden",
+  "wrong-party": "Wrong party / decision-maker",
+  "timing-number": "Timing / number / threshold",
+  "ny-swap": "NY-vs-federal swap", "guess": "Guess — no rule retrieved" };
+var BF_RR_MINS = { q: 1.3, chunk: 1.0, cloze: 0.8, teach: 1.4, diagram: 1.2, outline: 1.2, pair: 1.1, writing: 3.0 };
+
+function bfRRState() {
+  var x = bfX();
+  if (!x.repair || typeof x.repair !== "object") x.repair = {};
+  var r = x.repair;
+  if (!r.due || typeof r.due !== "object") r.due = {};
+  if (!r.model || typeof r.model !== "object") r.model = {};
+  if (!Array.isArray(r.log)) r.log = [];
+  if (!r.err || typeof r.err !== "object") r.err = {};
+  if (!r.days || typeof r.days !== "object") r.days = {};
+  if (!r.served || typeof r.served !== "object") r.served = {};
+  if (r.queue === undefined) r.queue = null;
+  return r;
+}
+function bfRRDatePlus(days, from) {
+  var d = from ? new Date(from + "T12:00:00") : new Date();
+  d.setDate(d.getDate() + days); return localDateStr(d);
+}
+function bfRRDaysBetween(a, b) {
+  return Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000);
+}
+function bfRRExamDays() { return Math.max(0, bfRRDaysBetween(localDateStr(), "2028-07-01")); }
+function bfRRIntervalCap() {
+  var d = bfRRExamDays();
+  return d > 365 ? 45 : d > 180 ? 30 : d > 90 ? 14 : d > 30 ? 7 : 3;
+}
+function bfRRModel(key) {
+  var r = bfRRState();
+  if (!r.model[key]) r.model[key] = { a: 1, b: 1, last: null, stage: "learning", confErr: 0, lastOk: null };
+  return r.model[key];
+}
+function bfRRPeek(key) { return bfRRState().model[key] || { a: 1, b: 1, last: null, stage: "learning", confErr: 0 }; }
+function bfRRMean(key) { var m = bfRRPeek(key); return m.a / (m.a + m.b); }
+function bfRRChunkKey(subj, i) { return "c|" + subj + "|" + i; }
+function bfRRQKey(q) { return "q|" + q.subject + "|" + bfTopicOf(q).topic; }
+function bfRRSubjectWeak(subj) {
+  var st = P.stats[subj];
+  if (st && st.answered >= 5) return 1 - (st.correct / st.answered);
+  var known = bfQTKnownCount(subj), total = bfQTSubject(subj).chunks.length;
+  return 0.65 - 0.3 * (total ? known / total : 0);
+}
+function bfRRConfWrong(subj) {
+  return bfX().hist.filter(function (h) { return h.subj === subj && h.conf === "high" && !h.ok; }).length;
+}
+function bfRRGain(subj, weakness, forget, confFactor, mins) {
+  var g = 100 * (BF_RR_WEIGHT[subj] || .1) * Math.max(.08, weakness) *
+    Math.max(.6, forget) * Math.max(.8, confFactor) / Math.max(.5, mins);
+  return Math.round(g * 10) / 10;
+}
+function bfRRForget(key, dueEntry) {
+  var m = bfRRPeek(key), today = localDateStr();
+  if (dueEntry && dueEntry.due <= today)
+    return 1 + Math.min(1.2, bfRRDaysBetween(dueEntry.due, today) * .12);
+  if (!m.last) return 1.15;
+  var stability = dueEntry ? Math.max(2, dueEntry.interval || 3) : 5;
+  var recall = Math.exp(-Math.max(0, bfRRDaysBetween(m.last, today)) / stability);
+  return 0.7 + (1 - recall);
+}
+function bfRRRecall(key, dueEntry, inDays) {
+  var m = bfRRPeek(key);
+  if (!m.last) return null;
+  var stability = dueEntry ? Math.max(2, (dueEntry.interval || 3) * 1.4) : 7;
+  return Math.exp(-Math.max(0, bfRRDaysBetween(m.last, localDateStr()) + (inDays || 0)) / stability);
+}
+function bfRRHash(s) {
+  var h = 2166136261;
+  for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) / 4294967296;
+}
+function bfRRChunkForQ(q) {
+  var subj = bfQTSubject(q.subject), terms = keyTerms(bfTopicOf(q).topic + " " + (q.explanation || ""));
+  var best = 0, bestScore = -1;
+  subj.chunks.forEach(function (c, i) {
+    var text = (c.t + " " + c.h + " " + c.items.join(" ")).toLowerCase(), score = 0;
+    terms.forEach(function (t) { if (text.indexOf(t) >= 0) score += 1; });
+    if (score > bestScore) { bestScore = score; best = i; }
+  });
+  return best;
+}
+function bfRRVariant(orig) {
+  if (!orig) return null;
+  var built = bfMistakeVariants([orig]);
+  if (!built.questions.length) return null;
+  var v = built.questions[0], r = bfRRState(), x = bfX();
+  if (!x.mistakeServed) x.mistakeServed = {};
+  x.mistakeServed[v.id] = 1; r.served[v.id] = 1;
+  return v;
+}
+function bfRRFreshQ(subj, seed, wantMulti) {
+  var seen = {}, r = bfRRState();
+  bfX().hist.forEach(function (h) { seen[h.id] = 1; });
+  P.mq.forEach(function (id) { seen[id] = 1; });
+  Object.keys(r.served).forEach(function (id) { seen[id] = 1; });
+  var pool = QUESTIONS.filter(function (q) {
+    return q.subject === subj && q.type !== "reveal" && !seen[q.id] &&
+      (wantMulti == null || (q.type === "multi2of6") === wantMulti);
+  });
+  if (!pool.length) pool = QUESTIONS.filter(function (q) { return q.subject === subj && q.type !== "reveal" && !seen[q.id]; });
+  if (!pool.length) return null;
+  return pool[Math.floor(bfRRHash(seed) * pool.length)];
+}
+function bfRRItem(kind, subj, extra, why, weakness, forget, confFactor) {
+  var it = { kind: kind, subject: subj, why: why, mins: BF_RR_MINS[kind] || 1.4, delayed: false };
+  Object.keys(extra || {}).forEach(function (k) { it[k] = extra[k]; });
+  it.gain = bfRRGain(subj, weakness, forget, confFactor, it.mins);
+  it.level = weakness > .55 ? "Foundation" : weakness > .32 ? "Standard" : "Stretch";
+  return it;
+}
+function bfRRBuildQueue(mode) {
+  var r = bfRRState(), today = localDateStr(), cands = [], usedOrig = {}, usedChunk = {};
+  var daySeed = today + "|" + mode;
+  var rotateKinds = ["cloze", "teach", "diagram", "chunk"];
+  var dayNum = Math.floor(Date.now() / 86400000);
+  var kindCursor = 0;
+  function chunkKind(i) { return rotateKinds[(dayNum + (kindCursor++)) % rotateKinds.length]; }
+  /* 1 — due spaced returns (delayed proof candidates), most overdue first */
+  Object.keys(r.due).filter(function (k) { return r.due[k].due <= today; })
+    .sort(function (a, b) { return r.due[a].due < r.due[b].due ? -1 : 1; })
+    .slice(0, 6).forEach(function (k) {
+      var e = r.due[k], weak = 1 - bfRRMean(k), forget = bfRRForget(k, e);
+      var confF = 1 + Math.min(.6, bfRRPeek(k).confErr * .25);
+      if (e.kind === "chunk") {
+        usedChunk[e.subject + "|" + e.chunkIdx] = 1;
+        cands.push(bfRRItem(chunkKind(e.chunkIdx), e.subject, { chunkIdx: e.chunkIdx, delayed: true, dueKey: k },
+          "Due spaced return — delayed proof, not same-session memory", weak, forget, confF));
+      } else {
+        var orig = QBYID[e.origId]; if (!orig || usedOrig[orig.id]) return;
+        var v = bfRRVariant(orig); if (!v) return;
+        usedOrig[orig.id] = 1;
+        cands.push(bfRRItem("q", e.subject, { qid: v.id, origId: orig.id, delayed: true, dueKey: k },
+          "Due variant — same issue, different question; pass = delayed transfer proof", weak, forget, confF));
+      }
+    });
+  /* 2 — confident-but-wrong (calibration danger) */
+  var cwSeen = {};
+  bfX().hist.slice().reverse().forEach(function (h) {
+    if (Object.keys(cwSeen).length >= 3) return;
+    if (h.conf === "high" && !h.ok && QBYID[h.id] && !usedOrig[h.id] && !cwSeen[h.id]) {
+      cwSeen[h.id] = 1;
+      var orig = QBYID[h.id], v = bfRRVariant(orig);
+      if (v) { usedOrig[orig.id] = 1;
+        cands.push(bfRRItem("q", orig.subject, { qid: v.id, origId: orig.id },
+          "Confident but wrong — highest calibration risk", 1 - bfRRMean(bfRRQKey(orig)), 1.25, 1.6)); }
+    }
+  });
+  /* 3 — active mistakes as fresh variants */
+  P.mq.map(function (id) { return QBYID[id]; }).filter(function (q) { return q && q.type !== "reveal" && !usedOrig[q.id]; })
+    .slice(0, 6).forEach(function (orig) {
+      if (cands.filter(function (c) { return c.origId; }).length >= 6) return;
+      var v = bfRRVariant(orig); if (!v) return;
+      usedOrig[orig.id] = 1;
+      cands.push(bfRRItem("q", orig.subject, { qid: v.id, origId: orig.id },
+        "Active mistake — repair with a different question, never a repeat",
+        1 - bfRRMean(bfRRQKey(orig)), 1.15, 1 + Math.min(.5, bfRRConfWrong(orig.subject) * .1)));
+    });
+  /* 4 — weak / unknown chunks, foundation (prerequisite) first */
+  var subjOrder = SUBJECTS.slice().sort(function (a, b) { return bfRRSubjectWeak(b) - bfRRSubjectWeak(a); });
+  subjOrder.forEach(function (subj) {
+    var sObj = bfQTSubject(subj), qt = bfQTState();
+    var idxs = sObj.chunks.map(function (c, i) { return i; }).sort(function (a, b) {
+      return bfRRMean(bfRRChunkKey(subj, a)) - bfRRMean(bfRRChunkKey(subj, b));
+    });
+    for (var n = 0; n < idxs.length; n++) {
+      var i = idxs[n], key = bfRRChunkKey(subj, i), m = bfRRPeek(key);
+      if (m.stage === "mastered" && r.due[key] && r.due[key].due > today) continue; /* suppress mastered */
+      if (usedChunk[subj + "|" + i]) continue;
+      var known = !!qt.known[subj + "|" + i];
+      if (known && m.a > 2 && bfRRMean(key) > .72) continue;
+      var pre = (BF_RR_PREREQ[subj] || {})[i], useIdx = i, preNote = "";
+      if (pre != null && !qt.known[subj + "|" + pre] && bfRRMean(bfRRChunkKey(subj, pre)) < .62 &&
+          !usedChunk[subj + "|" + pre]) {
+        useIdx = pre; preNote = "Foundation first — prerequisite for “" + sObj.chunks[i].t + "”";
+      }
+      if (usedChunk[subj + "|" + useIdx]) continue;
+      usedChunk[subj + "|" + useIdx] = 1;
+      var ukey = bfRRChunkKey(subj, useIdx);
+      cands.push(bfRRItem(chunkKind(useIdx), subj, { chunkIdx: useIdx },
+        preNote || (known ? "Weak chunk — retrieve it, don't re-read it" : "New chunk — " + subj + " is a weak subject"),
+        Math.max(bfRRSubjectWeak(subj), 1 - bfRRMean(ukey)), bfRRForget(ukey, r.due[ukey]), 1));
+      break; /* one chunk candidate per subject keeps interleaving honest */
+    }
+  });
+  /* 5 — explicit confusable pairs (weakest subjects first) */
+  BF_RR_PAIRS.slice().sort(function (a, b) {
+    return (bfRRSubjectWeak(b[0]) + bfRRSubjectWeak(b[2])) - (bfRRSubjectWeak(a[0]) + bfRRSubjectWeak(a[2]));
+  }).slice(0, 2).forEach(function (p, pi) {
+    var weak = Math.max(bfRRSubjectWeak(p[0]), bfRRSubjectWeak(p[2]));
+    cands.push(bfRRItem("pair", p[0], { chunkIdx: p[1], subject2: p[2], chunkIdx2: p[3], pairNote: p[4] },
+      "Confusable pair — discriminate, don't just recognize", weak, 1.1, 1.1));
+  });
+  /* 6 — blank outline of weakest subject */
+  var weakSubj = subjOrder[0];
+  cands.push(bfRRItem("outline", weakSubj, {},
+    "Blank outline — reconstruct the whole subject map from memory",
+    bfRRSubjectWeak(weakSubj), 1.05, 1));
+  /* 7 — fresh adaptive questions (difficulty by weakness) */
+  subjOrder.slice(0, 4).forEach(function (subj, si) {
+    var weak = bfRRSubjectWeak(subj);
+    var q = bfRRFreshQ(subj, daySeed + subj + si, weak > .5 ? false : true);
+    if (q) cands.push(bfRRItem("q", subj, { qid: q.id },
+      weak > .5 ? "Fresh single-answer — foundation difficulty for a weak subject"
+        : "Fresh select-two — NextGen difficulty, interleaved",
+      weak, 1, 1 + Math.min(.4, bfRRConfWrong(subj) * .08)));
+  });
+  /* 8 — writing slice: integrated / performance, alternating by day */
+  var wSubj = subjOrder[dayNum % Math.min(3, subjOrder.length)];
+  cands.push(bfRRItem("writing", wSubj, { chunkIdx: Math.floor(bfRRHash(daySeed + wSubj) * bfQTSubject(wSubj).chunks.length),
+      writingType: dayNum % 2 ? "performance" : "integrated" },
+    dayNum % 2 ? "NextGen performance slice — short objective memo, timed"
+      : "NextGen integrated slice — facts + issues + rule, timed",
+    bfRRSubjectWeak(wSubj), 1, 1.05));
+  /* select by gain/minute with mix guarantees */
+  var target = mode === "evening" ? 5 : 12;
+  var pool = cands.slice();
+  if (mode === "evening") pool = pool.filter(function (c) { return ["cloze", "teach", "chunk", "pair", "diagram"].indexOf(c.kind) >= 0; });
+  pool.sort(function (a, b) { return b.gain - a.gain; });
+  var picked = [];
+  function take(pred, max) {
+    pool.forEach(function (c) {
+      if (picked.length >= target || picked.filter(pred).length >= max) return;
+      if (pred(c) && picked.indexOf(c) < 0) picked.push(c);
+    });
+  }
+  take(function (c) { return c.delayed; }, 6);
+  if (mode !== "evening") { take(function (c) { return c.kind === "writing"; }, 1);
+    take(function (c) { return c.kind === "pair"; }, 1);
+    take(function (c) { return c.kind === "outline"; }, 1);
+    take(function (c) { return c.kind === "q"; }, 3); }
+  pool.forEach(function (c) {
+    if (picked.length >= target || picked.indexOf(c) >= 0) return;
+    if (c.kind === "pair" && picked.filter(function (x) { return x.kind === "pair"; }).length >= 1) return;
+    if (picked.filter(function (x) { return x.subject === c.subject; }).length >= 3) return;
+    picked.push(c);
+  });
+  take(function () { return true; }, target);
+  /* interleave: greedy, no same subject adjacent; writing last */
+  var writing = picked.filter(function (c) { return c.kind === "writing"; });
+  var rest = picked.filter(function (c) { return c.kind !== "writing"; })
+    .sort(function (a, b) { return b.gain - a.gain; });
+  var ordered = [], lastSubj = null;
+  while (rest.length) {
+    var idx = 0;
+    for (var j = 0; j < rest.length; j++) if (rest[j].subject !== lastSubj) { idx = j; break; }
+    var next = rest.splice(idx, 1)[0];
+    ordered.push(next); lastSubj = next.subject;
+  }
+  ordered = ordered.concat(writing);
+  r.queue = { date: today, mode: mode, items: ordered, idx: 0, inserts: 0,
+    cur: bfRRFreshCur(), results: [], startedAt: Date.now() };
+  save();
+  return r.queue;
+}
+function bfRRFreshCur() {
+  return { phase: "produce", draft: "", conf: null, selected: [], said: false,
+    recorded: false, result: null, cause: null, autoOff: false, coverage: null };
+}
+function bfRRQueue() {
+  var r = bfRRState();
+  if (!r.queue || r.queue.date !== localDateStr()) return null;
+  return r.queue;
+}
+function bfRRQueueMins(q) {
+  if (!q) return 0;
+  return Math.round(q.items.slice(q.idx).reduce(function (a, it) { return a + (it.mins || 1.4); }, 0));
+}
+function bfRRDueCount() {
+  var r = bfRRState(), today = localDateStr();
+  return Object.keys(r.due).filter(function (k) { return r.due[k].due <= today; }).length;
+}
+function bfRRHomeHtml() {
+  var q = bfRRQueue(), due = bfRRDueCount();
+  var done = q && q.idx >= q.items.length;
+  var title = done ? "✓ Daily Retrieval-Repair — done today"
+    : q ? "▶ Continue Retrieval-Repair — item " + (q.idx + 1) + " of " + q.items.length
+    : "▶ Daily Retrieval-Repair — start today's queue";
+  var sub = done ? "Delayed variants are scheduled. Tomorrow's queue proves it stuck."
+    : q ? "≈" + bfRRQueueMins(q) + " min left · produce first, reveal second · auto-prioritized for you"
+    : "One tap. ≈15 min · due + weak + confident-wrong first, interleaved, NextGen writing slice at the end" +
+      (due ? " · " + due + " due now" : "") + (P.mq.length ? " · " + P.mq.length + " mistakes to repair" : "");
+  return '<button type="button" class="rowbtn hero" data-act="bfRRStart" style="margin-top:1rem;width:100%">' +
+    '<span class="grow"><span class="t gold">' + esc(title) + '</span><span class="s">' + esc(sub) + "</span></span>" +
+    '<span class="chev" aria-hidden="true">›</span></button>';
+}
+function bfRRCalibration() {
+  var rows = { low: { n: 0, ok: 0 }, med: { n: 0, ok: 0 }, high: { n: 0, ok: 0 } };
+  bfX().hist.forEach(function (h) { if (rows[h.conf]) { rows[h.conf].n += 1; if (h.ok) rows[h.conf].ok += 1; } });
+  bfRRState().log.forEach(function (e) {
+    if (e.kind === "q" || !rows[e.conf]) return; /* q already in hist */
+    rows[e.conf].n += 1; if (e.ok) rows[e.conf].ok += 1;
+  });
+  var p = { low: .55, med: .75, high: .92 }, brier = 0, n = 0;
+  Object.keys(rows).forEach(function (c) {
+    rows[c].acc = rows[c].n ? Math.round(100 * rows[c].ok / rows[c].n) : null;
+    brier += rows[c].ok * Math.pow(1 - p[c], 2) + (rows[c].n - rows[c].ok) * Math.pow(p[c], 2);
+    n += rows[c].n;
+  });
+  return { rows: rows, n: n, brier: n ? Math.round(1000 * brier / n) / 1000 : null };
+}
+function bfRRDashboardHtml() {
+  var r = bfRRState(), cal = bfRRCalibration(), today = localDateStr();
+  var examDays = bfRRExamDays(), months = Math.round(examDays / 30.4);
+  var atRisk = Object.keys(r.due).map(function (k) {
+    return { k: k, e: r.due[k], recall: bfRRRecall(k, r.due[k], 7) };
+  }).filter(function (x) { return x.recall != null && x.recall < .7; })
+    .sort(function (a, b) { return a.recall - b.recall; });
+  var stages = { learning: 0, repair: 0, "awaiting-delayed": 0, mastered: 0 };
+  Object.keys(r.model).forEach(function (k) { if (stages[r.model[k].stage] != null) stages[r.model[k].stage] += 1; });
+  var errKeys = Object.keys(r.err).sort(function (a, b) { return r.err[b] - r.err[a]; });
+  var errTotal = errKeys.reduce(function (a, k) { return a + r.err[k]; }, 0);
+  var html = '<div class="card"><p style="margin:0;line-height:1.6"><strong class="gold">July 2028 NextGen · ≈' +
+    months + " months out</strong> <span class=\"dim small\">(spacing anchor July 1, 2028; intervals capped at " +
+    bfRRIntervalCap() + " days at this distance, tightening as the exam nears)</span></p>" +
+    '<p class="small" style="margin:.4rem 0 0;line-height:1.65">Doctrine model: ' + stages.mastered +
+    " mastered (delayed proof passed) · " + stages["awaiting-delayed"] + " awaiting delayed proof · " +
+    stages.repair + " in repair · " + stages.learning + " learning. Mastered items are suppressed until their delayed check is due.</p>" +
+    '<p class="small" style="margin:.4rem 0 0;line-height:1.65">Forgetting forecast: ' +
+    (atRisk.length ? "<strong class=\"gold\">" + atRisk.length + " item(s)</strong> predicted below 70% recall within 7 days — the queue pulls them first."
+      : "nothing predicted below 70% recall in the next 7 days.") + "</p></div>";
+  html += '<div class="card mt"><h3 style="margin:0 0 .4rem">Calibration</h3>';
+  if (!cal.n) html += '<p class="small dim" style="margin:0;line-height:1.6">No confidence-rated answers yet. Every queue item asks Low / Med / High before reveal — your calibration appears here.</p>';
+  else {
+    html += ["low", "med", "high"].map(function (c) {
+      var row = cal.rows[c];
+      return '<div class="statrow"><span class="small">' + c.toUpperCase() + " confidence</span>" +
+        '<span class="small dim">' + (row.n ? row.acc + "% correct · " + row.n + " answers" : "no answers yet") + "</span></div>" +
+        '<div class="progress" style="margin:.15rem 0 .45rem"><div style="width:' + (row.acc || 0) + '%"></div></div>';
+    }).join("");
+    var verdict = cal.rows.high.n >= 5 && cal.rows.high.acc < 80
+      ? "⚠️ Overconfident at High — those misses go to the front of the queue."
+      : cal.rows.low.n >= 5 && cal.rows.low.acc > 70
+      ? "You know more than you think at Low — trust retrieval, raise confidence."
+      : "Calibration is tracking — keep rating honestly before reveal.";
+    html += '<p class="small" style="margin:.3rem 0 0;line-height:1.6">' + esc(verdict) +
+      ' <span class="dim">Brier-style score ' + cal.brier + " (lower is better; heuristic).</span></p>";
+  }
+  html += "</div>";
+  html += '<div class="card mt"><h3 style="margin:0 0 .4rem">Error taxonomy</h3>';
+  if (!errTotal) html += '<p class="small dim" style="margin:0;line-height:1.6">No tagged errors yet. Misses are auto-tagged by cause and you can re-tag with one tap; each cause gets a different repair.</p>';
+  else html += errKeys.map(function (k) {
+    return '<div class="statrow"><span class="small">' + esc(BF_RR_CAUSES[k] || k) + '</span>' +
+      '<span class="small dim">' + r.err[k] + " · " + Math.round(100 * r.err[k] / errTotal) + "%</span></div>";
+  }).join("") + '<p class="small dim" style="margin:.4rem 0 0;line-height:1.6">Top cause drives the repair type: rule gap → cloze chunk · timing/number → numbers chunk · NY swap → NY-law variant · trap → confusable pair · misread → variant with call-of-question focus.</p>';
+  html += "</div>";
+  return html;
+}
+function bfRenderRepair() {
+  var q = bfRRQueue();
+  if (S.rrView === "run" && q && q.idx < q.items.length) return bfRRRenderItem(q);
+  var html = backHead("Daily Retrieval-Repair");
+  var done = q && q.idx >= q.items.length;
+  html += '<p class="small dim" style="margin-top:0;line-height:1.65">One queue, auto-prioritized by expected gain per minute ' +
+    "(exam weight × weakness × forgetting × confidence error ÷ time — a heuristic, not a score prediction). " +
+    "Produce before you reveal. Nothing graduates on same-session memory: mastery needs a delayed transfer success on a later day.</p>";
+  if (done) {
+    var okN = q.results.filter(function (x) { return x.ok; }).length;
+    html += '<div class="card center"><p style="font-size:1.15rem;font-weight:700;margin:0">✓ Done today — ' +
+      okN + " of " + q.results.length + ' repaired</p><p class="small dim" style="line-height:1.65">' +
+      bfRRDueCount() + " due now · delayed variants scheduled for tomorrow and beyond. Sleep on it — tomorrow's queue is the proof.</p>" +
+      '<button type="button" class="ghostbtn full" data-act="bfRRRebuild" data-mode="evening">Evening recap — 5 light items (≈6 min)</button></div>';
+  } else if (q) {
+    html += '<button type="button" class="rowbtn hero" data-act="bfRRStart" style="width:100%"><span class="grow">' +
+      '<span class="t gold">▶ Resume — item ' + (q.idx + 1) + " of " + q.items.length + '</span>' +
+      '<span class="s">≈' + bfRRQueueMins(q) + " min left · exactly where you left off</span></span>" +
+      '<span class="chev" aria-hidden="true">›</span></button>' +
+      '<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfRRRebuild" data-mode="full">Start over — full queue</button>' +
+      '<button type="button" class="ghostbtn" data-act="bfRRRebuild" data-mode="evening">Evening recap (5)</button></div>';
+  } else {
+    html += '<button type="button" class="rowbtn hero" data-act="bfRRStart" style="width:100%"><span class="grow">' +
+      '<span class="t gold">▶ Start today\'s queue — one tap</span>' +
+      '<span class="s">12 items · ≈15 min · due, weak and confident-wrong first</span></span>' +
+      '<span class="chev" aria-hidden="true">›</span></button>' +
+      '<button type="button" class="ghostbtn full mt" data-act="bfRRRebuild" data-mode="evening">🌙 Evening recap — 5 light items, sleep-friendly (≈6 min)</button>';
+  }
+  if (q && q.items.length) {
+    html += '<div class="card mt"><h3 style="margin:0 0 .4rem">Today\'s queue — why each item</h3>' +
+      q.items.map(function (it, i) {
+        var mark = i < q.idx ? (q.results[i] && q.results[i].ok ? "✓" : "✗") : i === q.idx ? "▶" : "·";
+        return '<p class="small" style="margin:.3rem 0;line-height:1.55">' + mark + " <strong>" +
+          esc(bfRRItemTitle(it)) + '</strong> <span class="dim">— ' + esc(it.why) +
+          " · gain ≈" + it.gain + "/min · " + it.mins + " min · " + esc(it.level || "") + "</span></p>";
+      }).join("") + "</div>";
+  }
+  html += '<div class="mt">' + bfRRDashboardHtml() + "</div>";
+  return html;
+}
+function bfRRItemTitle(it) {
+  if (it.kind === "q") { var q = QBYID[it.qid]; return it.subject + " question — " + (q ? bfTopicOf(q).topic : ""); }
+  if (it.kind === "pair") return "Confusable pair — " + bfQTSubject(it.subject).chunks[it.chunkIdx].t + " vs " +
+    bfQTSubject(it.subject2).chunks[it.chunkIdx2].t;
+  if (it.kind === "outline") return it.subject + " blank outline";
+  if (it.kind === "writing") return it.subject + (it.writingType === "performance" ? " performance slice" : " integrated slice");
+  var c = bfQTSubject(it.subject).chunks[it.chunkIdx];
+  return it.subject + " " + it.kind + " — " + (c ? c.t : "");
+}
+function bfRRClozeText(c) {
+  return c.items.map(function (line) {
+    return line.replace(/\b\d[\d,]*\b/g, "____")
+      .replace(/\b(strict scrutiny|intermediate scrutiny|rational basis|preponderance|clear and convincing|beyond a reasonable doubt|probable cause|complete diversity|supplemental|hearsay|consideration|negligence|intent|consent|notice|privity|standing|mootness|ripeness|waiver|forfeiture|damages|injunction|specific performance|bona fide purchaser)\b/gi, "____");
+  });
+}
+function bfRRProduceGate(cur, revealLabel) {
+  var ready = (cur.draft && cur.draft.trim().length >= 3) || cur.said;
+  return '<div class="grid2 mt">' +
+    '<button type="button" class="ghostbtn" data-act="bfRRSaid" aria-pressed="' + !!cur.said + '">' +
+    (cur.said ? "✓ Said it aloud" : "🎙 I said it aloud") + "</button>" +
+    '<button type="button" class="ghostbtn" data-act="bfRRSpeak">🎙 Speak it instead</button></div>' +
+    '<p class="small dim" style="margin:.6rem 0 .3rem">Confidence — one tap reveals:</p>' +
+    '<div class="grid2" style="grid-template-columns:1fr 1fr 1fr">' +
+    ["low", "med", "high"].map(function (c) {
+      return '<button type="button" class="goldbtn bf-rr-reveal" data-act="bfRRReveal" data-conf="' + c + '"' +
+        (ready ? "" : " disabled") + ">" + revealLabel + " · " + c.toUpperCase() + "</button>";
+    }).join("") + "</div>" +
+    (ready ? "" : '<p class="small dim" style="margin:.35rem 0 0">Type a line, speak, or tap “said it aloud” first — production before reveal is the whole point.</p>');
+}
+function bfRRRenderItem(q) {
+  var it = q.items[q.idx], cur = q.cur;
+  var html = backHead("Retrieval-Repair", '<span class="small dim num" style="flex-shrink:0">' +
+    (q.idx + 1) + " / " + q.items.length + " · ≈" + bfRRQueueMins(q) + " min</span>");
+  html += '<div class="progress" style="margin:0 0 .6rem"><div style="width:' +
+    Math.round(100 * q.idx / q.items.length) + '%"></div></div>';
+  html += '<p class="small dim" style="margin:0 0 .6rem;line-height:1.55"><strong class="gold">Why this item:</strong> ' +
+    esc(it.why) + " · gain ≈" + it.gain + "/min (heuristic) · " + esc(it.level || "") + " difficulty" +
+    (it.delayed ? " · <strong>delayed proof</strong>" : "") + "</p>";
+  if (it.kind === "q") html += bfRRRenderQ(it, cur);
+  else if (it.kind === "pair") html += bfRRRenderPair(it, cur);
+  else if (it.kind === "writing") html += bfRRRenderWriting(it, cur);
+  else html += bfRRRenderChunkKind(it, cur);
+  html += '<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfRRDash">Why / calibration</button>' +
+    '<button type="button" class="ghostbtn" data-act="bfRRPark">Park it — move to end</button></div>';
+  return html;
+}
+function bfRRDraftBox(cur, placeholder, rows) {
+  return '<textarea class="field" rows="' + (rows || 3) + '" placeholder="' + esc(placeholder) +
+    '" data-bind="bfRRDraft">' + esc(cur.draft || "") + "</textarea>";
+}
+function bfRRRenderQ(it, cur) {
+  var qq = QBYID[it.qid];
+  if (!qq) return '<div class="card"><p>Question unavailable.</p></div>';
+  var html = '<div class="card">' + qMeta(qq) + stemHtml(qq.stem);
+  if (cur.phase === "produce") {
+    html += '<p class="prompt">Before options: write the governing rule + your answer in one line.</p>' +
+      bfRRDraftBox(cur, "Rule + answer, from memory…", 3) + bfRRProduceGate(cur, "Show options");
+  } else {
+    html += '<p class="prompt">' + (qq.type === "multi2of6" ? "Select the two correct answers — second tap checks" : "Tap your answer — it checks immediately") + '</p><div class="stack">';
+    qq.options.forEach(function (opt, i) {
+      var picked = cur.selected.indexOf(i) >= 0, isAns = qq.correct.indexOf(i) >= 0;
+      var cls = "opt";
+      if (cur.phase === "feedback") cls += isAns ? " right" : picked ? " wrong" : "";
+      else if (picked) cls += " picked";
+      html += '<button type="button" class="' + cls + '" data-act="bfRROption" data-i="' + i + '"' +
+        (cur.phase === "feedback" ? " disabled" : "") + '><span class="letter">' + LETTERS[i] +
+        "</span><span>" + esc(opt) + "</span>" +
+        (cur.phase === "feedback" && isAns ? '<span class="mark ok">✓</span>' :
+         cur.phase === "feedback" && picked ? '<span class="mark bad">✗</span>' : "") + "</button>";
+    });
+    html += "</div>";
+    if (cur.phase === "feedback") html += bfRRFeedbackQ(it, qq, cur);
+  }
+  return html + "</div>";
+}
+function bfRRFeedbackQ(it, qq, cur) {
+  var ok = cur.result, entry = null;
+  try { entry = nbEntry(qq); } catch (err) {}
+  var chunk = bfQTSubject(qq.subject).chunks[bfRRChunkForQ(qq)];
+  var html = '<div class="mt"><p class="verdict ' + (ok ? "ok" : "bad") + '" role="status">' +
+    (ok ? "✓ Correct" : "✗ Not yet — repair incoming") + "</p>";
+  if (cur.coverage != null)
+    html += '<p class="small" style="line-height:1.6">Your production hit <strong class="gold">' + cur.coverage +
+      "%</strong> of the key terms" + (cur.missing && cur.missing.length ? " — missing: " + esc(cur.missing.slice(0, 6).join(", ")) : "") + ".</p>";
+  html += '<div class="expl"><h3>Why</h3>' + stemHtml(bfExpl(qq)) + "</div>";
+  if (entry) html += '<div class="expl mt"><h3>The trap</h3><p class="small" style="line-height:1.65;margin:0">' +
+    esc(entry.trap) + '</p><p class="small" style="line-height:1.65;margin:.4rem 0 0"><strong class="gold">Memory hook:</strong> ' +
+    esc(entry.hook) + "</p></div>";
+  if (chunk) html += '<div class="expl mt"><h3>Rule chunk — ' + esc(chunk.t) + '</h3><p class="small gold" style="line-height:1.6;margin:0">' +
+    esc(chunk.h) + '</p><p class="small dim" style="line-height:1.6;margin:.3rem 0 0">⚠️ ' + esc(chunk.trap) + "</p></div>";
+  html += bfRRFeedbackTail(it, cur, ok);
+  return html + "</div>";
+}
+function bfRRFeedbackTail(it, cur, ok) {
+  var html = "";
+  if (cur.conf === "high" && !ok)
+    html += '<p class="small" style="line-height:1.6">⚠️ <strong>Confident but wrong</strong> — this doctrine jumps the queue until a delayed variant passes.</p>';
+  if (cur.conf === "low" && ok)
+    html += '<p class="small" style="line-height:1.6">Low confidence, correct — trust the retrieval; a sooner variant will confirm it.</p>';
+  if (it.kind === "q") html += bfRRSavedHtml(it.origId || it.qid);
+  html += bfRRLinksHtml(it.subject, it.kind === "q" ? bfRRChunkForQ(QBYID[it.qid]) : (it.chunkIdx || 0),
+    it.kind === "q" ? bfTopicOf(QBYID[it.qid]).topic : "");
+  if (cur.scheduleNote) html += '<p class="small dim" style="line-height:1.6">' + esc(cur.scheduleNote) + "</p>";
+  if (!ok) {
+    html += '<p class="small dim" style="margin:.5rem 0 .3rem">Error cause (auto-tagged — one tap to correct):</p>' +
+      '<div class="stack" style="gap:.35rem">' + Object.keys(BF_RR_CAUSES).map(function (k) {
+        return '<button type="button" class="ghostbtn" data-act="bfRRCause" data-cause="' + k + '"' +
+          (cur.cause === k ? ' style="outline:2px solid #c9a227"' : "") + ">" +
+          (cur.cause === k ? "✓ " : "") + esc(BF_RR_CAUSES[k]) + "</button>";
+      }).join("") + "</div>";
+  }
+  html += '<button type="button" class="goldbtn full mt" data-act="bfRRNext">' +
+    (ok && !cur.autoOff ? "Next — auto-advancing…" : "Next item") + "</button>";
+  if (ok && !cur.autoOff)
+    html += '<button type="button" class="ghostbtn full mt" data-act="bfRRStay">Stay and study this feedback</button>';
+  return html;
+}
+function bfRRRenderChunkKind(it, cur) {
+  var subj = bfQTSubject(it.subject);
+  var html = '<div class="card">';
+  if (it.kind === "outline") {
+    html += '<span class="badge">Blank outline</span><p style="font-size:1.15rem;font-weight:700;line-height:1.45;margin:.6rem 0 0">' +
+      esc(it.subject) + " — reconstruct the map</p>" +
+      '<p class="small dim" style="line-height:1.6">Write every chunk heading you can, in order. ' +
+      subj.chunks.length + " headings exist. No peeking — gaps are the data.</p>";
+    if (cur.phase === "produce") html += bfRRDraftBox(cur, "One heading per line, from memory…", 7) + bfRRProduceGate(cur, "Reveal outline");
+    else {
+      html += '<div class="stack" style="margin-top:.5rem">' + subj.chunks.map(function (c, i) {
+        return '<p class="small" style="margin:0;line-height:1.6"><strong class="gold">' + (i + 1) + ".</strong> " +
+          esc(c.t) + ' <span class="dim">— ' + esc(c.h) + "</span></p>";
+      }).join("") + "</div>" + bfRRGradeTail(it, cur);
+    }
+    return html + "</div>";
+  }
+  var c = subj.chunks[it.chunkIdx];
+  var kindLabel = { chunk: "Rule chunk", cloze: "Cloze deletion", teach: "Teach-back", diagram: "Diagram redraw" }[it.kind];
+  html += '<span class="badge">' + esc(kindLabel) + " · " + esc(c.k) + '</span>' +
+    '<p style="font-size:1.15rem;font-weight:700;line-height:1.45;margin:.6rem 0 0">' + esc(it.subject) + " — " + esc(c.t) + "</p>";
+  if (cur.phase === "produce") {
+    if (it.kind === "cloze") {
+      html += '<p class="small dim" style="line-height:1.6">Fill the blanks from memory — write the missing numbers/terms in order.</p>' +
+        '<div class="stack">' + bfRRClozeText(c).map(function (line) {
+          return '<p class="small" style="margin:0;line-height:1.65;padding:.45rem .6rem;border:1px solid rgba(201,162,39,.25);border-radius:.6rem">' + esc(line) + "</p>";
+        }).join("") + "</div>" + bfRRDraftBox(cur, "Missing pieces, in order…", 3);
+    } else if (it.kind === "teach") {
+      html += '<p class="small dim" style="line-height:1.6">Teach it to an imaginary student in 3–4 sentences — rule, trigger, trap. Type or speak.</p>' +
+        bfRRDraftBox(cur, "“Here is how this works…”", 5);
+    } else if (it.kind === "diagram") {
+      html += '<p class="small dim" style="line-height:1.6">Redraw the ladder/flowchart from memory — one step per line, in order, with the stop/branch conditions.</p>' +
+        bfRRDraftBox(cur, "Step 1…\nStep 2…", 6);
+    } else {
+      html += '<p class="small gold" style="line-height:1.6">' + esc(c.h) + "</p>" +
+        '<p class="small dim" style="line-height:1.6">Produce the whole chunk from memory before revealing it.</p>' +
+        bfRRDraftBox(cur, "Every piece of the chunk, from memory…", 5);
+    }
+    html += bfRRProduceGate(cur, "Reveal");
+  } else {
+    if (cur.coverage != null)
+      html += '<p class="small" style="line-height:1.6">Your production covered <strong class="gold">' + cur.coverage +
+        "%</strong> of key terms" + (cur.missing && cur.missing.length ? " — missing: " + esc(cur.missing.slice(0, 8).join(", ")) : "") + ".</p>";
+    html += '<div class="stack" style="margin-top:.5rem">' + c.items.map(function (line, i) {
+      return '<p class="small" style="margin:0;line-height:1.65"><strong class="gold">' + (i + 1) + ".</strong> " + esc(line) + "</p>";
+    }).join("") + '</div><p class="small dim" style="line-height:1.6">⚠️ Trap: ' + esc(c.trap) + "</p>" +
+      bfRRGradeTail(it, cur);
+  }
+  return html + "</div>";
+}
+function bfRRGradeTail(it, cur) {
+  if (cur.phase === "feedback") return bfRRFeedbackTail(it, cur, cur.result);
+  return '<p class="small dim" style="margin:.6rem 0 .3rem">Grade honestly — this schedules the delayed proof:</p>' +
+    '<div class="grid2"><button type="button" class="ghostbtn" data-act="bfRRGrade" data-ok="0">✗ Missed pieces</button>' +
+    '<button type="button" class="goldbtn" data-act="bfRRGrade" data-ok="1">✓ Got it</button></div>';
+}
+function bfRRRenderPair(it, cur) {
+  var a = bfQTSubject(it.subject).chunks[it.chunkIdx];
+  var b = bfQTSubject(it.subject2).chunks[it.chunkIdx2];
+  var stmt = a.items[Math.floor(bfRRHash(localDateStr() + a.t) * a.items.length)];
+  var html = '<div class="card"><span class="badge">Confusable pair</span>' +
+    '<p class="small dim" style="line-height:1.6;margin:.5rem 0 0">' + esc(it.pairNote) + "</p>" +
+    '<p style="line-height:1.65;margin:.6rem 0 0">“' + esc(stmt) + '”</p>';
+  if (cur.phase === "produce") {
+    html += '<p class="prompt">Which chunk owns this — and what is the one-line difference between the two?</p>' +
+      bfRRDraftBox(cur, "It belongs to… because… The other one is…", 3) + bfRRProduceGate(cur, "Show choices");
+  } else {
+    html += '<div class="stack mt">' + [[a, it.subject, 0], [b, it.subject2, 1]].map(function (x) {
+      var picked = cur.selected.indexOf(x[2]) >= 0, isAns = x[2] === 0;
+      var cls = "opt";
+      if (cur.phase === "feedback") cls += isAns ? " right" : picked ? " wrong" : "";
+      else if (picked) cls += " picked";
+      return '<button type="button" class="' + cls + '" data-act="bfRROption" data-i="' + x[2] + '"' +
+        (cur.phase === "feedback" ? " disabled" : "") + '><span class="letter">' + LETTERS[x[2]] +
+        "</span><span>" + esc(x[1]) + " — " + esc(x[0].t) + "</span></button>";
+    }).join("") + "</div>";
+    if (cur.phase === "feedback") {
+      html += '<div class="mt"><p class="verdict ' + (cur.result ? "ok" : "bad") + '" role="status">' +
+        (cur.result ? "✓ Discriminated" : "✗ Swapped — that is the confusable trap") + "</p>" +
+        '<div class="expl"><h3>' + esc(a.t) + '</h3><p class="small" style="line-height:1.65;margin:0">' + esc(a.h) +
+        '</p><p class="small dim" style="line-height:1.6;margin:.3rem 0 0">⚠️ ' + esc(a.trap) + "</p></div>" +
+        '<div class="expl mt"><h3>' + esc(b.t) + '</h3><p class="small" style="line-height:1.65;margin:0">' + esc(b.h) +
+        '</p><p class="small dim" style="line-height:1.6;margin:.3rem 0 0">⚠️ ' + esc(b.trap) + "</p></div>" +
+        bfRRFeedbackTail(it, cur, cur.result) + "</div>";
+    }
+  }
+  return html + "</div>";
+}
+function bfRRRenderWriting(it, cur) {
+  var c = bfQTSubject(it.subject).chunks[it.chunkIdx];
+  var perf = it.writingType === "performance";
+  var html = '<div class="card"><span class="badge">' + (perf ? "NextGen performance slice" : "NextGen integrated slice") + "</span>" +
+    '<p style="font-size:1.1rem;font-weight:700;line-height:1.45;margin:.6rem 0 0">' + esc(it.subject) + " — " + esc(c.t) + "</p>";
+  if (cur.phase === "produce") {
+    html += '<p class="small" style="line-height:1.65">' + (perf
+      ? "Objective memo slice (≈3½ min): a client problem turns on this doctrine. Write heading + rule + application + conclusion in 6–8 lines. BarForge-created practice, not an official task."
+      : "Integrated slice (≈3½ min): list every issue this doctrine raises, the rule for each, and the fact that triggers it. BarForge-created practice, not an official task.") + "</p>" +
+      bfRRDraftBox(cur, perf ? "Heading…\nRule…\nApplication…\nConclusion…" : "Issue 1 — rule — trigger fact…", 8) +
+      '<p class="small dim" style="margin:.3rem 0 0">' + (cur.draft ? cur.draft.trim().split(/\s+/).filter(Boolean).length : 0) + " words</p>" +
+      bfRRProduceGate(cur, "Reveal checklist");
+  } else {
+    if (cur.coverage != null)
+      html += '<p class="small" style="line-height:1.6">Checklist coverage <strong class="gold">' + cur.coverage +
+        "%</strong>" + (cur.missing && cur.missing.length ? " — missing terms: " + esc(cur.missing.slice(0, 8).join(", ")) : "") + ".</p>";
+    html += '<div class="stack" style="margin-top:.5rem">' + c.items.map(function (line, i) {
+      return '<p class="small" style="margin:0;line-height:1.65"><strong class="gold">' + (i + 1) + ".</strong> " + esc(line) + "</p>";
+    }).join("") + '</div><p class="small dim" style="line-height:1.6">⚠️ Trap: ' + esc(c.trap) +
+      (perf ? " · Memo check: heading, rule first, facts applied, conclusion stated." :
+              " · Integrated check: every issue named before analysis, no issue answered that was not asked.") + "</p>" +
+      bfRRGradeTail(it, cur);
+  }
+  return html + "</div>";
+}
+function bfRRCoverage(it, cur) {
+  var target = "";
+  if (it.kind === "q") { var qq = QBYID[it.qid]; target = qq ? qq.correct.map(function (i) { return qq.options[i]; }).join(" ") : ""; }
+  else if (it.kind === "outline") target = bfQTSubject(it.subject).chunks.map(function (c) { return c.t; }).join(" ");
+  else if (it.kind === "pair") target = bfQTSubject(it.subject).chunks[it.chunkIdx].h;
+  else { var c = bfQTSubject(it.subject).chunks[it.chunkIdx]; target = c ? c.items.join(" ") : ""; }
+  if (!cur.draft || !cur.draft.trim()) { cur.coverage = null; cur.missing = []; return; }
+  var terms = keyTerms(target).slice(0, 40), said = cur.draft.toLowerCase();
+  var hit = terms.filter(function (t) { return said.indexOf(t) >= 0; });
+  cur.coverage = terms.length ? Math.round(100 * hit.length / terms.length) : null;
+  cur.missing = terms.filter(function (t) { return said.indexOf(t) < 0; });
+}
+function bfRRSchedule(key, entry, ok, conf, delayed) {
+  var r = bfRRState(), prev = r.due[key], reps = prev ? prev.reps || 0 : 0;
+  var interval;
+  if (!ok) interval = 1;
+  else if (delayed) interval = Math.min(bfRRIntervalCap(), conf === "high" ? 21 : conf === "med" ? 14 : 7);
+  else interval = conf === "high" ? 3 : conf === "med" ? 2 : 1; /* delayed proof soon */
+  entry.due = bfRRDatePlus(interval);
+  entry.interval = interval;
+  entry.reps = ok ? reps + 1 : 0;
+  entry.lapses = (prev ? prev.lapses || 0 : 0) + (ok ? 0 : 1);
+  entry.scheduledOn = localDateStr();
+  r.due[key] = entry;
+  return interval;
+}
+function bfRRRecord(it, cur, ok) {
+  var r = bfRRState(), today = localDateStr();
+  var key = it.kind === "q" ? bfRRQKey(QBYID[it.qid]) :
+    it.kind === "outline" ? "o|" + it.subject :
+    bfRRChunkKey(it.subject, it.chunkIdx || 0);
+  var m = bfRRModel(key);
+  if (ok) m.a += 1; else m.b += 1;
+  if ((cur.conf === "high" && !ok) || (cur.conf === "low" && ok)) m.confErr += 1;
+  m.last = today; if (ok) m.lastOk = today;
+  var graduated = false;
+  if (!ok) m.stage = "repair";
+  else if (it.delayed) { m.stage = "mastered"; graduated = true; }
+  else m.stage = "awaiting-delayed";
+  var entry = it.kind === "q"
+    ? { kind: "q", subject: it.subject, origId: it.origId || it.qid }
+    : { kind: "chunk", subject: it.subject, chunkIdx: it.chunkIdx || 0 };
+  var interval = bfRRSchedule(key, entry, ok, cur.conf, it.delayed);
+  if (it.dueKey && it.dueKey !== key) delete r.due[it.dueKey];
+  if (it.kind !== "q" && it.kind !== "outline") {
+    var qt = bfQTState(), ck = it.subject + "|" + (it.chunkIdx || 0);
+    if (ok) qt.known[ck] = 1; else delete qt.known[ck];
+  }
+  if (it.kind === "q") {
+    var qq = QBYID[it.qid];
+    var st = P.stats[qq.subject] || { answered: 0, correct: 0 };
+    st.answered += 1; if (ok) st.correct += 1; P.stats[qq.subject] = st;
+    bfSrsGrade("q:" + qq.id, ok ? 2 : 0);
+    var x = bfX();
+    x.hist.push({ id: qq.id, subj: qq.subject, ok: !!ok, ts: Date.now(), sec: null,
+      conf: cur.conf, guess: cur.cause === "guess", picked: cur.selected.slice(),
+      type: qq.type, badge: qq.badge });
+    if (x.hist.length > 3000) x.hist = x.hist.slice(x.hist.length - 3000);
+    if (cur.conf) x.conf[qq.id] = cur.conf;
+    bfRRTransformExplanation(qq, ok, cur.conf, it.origId || qq.id, cur.cause, false, cur.selected);
+    if (!ok) {
+      var keepId = it.origId || qq.id;
+      if (P.mq.indexOf(keepId) < 0) P.mq.push(keepId);
+      if (P.notebook.indexOf(keepId) < 0) P.notebook.push(keepId);
+    } else if (graduated && it.origId) {
+      P.mq = P.mq.filter(function (id) { return id !== it.origId; });
+    }
+  }
+  if (!ok && cur.cause) r.err[cur.cause] = (r.err[cur.cause] || 0) + 1;
+  r.log.push({ ts: Date.now(), date: today, kind: it.kind, subject: it.subject,
+    conf: cur.conf, ok: !!ok, cause: cur.cause || null, delayed: !!it.delayed });
+  if (r.log.length > 2000) r.log = r.log.slice(r.log.length - 2000);
+  bfTouchActivity(); touchStreak();
+  cur.scheduleNote = !ok
+    ? "Repair variant inserted next; this doctrine returns " + bfRRDatePlus(interval) + " for delayed proof."
+    : graduated
+    ? "✓ Delayed transfer proof passed — mastered, suppressed until its check on " + bfRRDatePlus(interval) + "."
+    : "Correct today is not mastery yet — delayed variant returns " + bfRRDatePlus(interval) +
+      " to prove it stuck" + (it.origId ? "; the mistake stays active until then." : ".");
+  save();
+  return graduated;
+}
+function bfRRCauseFor(it, cur) {
+  if (it.kind !== "q") return "rule-gap";
+  var qq = QBYID[it.qid];
+  if (!cur.draft || cur.draft.trim().length < 3) return "guess";
+  var pickedWrong = cur.selected.filter(function (i) { return qq.correct.indexOf(i) < 0; })[0];
+  if (pickedWrong == null) return "rule-gap";
+  var t = bfAutopsyType(qq, qq.options[pickedWrong], pickedWrong);
+  if (/NY-vs/.test(t)) return "ny-swap";
+  if (/Overbroad/.test(t)) return "trap-absolute";
+  if (/standard/.test(t)) return "wrong-standard";
+  if (/threshold/.test(t)) return "timing-number";
+  if (/timing/.test(t)) return "timing-number";
+  if (/party/.test(t)) return "wrong-party";
+  return "rule-gap";
+}
+function bfRRRepairInsert(q, it, cur) {
+  if (q.inserts >= 4) return;
+  var subj = it.subject, repair = null;
+  var weak = bfRRSubjectWeak(subj);
+  if (cur.cause === "trap-absolute") {
+    var p = BF_RR_PAIRS.filter(function (x) { return x[0] === subj || x[2] === subj; })[0] || BF_RR_PAIRS[0];
+    repair = bfRRItem("pair", p[0], { chunkIdx: p[1], subject2: p[2], chunkIdx2: p[3], pairNote: p[4] },
+      "Cause-specific repair (trap) — discriminate the confusable pair", weak, 1.2, 1.2);
+  } else if (cur.cause === "timing-number") {
+    var sObj = bfQTSubject(subj), ni = 0;
+    sObj.chunks.forEach(function (c, i) { if (c.k === "Numbers") ni = i; });
+    repair = bfRRItem("cloze", subj, { chunkIdx: ni },
+      "Cause-specific repair (timing/number) — cloze the numbers chunk", weak, 1.2, 1.2);
+  } else if (cur.cause === "rule-gap" || cur.cause === "guess") {
+    var ci = it.kind === "q" ? bfRRChunkForQ(QBYID[it.qid]) : (it.chunkIdx || 0);
+    repair = bfRRItem("cloze", subj, { chunkIdx: ci },
+      "Cause-specific repair (rule gap) — cloze the governing chunk, then retest tomorrow", weak, 1.2, 1.2);
+  } else if (it.kind === "q") {
+    var orig = QBYID[it.origId || it.qid], v = bfRRVariant(orig);
+    if (v) repair = bfRRItem("q", subj, { qid: v.id, origId: orig.id },
+      "Cause-specific repair (" + (BF_RR_CAUSES[cur.cause] || cur.cause) + ") — same issue, different question" +
+      (cur.cause === "misread" ? "; read the call of the question first" : ""), weak, 1.2, 1.2);
+  }
+  if (!repair) {
+    var ci2 = it.chunkIdx || 0;
+    repair = bfRRItem("teach", subj, { chunkIdx: ci2 },
+      "Cause-specific repair — teach it back before tomorrow's variant", weak, 1.2, 1.2);
+  }
+  q.items.splice(q.idx + 1, 0, repair);
+  q.inserts += 1;
+}
+function bfRRFinishItem(q, it, cur, ok) {
+  if (cur.recorded) return;
+  cur.recorded = true; cur.result = ok;
+  if (!ok && !cur.cause) cur.cause = bfRRCauseFor(it, cur);
+  bfRRRecord(it, cur, ok);
+  if (!ok) bfRRRepairInsert(q, it, cur);
+  q.results[q.idx] = { ok: !!ok, kind: it.kind, subject: it.subject };
+  cur.phase = "feedback";
+  save(); render();
+  if (ok && !cur.autoOff) {
+    var idxAt = q.idx;
+    later(function () {
+      var qq = bfRRQueue();
+      if (qq && qq.idx === idxAt && qq.cur.phase === "feedback" && !qq.cur.autoOff && S.screen === "repair" && S.rrView === "run")
+        bfRRNext();
+    }, 6000);
+  }
+}
+function bfRRNext() {
+  var q = bfRRQueue(); if (!q) { go({ screen: "repair", rrView: "dash" }); return; }
+  q.idx += 1; q.cur = bfRRFreshCur();
+  var r = bfRRState();
+  if (q.idx >= q.items.length) r.days[localDateStr()] = (r.days[localDateStr()] || 0) + 1;
+  save();
+  if (q.idx >= q.items.length) go({ screen: "repair", rrView: "dash" });
+  else { S = { screen: "repair", rrView: "run" }; render(); window.scrollTo(0, 0); }
+}
+function bfRRClick(act, el) {
+  if (act.indexOf("bfRRLink") === 0) return bfRRLinkClick(act, el);
+  if (act.indexOf("bfRRSaved") === 0) return bfRRSavedClick(act, el);
+  var r = bfRRState(), q = bfRRQueue();
+  switch (act) {
+    case "bfRRStart": {
+      if (!q || q.idx >= q.items.length) q = bfRRBuildQueue("full");
+      go({ screen: "repair", rrView: "run" }); return true;
+    }
+    case "bfRRRebuild": {
+      q = bfRRBuildQueue(el.getAttribute("data-mode") || "full");
+      go({ screen: "repair", rrView: "run" }); return true;
+    }
+    case "bfRRDash": go({ screen: "repair", rrView: "dash" }); return true;
+    case "bfRRPark": {
+      if (q && q.idx < q.items.length - 1) {
+        var it = q.items.splice(q.idx, 1)[0];
+        it.parked = (it.parked || 0) + 1;
+        q.items.push(it); q.cur = bfRRFreshCur(); save(); render();
+      }
+      return true;
+    }
+    case "bfRRSaid": if (q) { q.cur.said = !q.cur.said; save(); render(); } return true;
+    case "bfRRSpeak": {
+      if (!q) return true;
+      if (!srSupported()) { q.cur.said = true; save(); render(); return true; }
+      listenOnce(function (t) {
+        var qq = bfRRQueue(); if (!qq) return;
+        if (t) { qq.cur.draft = ((qq.cur.draft || "") + " " + t).trim(); qq.cur.said = true; }
+        save(); if (S.screen === "repair") render();
+      });
+      return true;
+    }
+    case "bfRRReveal": {
+      if (!q) return true;
+      q.cur.conf = el.getAttribute("data-conf");
+      bfRRCoverage(q.items[q.idx], q.cur);
+      q.cur.phase = q.items[q.idx].kind === "q" || q.items[q.idx].kind === "pair" ? "choose" : "reveal";
+      save(); render(); return true;
+    }
+    case "bfRROption": {
+      if (!q || q.cur.phase !== "choose") return true;
+      var it = q.items[q.idx], i = Number(el.getAttribute("data-i"));
+      if (it.kind === "pair") {
+        q.cur.selected = [i];
+        bfRRFinishItem(q, it, q.cur, i === 0);
+        return true;
+      }
+      var qq = QBYID[it.qid];
+      if (qq.type === "multi2of6") {
+        if (q.cur.selected.indexOf(i) >= 0) q.cur.selected = q.cur.selected.filter(function (x) { return x !== i; });
+        else if (q.cur.selected.length < 2) q.cur.selected.push(i);
+        save();
+        if (q.cur.selected.length === 2) bfRRFinishItem(q, it, q.cur, isCorrectSel(qq, q.cur.selected));
+        else render();
+      } else {
+        q.cur.selected = [i];
+        bfRRFinishItem(q, it, q.cur, isCorrectSel(qq, q.cur.selected));
+      }
+      return true;
+    }
+    case "bfRRGrade": {
+      if (!q) return true;
+      bfRRFinishItem(q, q.items[q.idx], q.cur, el.getAttribute("data-ok") === "1");
+      return true;
+    }
+    case "bfRRCause": {
+      if (!q) return true;
+      var cause = el.getAttribute("data-cause");
+      if (q.cur.cause && q.cur.cause !== cause) {
+        r.err[q.cur.cause] = Math.max(0, (r.err[q.cur.cause] || 1) - 1);
+        if (!r.err[q.cur.cause]) delete r.err[q.cur.cause];
+        r.err[cause] = (r.err[cause] || 0) + 1;
+        q.cur.cause = cause; save(); render();
+      }
+      return true;
+    }
+    case "bfRRStay": if (q) { q.cur.autoOff = true; save(); render(); } return true;
+    case "bfRRNext": bfRRNext(); return true;
+  }
+  return false;
+}
+/* BF-RR-END */
+/* ---- explanation-feedback deep links: memory chunk / flashcard /
+   outline section / black-letter rule, matched by term overlap ---- */
+var BF_RR_LINK_CACHE = {};
+function bfRRBestMatch(rows, terms, textFn) {
+  var best = null, bestScore = -1;
+  rows.forEach(function (row) {
+    var text = textFn(row).toLowerCase(), score = 0;
+    terms.forEach(function (t) { if (text.indexOf(t) >= 0) score += 1; });
+    if (score > bestScore) { bestScore = score; best = row; }
+  });
+  return best;
+}
+function bfRRLinks(subject, chunkIdx, topicText) {
+  var cacheKey = subject + "|" + chunkIdx + "|" + topicText;
+  if (BF_RR_LINK_CACHE[cacheKey]) return BF_RR_LINK_CACHE[cacheKey];
+  var chunk = bfQTSubject(subject).chunks[chunkIdx] || bfQTSubject(subject).chunks[0];
+  var terms = keyTerms(topicText + " " + chunk.t + " " + chunk.h);
+  var cardSubjects = subject === "Criminal Law & Procedure"
+    ? ["Criminal Law", "Criminal Procedure", subject] : [subject];
+  var card = bfRRBestMatch(CARDS.filter(function (c) { return cardSubjects.indexOf(c.subject) >= 0; }),
+    terms, function (c) { return c.topic + " " + c.front + " " + c.back; });
+  var outline = (bfSub().outlines || []).filter(function (o) { return o.subject === subject; })[0];
+  var section = outline ? bfRRBestMatch(outline.sections, terms, function (sec) {
+    return sec.section + " " + sec.rules.map(function (r) { return r.rule; }).join(" ");
+  }) : null;
+  var bl = bfRRBestMatch((bfSub().blackletter || []).filter(function (r) { return r.subject === subject; }),
+    terms, function (r) { return r.section + " " + r.rule + " " + r.trap; });
+  var blTerm = "";
+  if (bl) {
+    var blText = (bl.section + " " + bl.rule).toLowerCase();
+    blTerm = terms.filter(function (t) { return blText.indexOf(t) >= 0; })
+      .sort(function (a, b) { return b.length - a.length; })[0] || "";
+  }
+  var links = { chunk: chunk, chunkIdx: chunkIdx, card: card,
+    section: section ? section.section : null, bl: bl, blTerm: blTerm };
+  BF_RR_LINK_CACHE[cacheKey] = links;
+  return links;
+}
+function bfRRLinksHtml(subject, chunkIdx, topicText) {
+  var L = bfRRLinks(subject, chunkIdx, topicText);
+  var html = '<div class="expl mt"><h3>Go deeper — exact spots</h3><div class="stack" style="gap:.4rem">';
+  html += '<button type="button" class="ghostbtn" data-act="bfRRLinkChunk" data-subject="' + esc(subject) +
+    '" data-i="' + L.chunkIdx + '">🧠 Memory chunk: ' + esc(L.chunk.t) + "</button>";
+  if (L.card) html += '<button type="button" class="ghostbtn" data-act="bfRRLinkCard" data-id="' + esc(L.card.id) +
+    '">🃏 Flashcard: ' + esc(cardTitle(L.card)) + "</button>";
+  if (L.section) html += '<button type="button" class="ghostbtn" data-act="bfRRLinkOutline" data-subject="' +
+    esc(subject) + '" data-section="' + esc(L.section) + '">📑 Outline: ' + esc(subject) + " — " + esc(L.section) + "</button>";
+  if (L.bl) html += '<button type="button" class="ghostbtn" data-act="bfRRLinkBL" data-subject="' + esc(subject) +
+    '" data-term="' + esc(L.blTerm) + '">⚖️ Black-letter rule: ' + esc(L.bl.section) + "</button>";
+  return html + "</div></div>";
+}
+function bfRRLinksForQ(q) {
+  return bfRRLinksHtml(q.subject, bfRRChunkForQ(q), bfTopicOf(q).topic + " " + (q.explanation || ""));
+}
+function bfRRLinkClick(act, el) {
+  var fromQueue = S.screen === "repair";
+  switch (act) {
+    case "bfRRLinkChunk":
+      go({ screen: "quickDrill", qtSubject: el.getAttribute("data-subject"),
+        qtIdx: Number(el.getAttribute("data-i")) || 0, qtReveal: true, returnRepair: fromQueue });
+      return true;
+    case "bfRRLinkCard": {
+      var c = CBYID[el.getAttribute("data-id")];
+      if (c) go({ screen: "cardsRun", title: c.subject + " · " + c.topic, cards: [c],
+        index: 0, flipped: false, knownCount: 0, mistakesMode: false, returnRepair: fromQueue });
+      return true;
+    }
+    case "bfRRLinkOutline": {
+      var sec = el.getAttribute("data-section");
+      go({ screen: "outlines", subject: el.getAttribute("data-subject"),
+        focusSection: sec, returnRepair: fromQueue });
+      later(function () {
+        var heads = document.querySelectorAll("[data-outline-section]");
+        for (var i = 0; i < heads.length; i++)
+          if (heads[i].getAttribute("data-outline-section") === sec)
+            heads[i].scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 80);
+      return true;
+    }
+    case "bfRRLinkBL":
+      go({ screen: "blackletter", term: el.getAttribute("data-term") || "",
+        subject: el.getAttribute("data-subject"), returnRepair: fromQueue });
+      return true;
+  }
+  return false;
+}
+/* ---- wrong-answer auto-save: deduped flashcard + outline entry +
+   black-letter notebook entry (reuses hlCards/hlNotebook storage,
+   so entries appear in My Highlight Cards + Notebook tabs) ---- */
+function bfRRCaseRuleName(q) {
+  var text = (q.setLabel || "") + " " + (q.explanation || "") + " " + q.stem;
+  var caseM = text.match(/\b([A-Z][A-Za-z.'-]+(?: [A-Z][A-Za-z.'-]+)? v\. [A-Z][A-Za-z.'-]+(?: [A-Z][A-Za-z.'-]+)?)\b/);
+  if (caseM) return caseM[1];
+  var ruleM = text.match(/\b((?:FRCP|FRE|CPLR|UCC|Penal Law|Rule|Article|Amendment)\s*(?:§\s*)?[\d][\dA-Za-z.\-()]*)/);
+  if (ruleM) return nameIt(ruleM[1]);
+  return bfTopicOf(q).topic;
+}
+function bfRRAutoSaveWrong(q, saveKey, cause) {
+  return bfRRTransformExplanation(q, false, null, saveKey, cause, false);
+}
+/* Every MC explanation (quiz, speak, test, drill, queue) transforms
+   into a deduped flashcard + outline node + black-letter notebook
+   entry + a spaced retest variant in the daily queue. */
+function bfRRStmtHash(subject, topic, statement) {
+  var norm = (subject + "|" + topic + "|" + statement).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  var h = 2166136261;
+  for (var i = 0; i < norm.length; i++) { h ^= norm.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36);
+}
+function bfRRTransformExplanation(q, ok, conf, saveKey, cause, scheduleRetest, picked) {
+  if (!q || q.type === "reveal") return null;
+  saveKey = saveKey || q.id;
+  var x = bfX(), entries = bfHlSyncArrays(x);
+  var name = bfRRCaseRuleName(q), entry = null;
+  try { entry = nbEntry(q); } catch (err) {}
+  var rule = entry ? entry.rule : bfExpl(q);
+  var trap = entry ? entry.trap : "", hook = entry ? entry.hook : "";
+  var topic = bfTopicOf(q).topic;
+  /* Every missed correct statement individually; fully correct keeps
+     one question-level pair. Dedupe by doctrine + statement text. */
+  var missed = ok ? [] : q.correct.filter(function (i) {
+    return !picked || picked.indexOf(i) < 0;
+  });
+  var units = missed.length ? missed.map(function (i) {
+    return { statement: q.options[i], hash: bfRRStmtHash(q.subject, topic, q.options[i]) };
+  }) : [{ statement: null, hash: null }];
+  var made = [];
+  units.forEach(function (u) {
+    var front = u.statement
+      ? q.subject + " · " + name + " — complete the correct statement: " +
+        u.statement.replace(/\b\d[\d,]*\b/g, "____")
+      : q.subject + " · " + name + " — what is the rule, and what is the trap?";
+    var back = (u.statement ? "Correct statement: " + u.statement + "\n" : "") + rule +
+      (trap ? "\nTrap: " + trap : "") + (hook ? "\nHook: " + hook : "");
+    ["outlines", "blackletter"].forEach(function (section) {
+      var id = u.hash ? "rrstmt-" + u.hash + "-" + section : "rr-" + saveKey + "-" + section;
+      var existing = null;
+      entries.forEach(function (e) { if (e.id === id) existing = e; });
+      if (existing) {
+        existing.updatedAt = new Date().toISOString();
+        existing.note = "Auto-saved explanation · last " + (ok ? "answered correctly " : "missed ") + localDateStr() +
+          (cause ? " · cause: " + (BF_RR_CAUSES[cause] || cause) : "");
+        if (existing.tags.indexOf(saveKey) < 0) existing.tags.push(saveKey);
+        made.push(existing); return;
+      }
+      var e = bfHlSanitizeEntry({
+        id: id, front: front, back: back, section: section,
+        note: "Auto-saved explanation · " + (ok ? "correct " : "missed statement ") + localDateStr() +
+          (cause ? " · cause: " + (BF_RR_CAUSES[cause] || cause) : ""),
+        tags: ["auto-saved", "explanation", saveKey, name].concat(u.hash ? ["stmt-" + u.hash] : []),
+        subject: q.subject, topic: topic,
+        source: { kind: "question", key: "q:" + (u.hash || saveKey) + "|" + section,
+          label: q.subject + " question · " + name, subject: q.subject,
+          topic: topic, ref: q.id, screen: "quiz" }
+      });
+      if (e) { entries.push(e); made.push(e); }
+    });
+    if (scheduleRetest !== false) {
+      var interval = !ok ? 1 : conf === "low" ? 2 : conf === "high" ? 7 : 3;
+      var dueKey = "x|" + (u.hash || saveKey);
+      bfRRSchedule(dueKey, { kind: "q", subject: q.subject, origId: q.id }, ok, conf || "med", false);
+      var dueEntry = bfRRState().due[dueKey];
+      if (dueEntry) { dueEntry.due = bfRRDatePlus(interval); dueEntry.interval = interval; }
+    }
+  });
+  x.hlCards = entries; x.hlNotebook = entries;
+  return made;
+}
+function bfRRSavedEntries(saveKey) {
+  return bfHlEntries().filter(function (e) {
+    return e.id === "rr-" + saveKey + "-outlines" || e.id === "rr-" + saveKey + "-blackletter" ||
+      (e.tags && e.tags.indexOf(saveKey) >= 0);
+  });
+}
+function bfRRSavedHtml(saveKey) {
+  var saved = bfRRSavedEntries(saveKey);
+  if (!saved.length) return "";
+  var name = (saved[0].tags && saved[0].tags[3]) || saved[0].topic;
+  var groups = {};
+  saved.forEach(function (e) {
+    var stmtTag = (e.tags || []).filter(function (t) { return t.indexOf("stmt-") === 0; })[0];
+    var gk = stmtTag || "question";
+    if (!groups[gk]) groups[gk] = e;
+  });
+  var gks = Object.keys(groups);
+  return '<div class="expl mt"><h3>💾 Auto-saved — ' + esc(name) + '</h3>' +
+    '<p class="small dim" style="line-height:1.6;margin:0 0 .4rem">' +
+    (gks[0] === "question" ? "Explanation transformed once (deduped) into a flashcard, an outline node and a black-letter notebook entry, with a spaced retest variant in the daily queue."
+      : gks.length + " missed correct statement(s), each saved individually (deduped by doctrine + statement) as a flashcard, an outline node and a black-letter notebook entry, each with a spaced retest variant.") + "</p>" +
+    '<div class="stack" style="gap:.4rem">' + gks.map(function (gk, gi) {
+      var e = groups[gk];
+      var label = gk === "question" ? "" : " — statement " + (gi + 1);
+      return '<button type="button" class="ghostbtn" data-act="bfRRSavedCard" data-key="' + esc(saveKey) +
+        '" data-entry="' + esc(e.id) + '">🃏 Study saved flashcard' + label + "</button>" +
+        '<button type="button" class="ghostbtn" data-act="bfRRSavedNb" data-key="' + esc(saveKey) +
+        '" data-tab="outlines">📑 Open saved outline entr' + (gk === "question" ? "y" : "ies") + "</button>" +
+        '<button type="button" class="ghostbtn" data-act="bfRRSavedNb" data-key="' + esc(saveKey) +
+        '" data-tab="blackletter">⚖️ Open saved black-letter entr' + (gk === "question" ? "y" : "ies") + "</button>";
+    }).join("") + "</div></div>";
+}
+function bfRRSavedClick(act, el) {
+  var key = el.getAttribute("data-key"), fromQueue = S.screen === "repair";
+  if (act === "bfRRSavedCard") {
+    var entryId = el.getAttribute("data-entry");
+    var e = entryId ? bfHlFind(entryId) : bfRRSavedEntries(key)[0];
+    if (e) go({ screen: "cardsRun", title: "My Highlight Cards", cards: [bfHlCardObj(e)],
+      index: 0, flipped: false, knownCount: 0, mistakesMode: false, returnRepair: fromQueue });
+    return true;
+  }
+  if (act === "bfRRSavedNb") {
+    go({ screen: "notebook", term: key, subject: "All", nbMsg: "",
+      nbTab: el.getAttribute("data-tab") || "outlines", returnRepair: fromQueue });
+    return true;
+  }
+  return false;
+}
+
 /* BF-QT-END */
 bfInit();
 render();
