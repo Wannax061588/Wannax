@@ -1445,11 +1445,11 @@ Estimated Runtime: 10:30
           </div>
           <div class="video-aspect-box">${embed(main, true)}</div>
           <div class="media-stage-footer">
-            <span>▶ ${videos.length} videos · 🎧 ${podcasts.length} podcasts · 500 multiple-choice questions for this lecture.</span>
+            <span>▶ ${videos.length} videos · 🎧 ${podcasts.length} podcasts · 1,000 multiple-choice questions for this lecture.</span>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <a class="btn btn-sm" href="https://www.youtube.com/watch?v=${bfEsc(main.id)}" target="_blank" rel="noopener">Watch on YouTube &#8599;</a>
               <button class="btn btn-sm" onclick="if(window.BFProgressMarkVideo)BFProgressMarkVideo('${subj.id}',${ch.num},'${bfEsc(main.id)}',this)">Mark video watched</button>
-              <button class="btn btn-sm" onclick="if(window.BF28LectureQuiz)BF28LectureQuiz('${subj.id}',${ch.num})">Start 500 MC &rarr;</button>
+              <button class="btn btn-sm" onclick="if(window.BF28LectureQuiz)BF28LectureQuiz('${subj.id}',${ch.num})">Start 1,000 MC &rarr;</button>
             </div>
           </div>
         </div>` : `
@@ -1474,9 +1474,9 @@ Estimated Runtime: 10:30
       const mcHtml = `
         <div class="card" style="text-align:center;">
           <div class="eyebrow">MULTIPLE CHOICE · THIS LECTURE</div>
-          <h2 class="serif-h2" style="margin:6px 0;">500 Questions — Lecture ${ch.num}</h2>
+          <h2 class="serif-h2" style="margin:6px 0;">1,000 Questions — Lecture ${ch.num}</h2>
           <p style="font-size:13.5px;color:var(--text-secondary);">Select two of six · July 2028 NextGen style · explanations for every option.</p>
-          <button class="btn btn-primary" style="font-size:16px;padding:12px 26px;" onclick="if(window.BF28LectureQuiz)BF28LectureQuiz('${subj.id}',${ch.num})">Start 500 MC — Lecture ${ch.num} &rarr;</button>
+          <button class="btn btn-primary" style="font-size:16px;padding:12px 26px;" onclick="if(window.BF28LectureQuiz)BF28LectureQuiz('${subj.id}',${ch.num})">Start 1,000 MC — Lecture ${ch.num} &rarr;</button>
         </div>`;
       const scriptText = ch.lectureScript || generateLectureScript(subj, ch);
       return `
@@ -1769,13 +1769,13 @@ Estimated Runtime: 10:30
     // ---- TAB 4: TESTS (WHOLE-LECTURE TEST / MISTAKE-ONLY REVIEW + THIS LECTURE'S OWN 500 QUESTIONS) ----
     function renderTab4Tests(subj, ch) {
       const lectureBank = (typeof window.BF28LectureBank === "function") ? window.BF28LectureBank(subj.id, ch.num) : null;
-      if ((!lectureBank || lectureBank.length !== 500) && window.BF_LECTURE_MC && window.BF_LECTURE_MC[subj.id]) {
+      if ((!lectureBank || lectureBank.length !== 1000) && window.BF_LECTURE_MC && window.BF_LECTURE_MC[subj.id]) {
         return `<div class="card" style="text-align:center;padding:32px 24px;"><div class="eyebrow">TESTS · LECTURE ${ch.num}</div>
-          <h2 class="serif-h2">500 Multiple-Choice Questions</h2>
-          <p>Test 1 · 50 questions | Test 2 · 50 questions | Test 3 · 50 questions | Test 4 · 50 questions | Test 5 · 50 questions | Test 6 · 50 questions | Test 7 · 50 questions | Test 8 · 50 questions | Test 9 · 50 questions | Test 10 · 50 questions</p>
+          <h2 class="serif-h2">1,000 Multiple-Choice Questions</h2>
+          <p>Test 1 · 50 questions | Test 2 · 50 questions | Test 3 · 50 questions | Test 4 · 50 questions | Test 5 · 50 questions | Test 6 · 50 questions | Test 7 · 50 questions | Test 8 · 50 questions | Test 9 · 50 questions | Test 10 · 50 questions | Test 11 · 50 questions | Test 12 · 50 questions | Test 13 · 50 questions | Test 14 · 50 questions | Test 15 · 50 questions | Test 16 · 50 questions | Test 17 · 50 questions | Test 18 · 50 questions | Test 19 · 50 questions | Test 20 · 50 questions</p>
           <p>Questions for this lecture could not be matched — please report Lecture ${ch.num}.</p></div>`;
       }
-      if (!lectureBank || lectureBank.length !== 500) {
+      if (!lectureBank || lectureBank.length !== 1000) {
         if (typeof window.BF28LoadLectureMC === "function" && !(window.__bf28TestsLoading||{})[subj.id]) {
           window.__bf28TestsLoading = window.__bf28TestsLoading || {}; window.__bf28TestsLoading[subj.id] = true;
           window.BF28LoadLectureMC(subj.id, function(){ window.__bf28TestsLoading[subj.id] = false; if (typeof renderAll === "function") renderAll(); });
@@ -1783,25 +1783,74 @@ Estimated Runtime: 10:30
         return `
           <div class="card" style="text-align:center;padding:32px 24px;">
             <div class="eyebrow">TESTS · LECTURE ${ch.num}</div>
-            <h2 class="serif-h2" style="margin:6px 0;">500 Multiple-Choice Questions</h2>
-            <p style="font-size:14px;color:var(--text-secondary);">Test 1 · 50 questions &nbsp;|&nbsp; Test 2 · 50 questions &nbsp;|&nbsp; Test 3 · 50 questions &nbsp;|&nbsp; Test 4 · 50 questions &nbsp;|&nbsp; Test 5 · 50 questions &nbsp;|&nbsp; Test 6 · 50 questions &nbsp;|&nbsp; Test 7 · 50 questions &nbsp;|&nbsp; Test 8 · 50 questions &nbsp;|&nbsp; Test 9 · 50 questions &nbsp;|&nbsp; Test 10 · 50 questions<br>Select two of six · July 2028 NextGen style.</p>
-            <p style="font-size:14px;font-weight:700;margin-top:12px;">Loading the 500 questions for this lecture…</p>
+            <h2 class="serif-h2" style="margin:6px 0;">1,000 Multiple-Choice Questions</h2>
+            <p style="font-size:14px;color:var(--text-secondary);">Test 1 · 50 questions &nbsp;|&nbsp; Test 2 · 50 questions &nbsp;|&nbsp; Test 3 · 50 questions &nbsp;|&nbsp; Test 4 · 50 questions &nbsp;|&nbsp; Test 5 · 50 questions &nbsp;|&nbsp; Test 6 · 50 questions &nbsp;|&nbsp; Test 7 · 50 questions &nbsp;|&nbsp; Test 8 · 50 questions &nbsp;|&nbsp; Test 9 · 50 questions &nbsp;|&nbsp; Test 10 · 50 questions &nbsp;|&nbsp; Test 11 · 50 questions &nbsp;|&nbsp; Test 12 · 50 questions &nbsp;|&nbsp; Test 13 · 50 questions &nbsp;|&nbsp; Test 14 · 50 questions &nbsp;|&nbsp; Test 15 · 50 questions &nbsp;|&nbsp; Test 16 · 50 questions &nbsp;|&nbsp; Test 17 · 50 questions &nbsp;|&nbsp; Test 18 · 50 questions &nbsp;|&nbsp; Test 19 · 50 questions &nbsp;|&nbsp; Test 20 · 50 questions<br>Select two of six · July 2028 NextGen style.</p>
+            <p style="font-size:14px;font-weight:700;margin-top:12px;">Loading the 1,000 questions for this lecture…</p>
           </div>`;
       }
       const cumulativeBank = [];
-      // The lecture's questions are ten tests. A 500-question bank is
-      // 50 x 10. The cumulative test is the separate mixed bank.
+      // The lecture's questions are twenty tests: 1,000 = 50 x 20.
       const _bankLen = lectureBank.length;
-      const TEST_SET_RANGES = [[0,50],[50,100],[100,150],[150,200],[200,250],[250,300],[300,500],[500,400],[400,450],[450,_bankLen]];
-      const testSet = Math.min(Math.max(1, STATE.testSet || 1), cumulativeBank.length ? 11 : 10);
-      const isCumulative = cumulativeBank.length > 0 && testSet === 11;
+      const TEST_SET_RANGES = Array.from({length:20},(_,i)=>[i*50,(i+1)*50]);
+      const testSet = Math.min(Math.max(1, STATE.testSet || 1), 20);
+      const isCumulative = false;
+      // Resume with the remaining questions: hydrate answered state from
+      // saved lecture progress so reopening never restarts a test.
+      let progPos = {};
+      if (typeof window.BFProgressGet === "function") {
+        const prog = window.BFProgressGet(subj.id, ch.num);
+        const progA = prog.answers || {}, progS = prog.selections || null;
+        progPos = prog.positions || {};
+        lectureBank.forEach((qq,qi)=>{ if (progA[qi+1] !== undefined) {
+            STATE.checkedQuestions[qq.id] = true; STATE.questionPoints[qq.id] = progA[qi+1];
+            if (progA[qi+1] < 1) STATE.mistakeQuestionIds.add(qq.id);
+            else STATE.mistakeQuestionIds.delete(qq.id);
+          } else if (STATE.checkedQuestions[qq.id]) {
+            // Cleared via Start Over on another surface: sync, never resurrect.
+            delete STATE.checkedQuestions[qq.id]; delete STATE.questionPoints[qq.id];
+            STATE.mistakeQuestionIds.delete(qq.id);
+          }
+          if (progS) { if (progS[qi+1] && progS[qi+1].length)
+              STATE.selectedOptions[qq.id] = progS[qi+1].slice();
+            else if (progA[qi+1] === undefined && STATE.__selHydrated)
+              delete STATE.selectedOptions[qq.id]; } });
+        STATE.__selHydrated = true;
+      }
       const [setStart, setEnd] = isCumulative ? [0, cumulativeBank.length] : TEST_SET_RANGES[testSet - 1];
       const setBank = isCumulative ? cumulativeBank : lectureBank.slice(setStart, setEnd);
       const timed = STATE.testTimed !== false;
       const budget = bfTestBudget(setBank.length);
       STATE.testBudget = budget;
-      const setMistakes = setBank.filter(q => STATE.mistakeQuestionIds.has(q.id));
+      // Mistakes-Only: same issue (topic) as missed questions, but DIFFERENT
+      // questions — unanswered variants never seen in Mistakes-Only before.
+      const missTopics = new Set(lectureBank.filter(q => STATE.mistakeQuestionIds.has(q.id)).map(q => q.topic));
+      let seenM = {}; try { seenM = JSON.parse(localStorage.getItem("bf-mistake-seen:"+subj.id+":"+ch.num) || "{}"); } catch(e) {}
+      const qnumOf = q => { const mm = String(q.id).match(/-(\d+)$/); return mm ? +mm[1] : 0; };
+      const freshMistakes = lectureBank.filter(q => missTopics.has(q.topic) && !STATE.checkedQuestions[q.id] && !seenM[qnumOf(q)]);
+      const snapKey = subj.id+":"+ch.num+":"+testSet;
+      if (STATE.testMode === "mistakes" && STATE.__mistakeSnapKey !== snapKey) {
+        STATE.__mistakeSnapKey = snapKey;
+        STATE.__mistakeSnapIds = freshMistakes.map(q => q.id);
+      }
+      const setMistakes = STATE.testMode === "mistakes"
+        ? lectureBank.filter(q => (STATE.__mistakeSnapIds||[]).includes(q.id)) : freshMistakes;
       const pool = STATE.testMode === "mistakes" ? setMistakes : setBank;
+      // Land on the first remaining (unanswered) question when entering a pool.
+      const poolKey = snapKey+":"+STATE.testMode;
+      if (STATE.__poolKey !== poolKey) {
+        STATE.__poolKey = poolKey;
+        // Resume exactly where he finished: saved index for this set/mode if
+        // that question is still unanswered; if it was answered, the next
+        // remaining question after it; otherwise the first remaining.
+        const savedQnum = progPos[testSet+":"+STATE.testMode];
+        let idx = savedQnum ? pool.findIndex(q => qnumOf(q) === +savedQnum) : -1;
+        if (idx >= 0 && STATE.checkedQuestions[pool[idx].id]) {
+          let j = idx; while (j < pool.length && STATE.checkedQuestions[pool[j].id]) j++;
+          idx = j < pool.length ? j : pool.findIndex(q => !STATE.checkedQuestions[q.id]);
+        }
+        if (idx < 0) idx = pool.findIndex(q => !STATE.checkedQuestions[q.id]);
+        STATE.currentQuestionIdx = idx >= 0 ? idx : 0;
+      }
 
       if (pool.length === 0) {
         return `
@@ -1812,7 +1861,7 @@ Estimated Runtime: 10:30
           <div class="card">
             <h3 class="serif-h3">Mistake-only review is currently empty</h3>
             <p style="font-size:13.5px; color:var(--text-secondary); margin-top:6px;">
-              You haven't missed any questions in Set ${testSet} yet! Answer questions in the <strong>Set ${testSet} test</strong> first, and any missed items will automatically populate here for targeted remediation.
+              No new same-issue questions are ready. Answer questions in the <strong>Set ${testSet} test</strong> first — Mistakes-Only then serves different questions on the same issues you missed, never repeats.
             </p>
           </div>
         `;
@@ -1820,6 +1869,8 @@ Estimated Runtime: 10:30
 
       const safeIdx = Math.min(Math.max(0, STATE.currentQuestionIdx), pool.length - 1);
       const q = pool[safeIdx];
+      if (typeof window.BFProgressRecordPosition === "function" && qnumOf(q))
+        window.BFProgressRecordPosition(subj.id, ch.num, testSet+":"+STATE.testMode, qnumOf(q));
       const selected = STATE.selectedOptions[q.id] || [];
       const isChecked = Boolean(STATE.checkedQuestions[q.id]);
       const qScore = isChecked ? bfGradeQuestion(q, selected) : null;
@@ -1832,6 +1883,8 @@ Estimated Runtime: 10:30
         <!-- TOP BAR (< Return to lecture | Stop the clock) -->
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
           <button class="btn" onclick="switchWorkspaceTab('lectures')">&lt; Return to lecture</button>
+            <button class="btn" onclick="startOverTest(${setStart}, ${setEnd})">&#8634; Start Over</button>
+            <span style="font-size:13px;">${pool.filter(q=>STATE.checkedQuestions[q.id]).length}/${pool.length} answered · resumes with the remaining questions</span>
         </div>
         <div class="bf-session-clock ${timed && left === 0 ? "timeup" : ""} ${timed && left <= 300 && left > 0 ? "warn5" : ""} ${timed && left <= 600 && left > 300 ? "warn10" : ""}" id="bf-session-clock">
           <div>
@@ -1879,7 +1932,7 @@ Estimated Runtime: 10:30
                style="${STATE.testMode === 'mistakes' ? 'background-color:var(--bg-selected); border-color:var(--accent-burgundy);' : ''}"
                onclick="setTestMode('mistakes')">
             <div class="feature-tile-title">Mistake-only review (${setMistakes.length})</div>
-            <div class="feature-tile-desc">Re-drill only the questions you missed on ${isCumulative ? "the cumulative test" : "Test " + testSet}</div>
+            <div class="feature-tile-desc">Same issues you missed, different questions — never repeats</div>
           </div>
         </div>
 
@@ -1950,12 +2003,14 @@ Estimated Runtime: 10:30
 
     function setTestMode(mode) {
       STATE.testMode = mode;
+      STATE.__poolKey = null; STATE.__mistakeSnapKey = null;
       STATE.currentQuestionIdx = 0;
       renderAll();
     }
 
     function setTestSet(n) {
       STATE.testSet = n;
+      STATE.__poolKey = null; STATE.__mistakeSnapKey = null;
       STATE.currentQuestionIdx = 0;
       STATE.timerSeconds = 0;
       STATE.testSubmitted = false;
@@ -1999,9 +2054,44 @@ Estimated Runtime: 10:30
       } else {
         STATE.mistakeQuestionIds.add(qId);
       }
-      if (typeof window.BFProgressRecordAnswer === "function") window.BFProgressRecordAnswer(curSubj.id, curCh.num, qId, earned);
+      if (STATE.testMode === "mistakes") { try {
+        const sk = "bf-mistake-seen:"+curSubj.id+":"+curCh.num;
+        const seenM = JSON.parse(localStorage.getItem(sk) || "{}");
+        const mm = String(qId).match(/-(\d+)$/); if (mm) seenM[mm[1]] = 1;
+        localStorage.setItem(sk, JSON.stringify(seenM)); } catch(e) {} }
+      if (typeof window.BFProgressRecordAnswer === "function") window.BFProgressRecordAnswer(curSubj.id, curCh.num, qId, earned, (STATE.selectedOptions[qId] || []).slice());
       recordStudyActivity();
     }
+
+    // Explicit Start Over: the ONLY way a test restarts. Clears this set's
+    // answered state everywhere; reopening otherwise resumes remaining.
+    function startOverTest(setStart, setEnd) {
+      if (!confirm("Start over? Answered questions in this test will be cleared.")) return;
+      const curSubj = getCurrentSubject(), curCh = getCurrentChapter();
+      const bank = getLectureQuestionBank(curSubj.id, curCh.num, curCh.title) || [];
+      const qnumOf = q => { const mm = String(q.id).match(/-(\d+)$/); return mm ? +mm[1] : 0; };
+      // Mistakes-Only resets only its own pool questions; a numbered test
+      // resets only its 50-question range. Nothing else is touched.
+      const targets = STATE.testMode === "mistakes"
+        ? bank.filter(q => (STATE.__mistakeSnapIds || []).includes(q.id))
+        : bank.slice(setStart, setEnd);
+      targets.forEach(q => {
+        delete STATE.checkedQuestions[q.id]; delete STATE.selectedOptions[q.id];
+        delete STATE.questionPoints[q.id]; STATE.mistakeQuestionIds.delete(q.id); });
+      if (typeof window.BFProgressClearAnswers === "function") {
+        if (STATE.testMode === "mistakes") {
+          targets.forEach(q => window.BFProgressClearAnswers(curSubj.id, curCh.num, qnumOf(q), qnumOf(q)));
+          try { const sk = "bf-mistake-seen:"+curSubj.id+":"+curCh.num;
+            const seenM = JSON.parse(localStorage.getItem(sk) || "{}");
+            targets.forEach(q => delete seenM[qnumOf(q)]);
+            localStorage.setItem(sk, JSON.stringify(seenM)); } catch(e) {}
+        } else window.BFProgressClearAnswers(curSubj.id, curCh.num, setStart+1, setEnd);
+      }
+      STATE.currentQuestionIdx = 0; STATE.timerSeconds = 0;
+      STATE.testSubmitted = false; STATE.__poolKey = null; STATE.__mistakeSnapKey = null;
+      renderAll();
+    }
+    window.startOverTest = startOverTest;
 
     function selectQuestionOption(qId, optIdx, qType) {
       if (STATE.testSubmitted || STATE.checkedQuestions[qId]) return;
@@ -2021,6 +2111,11 @@ Estimated Runtime: 10:30
       // Select 2-of-6 item), score it immediately — right/wrong colors and the
       // explanation appear with no extra click.
       const picked = STATE.selectedOptions[qId] || [];
+      if (typeof window.BFProgressRecordSelection === "function") {
+        const curSubj2 = getCurrentSubject(), curCh2 = getCurrentChapter();
+        const mm2 = String(qId).match(/-(\d+)$/);
+        if (mm2) window.BFProgressRecordSelection(curSubj2.id, curCh2.num, +mm2[1], picked.slice());
+      }
       const needed = qType === "multi2of6" ? 2 : 1;
       if (picked.length >= needed) {
         scoreQuestion(qId);
