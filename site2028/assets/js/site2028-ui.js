@@ -1163,3 +1163,394 @@ window.BFNext10V2={weakQueue:weakQueue,ruleMap:ruleMap,essayDrill:essayDrill,fla
  trapReport:trapReport,prereq:prereq,printTest:printTest,exportImport:exportImport,
  certificates:certificates,examSim:examSim};
 })();
+
+/* ===== BarForge Quick Tips / Memory Ladders + 10-improvement hub (website, 2026-12-27) =====
+   Pattern paraphrased from Gio's Bar_Exam_Quick_Tips_by_Subject.docx (UWorld Legal
+   Quick Tips summaries): date chunks, mnemonics, ladders/flowcharts/step tests,
+   subject weights. Business Associations + Family Law created in the same pattern
+   (not in the source doc). Own storage keys only (bf-qt-*): lecture progress,
+   resume state and Mistakes-Only data are never touched. */
+(function(){
+var d=document;
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function main(){var p=d.querySelector('.bf28');return p?p.querySelector('#bf28main'):null}
+function touch(){var a=ls('bf-qt-activity')||{};a[new Date().toISOString().slice(0,10)]=1;ls('bf-qt-activity',a)}
+function speak(text){try{if(!window.speechSynthesis)return false;speechSynthesis.cancel();
+ var u=new SpeechSynthesisUtterance(text);u.rate=0.98;speechSynthesis.speak(u);return true}catch(e){return false}}
+function stopSpeak(){try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}}
+
+/* weights: [label, approx % of subject] — MBE outline weights from the source
+   doc for the 7 MBE subjects; BusAssoc/Family are BarForge study weights. */
+var QT={
+civpro:{name:'Civil Procedure',note:'MBE weights: jurisdiction/venue, pretrial and motions are the big three (~22% each).',
+ weights:[['Jurisdiction & venue',22],['Pretrial procedures',22],['Motions',22],['Erie / law applied',8],['Jury trials',8],['Verdicts & judgments',8],['Appealability & review',8]],
+ chunks:[
+  ['Deadline chunks — 14 · 21 · 28 (multiples of 7)',['14 days — answer after a Rule 12 motion is denied; amended pleading after a Rule 12 motion; court-ordered reply to an answer','21 days — answer to the complaint (service not waived); amend as of right after a pleading or Rule 12 motion','28 days — renewed JMOL (Rule 50 — Judgment as a Matter of Law) and new-trial motion (Rule 59 — New Trial) after judgment']],
+  ['Deadline chunks — 30 · 60 · 90 (multiples of 30)',['30 days — notice of appeal (civil); answers to interrogatories, document requests, requests for admission','60 days — answer if service was waived; answer by the U.S. government; notice of appeal when the U.S. is a party','90 days — serve summons + complaint after filing']],
+  ['Motions by stage — 3 stages',['Pretrial: default judgment, pre-answer (Rule 12) motions, judgment on the pleadings, dismissal, summary judgment (no genuine dispute of material fact + entitled to judgment as a matter of law)','During trial: JMOL — evidence legally insufficient for a reasonable jury','Posttrial: fix trial errors — remember A CRANE']],
+  ['A CRANE — posttrial motions',['A — Attorney\u2019s fees','C — Correct a clerical mistake','R — Renewed JMOL','A — Alter or amend the judgment','N — New trial','E — Extraordinary relief (Rule 60(b) — Relief from Judgment)']],
+  ['Appellate standards — 3 rungs',['Law \u2192 de novo (no deference)','Fact \u2192 clear error','Discretion \u2192 abuse of discretion']],
+  ['Diversity gate — 2 numbers',['Complete diversity: every plaintiff vs every defendant','Amount in controversy: more than $75,000 (exactly $75,000 fails)']]],
+ flows:[
+  ['Erie flowchart',['Diversity case in federal court? If not, Erie does not apply','Federal law procedural / state law substantive \u2014 if they agree, apply both','Valid federal law directly on point? Apply it if arguably procedural and it does not modify a substantive right','No federal law on point? State law governs if outcome-determinative and no countervailing federal interest (twin aims: no forum-shopping, no inequitable administration)']],
+  ['Supplemental jurisdiction — 5 steps',['1. Claim already within original jurisdiction? Hear it on its own','2. Same common nucleus of operative fact as the anchor claim? If not, stop','3. Anchor claim diversity-only? If not, skip to step 5','4. Diversity-only bar (\u00a7 1367(b) — Supplemental Jurisdiction): certain plaintiff claims vs parties joined under Rules 14/19/20/24 that would destroy complete diversity are barred; defendant claims are not (Allapattah: Rule 20 co-plaintiff under $75k OK if complete diversity + one plaintiff meets the amount)','5. Court may still decline (\u00a7 1367(c)): novel/complex state issue, state claim predominates, or all original claims dismissed','Trap: a supplemental claim needs no amount of its own \u2014 $75,000 belongs to diversity']],
+  ['Personal jurisdiction ladder',['Long-arm statute first \u2014 does it reach this defendant?','Minimum contacts: purposeful availment of the forum','Relatedness: specific (claim arises from contacts) vs general (at home)','Fairness: burden, forum interest, plaintiff interest, efficiency, shared policies']],
+  ['Removal check',['Case could have been filed in federal court originally?','Diversity removal: no defendant is a citizen of the forum state','Clock: 30 days after service; diversity removal generally within 1 year of filing']]],
+ ny:'NY flag: CPLR deadlines and service differ from FRCP \u2014 e.g. CPLR 3211 (Motion to Dismiss) practice and CPLR 214 (Personal Injury Limitations, generally 3 years). Do not import federal day-chunks into a CPLR question.'},
+contracts:{name:'Contracts',note:'MBE weights: formation and performance/breach/discharge are half the subject. First question always: common law or UCC Article 2 (sale of goods, ~25%)?',
+ weights:[['Formation',25],['Performance / breach / discharge',25],['Defenses to enforceability',13],['Content & meaning',13],['Remedies',13],['Third-party rights',13]],
+ chunks:[
+  ['MYLEGS — Statute of Frauds (signed writing needed)',['M — Marriage (promise in consideration of marriage)','Y — Year (cannot be performed within 1 year)','L — Land (interest in land)','E — Executor (pay estate debts personally)','G — Goods $500 or more (UCC)','S — Suretyship (answer for another\u2019s debt)']],
+  ['Formation — 3 elements',['Offer','Acceptance','Consideration (bargained-for exchange)','Mirror-image rule at common law vs UCC 2-207 (Battle of the Forms) for goods']],
+  ['Damages — 3 interests',['Expectation: as if performed (the default)','Reliance: as if no contract','Restitution: benefit conferred on the breacher']],
+  ['Expectation — 3 parts',['General: value promised \u2212 value received','Consequential: foreseeable special-circumstance loss (Hadley v. Baxendale)','Incidental: reasonable costs of dealing with the breach']],
+  ['No contract? — 2 doctrines',['Promise made \u2192 promissory estoppel (promise + reasonable detrimental reliance)','No promise \u2192 quasi-contract (unjust enrichment, restitution of fair value)']],
+  ['Mailbox rule — dispatch vs receipt',['Acceptance by mail: effective on dispatch','Rejection by mail: effective only on receipt','Acceptance sent first: contract on dispatch, even if rejection arrives first (estoppel if offeror relied on the rejection)','Rejection sent first: mailbox rule off \u2014 first received controls']]],
+ flows:[
+  ['Battle of the forms',['Common law: changed terms = rejection + counteroffer (mirror image)','UCC goods: acceptance effective even with changed terms','Conflicting terms between merchants: knock out, UCC gap-fillers fill in','New terms between merchants join the contract unless: offer required assent, material alteration, or timely objection','Nonmerchant involved: changed/new terms are mere proposals']],
+  ['Damages ladder',['Valid liquidated-damages clause? Recovery capped at that amount','Otherwise expectation: general + consequential + incidental','Expectation too speculative? Fall back to reliance or restitution']],
+  ['Third parties — who can sue?',['Intended beneficiary: can enforce; incidental beneficiary: cannot','Assignment transfers rights; delegation transfers duties (delegator stays liable unless novation)']]],
+ ny:'NY flag: General Obligations Law writing requirements and UCC Article 2 in NY \u2014 check NY-specific Statute of Frauds variants before applying MYLEGS mechanically.'},
+torts:{name:'Torts',note:'MBE weights: negligence is half the subject \u2014 master duty/breach/causation/damages first.',
+ weights:[['Negligence',50],['Intentional torts',17],['Strict / products liability',17],['Other torts (defamation, privacy, nuisance)',17]],
+ chunks:[
+  ['Negligence — 4 elements',['Duty','Breach','Causation (actual + proximate)','Damages']],
+  ['Intentional torts — 7',['Assault','Battery','False imprisonment','Intentional infliction of emotional distress','Trespass to land','Trespass to chattels','Conversion']],
+  ['Two kinds of intent',['Purpose: acts to cause the result','Knowledge: substantial certainty the result will follow','Either one satisfies intent \u2014 you never need both']],
+  ['Product defects — 3 types',['Manufacturing: deviates from intended design','Design: whole line dangerous (consumer-expectation or risk-utility test)','Failure to warn: no reasonable warning of a foreseeable, unobvious risk (no duty to warn of the obvious)']],
+  ['Strict liability — 3 sources',['Abnormally dangerous activities','Animals (wild; domestic with known dangerous propensity)','Defective products']],
+  ['Plaintiff fault — 3 regimes',['Pure comparative (MBE default): reduced by fault share, even at 99%','Modified comparative: barred past 50% (some states at 50%)','Contributory: all-or-nothing bar (few jurisdictions left)','Example: $100k, 50/50 fault \u2192 $0 contributory, $50k pure, $50k majority-modified']]],
+ flows:[
+  ['Negligence step test',['Duty? (foreseeable plaintiff, standard of care)','Breach? (reasonable person / negligence per se)','Actual cause? (but-for / substantial factor)','Proximate cause? (foreseeable type of harm)','Damages + defenses (comparative fault, assumption of risk)']],
+  ['Products liability route',['Defect existed when it left the supplier\u2019s control?','Which defect: manufacturing, design, or warning?','Theory: strict liability, negligence, or warranty \u2014 all need a defect']],
+  ['Defamation ladder',['False statement of fact about plaintiff','Published to a third party','Fault: negligence (private figure) up to actual malice (public figure/official)','Damages (presumed only in the classic per se categories)']]],
+ ny:'NY flag: NY is pure comparative fault (CPLR 1411 — Comparative Negligence) and joint-and-several liability is limited by CPLR Article 16 for noneconomic loss.'},
+busassoc:{name:'Business Associations',note:'BarForge-created in the Quick Tips pattern (not an MBE subject; NextGen foundational subject \u2014 agency, partnerships, corporations, LLCs). Study weights below.',
+ weights:[['Corporations: formation & governance',30],['Fiduciary duties & litigation',25],['Agency',15],['Partnerships & LLCs',20],['Securities / other',10]],
+ chunks:[
+  ['Agency — 3 ways authority arises',['Actual authority: express or implied from the principal\u2019s words/conduct to the agent','Apparent authority: principal\u2019s manifestations to the third party','Ratification: principal affirms an unauthorized act with knowledge','Trap: the agent\u2019s own say-so never creates apparent authority']],
+  ['Partnership vs corporation vs LLC — liability ladder',['General partnership: partners personally liable, joint and several','LP: limited partners shielded if they stay passive; general partner liable','LLC: members shielded; taxed like a partnership by default','Corporation: shareholders shielded to their investment; double taxation (C corp)']],
+  ['Director duties — 2 big ones',['Loyalty: no self-dealing; interested transactions need disinterested approval or fairness','Care: informed, good-faith decision-making (business judgment rule protects it)','Caremark: good-faith oversight systems for mission-critical risks']],
+  ['Piercing the veil — checklist',['Alter ego: domination + disregard of formalities (commingling, undercapitalization)','Injustice/fraud if the corporate form is respected','Both prongs needed; mere sole ownership is not enough']],
+  ['Shareholder suits — direct vs derivative',['Direct: injury to the shareholder personally (e.g. denied vote/dividend)','Derivative: injury to the corporation; recovery goes to the corporation','Derivative gates: contemporaneous ownership, demand on the board or futility']],
+  ['Fundamental changes — vote ladder',['Merger / sale of substantially all assets / dissolution: board + shareholder approval','Dissenters\u2019 appraisal rights for cash-out fundamental changes','Charter amendments: board proposes, shareholders approve']]],
+ flows:[
+  ['Is the principal bound? — step test',['1. Actual authority? Bound','2. Apparent authority (principal\u2019s manifestations)? Bound','3. Ratification with full knowledge? Bound','4. None: agent personally liable on the contract (breach of implied warranty of authority)','Disclosed vs undisclosed principal decides who else is a party']],
+  ['Fiduciary-duty attack ladder',['Business judgment rule presumption first','Rebut: self-interest, bad faith, or grossly uninformed process','Entire fairness if loyalty is breached: fair dealing + fair price','Exculpation clauses can shield care, never loyalty/bad faith']],
+  ['Entity choice flowchart',['Need limited liability for all owners? LLC or corporation','Pass-through taxation wanted? LLC / S corp / partnership','Outside investors + stock incentives? Corporation','Default rules you can contract around? LLC operating agreement is king']]],
+ ny:'NY flag: BCL (Business Corporation Law) \u2014 e.g. BCL 717 (Director Duty of Care), BCL 720 (Action Against Directors/Officers); NY LLC Law default rules differ from Delaware\u2019s freedom-of-contract model.'},
+crim:{name:'Criminal Law & Procedure',note:'MBE weights: constitutional protection of the accused is half the combined subject.',
+ weights:[['Constitutional protection of accused',50],['Homicide',13],['Other crimes',13],['Inchoate crimes & parties',13],['General principles',13]],
+ chunks:[
+  ['Mens rea ladder — 4 levels (MPC)',['Purposely (most culpable)','Knowingly','Recklessly','Negligently (least culpable)']],
+  ['Homicide ladder — 5 rungs',['First-degree murder: premeditated/deliberate or enumerated felony murder','Second-degree murder: malice without premeditation','Felony murder: killing during an inherently dangerous felony','Voluntary manslaughter: heat of passion, adequate provocation','Involuntary manslaughter: criminal negligence / misdemeanor-manslaughter']],
+  ['Theft crimes — how was it taken?',['Larceny: wrongful taking from another\u2019s possession, intent to permanently deprive','Larceny by trick: misrepresentation gets possession only','False pretenses: misrepresentation gets TITLE','Embezzlement: lawful possession, then conversion','Robbery: larceny + force/intimidation from person or presence (mere snatching is not enough)']],
+  ['Inchoate crimes — 3',['Solicitation: asking another to commit a crime','Conspiracy: agreement (+ overt act in most jurisdictions)','Attempt: substantial step toward the crime']],
+  ['Warrant exceptions — the big group',['Search incident to lawful arrest','Automobile (probable cause + vehicle)','Plain view','Consent','Exigent circumstances (hot pursuit, emergency, evanescent evidence)','Terry stop and frisk (reasonable suspicion)','Inventory search','Special needs / administrative']],
+  ['Exclusionary rule exceptions — 4 + 1',['Good-faith reliance on a warrant','Inevitable discovery','Independent source','Attenuation (taint dissipated)','Plus: impeachment of a testifying defendant']],
+  ['Miranda — 2 triggers',['Custody','Interrogation','Both required; invoke silence/counsel unambiguously']],
+  ['Search — 2 tests',['Trespass: physical intrusion on a protected area to get information','Katz: violation of a reasonable expectation of privacy']],
+  ['Right to counsel — 6th Amendment',['Attaches when formal proceedings begin (indictment, arraignment, initial appearance)','All critical stages','Offense-specific']]],
+ flows:[
+  ['Conspirator vs accomplice',['Conspiracy IS a crime: agreement (+ overt act); no merger with the target crime','Accomplice liability is NOT a crime: aiding/encouraging with intent = liable as principal','Pinkerton: conspirator liable for co-conspirators\u2019 foreseeable crimes in furtherance','Accomplice: liable for the encouraged crime + foreseeable crimes during it']],
+  ['Double jeopardy flowchart',['Same sovereign + same offense + after acquittal/conviction? Barred','Hung jury / most mistrials / defendant-requested mistrial: retrial allowed (unless provoked)','Reversal for insufficient evidence = acquittal: barred','Different sovereign (dual sovereignty), civil penalty, or dismissal before jeopardy attached: no bar','Note: listed on legacy MBE, not a listed NextGen topic']],
+  ['4th Amendment step test',['Government action + search/seizure?','Warrant? If not, does an exception fit?','Probable cause / reasonable suspicion at the right level?','Remedy: exclusion, unless an exception saves the evidence']]],
+ ny:'NY flag: Penal Law degrees/definitions and CPL procedure (e.g. CPL 710 suppression hearings; NY\u2019s broader right to counsel under People v. Rogers) often beat the federal floor.'},
+evidence:{name:'Evidence',note:'MBE weights: relevancy/exclusion is the biggest slice (~33%); hearsay and presentation ~25% each.',
+ weights:[['Relevancy & exclusion',33],['Hearsay',25],['Presentation (witnesses, impeachment, opinion)',25],['Privileges & policy exclusions',8],['Writings / recordings / photos',8]],
+ chunks:[
+  ['Hearsay — 3 steps',['1. Out-of-court statement? (oral, written, or assertive conduct)','2. Offered for the truth of the matter asserted?','3. If yes: exclusion or exception, or it stays out']],
+  ['Not hearsay — 2 exclusions',['Opposing party\u2019s statement (admission)','Declarant-witness prior statements: inconsistent under oath, consistent (rebut fabrication / rehabilitate), identification']],
+  ['FRE 803 — availability does not matter (core)',['Present sense impression','Excited utterance','Then-existing state of mind','Medical diagnosis/treatment statements','Recorded recollection (FRE 803(5) — Recorded Recollection)','Business records','Public records']],
+  ['FRE 804 — declarant must be UNAVAILABLE (4 core)',['Former testimony','Dying declaration (belief of imminent death; cause/circumstances)','Statement against interest','Forfeiture by wrongdoing']],
+  ['Unavailability — 5 ways',['Privilege','Refusal despite court order','Lack of memory','Death / illness / infirmity','Absence despite process']],
+  ['Refresh vs recorded — memory hook',['Present recollection refreshed (FRE 612 — Writing Used to Refresh Memory): memory returns, witness testifies, record is not the evidence; opponent may inspect/use it','Past recollection recorded (FRE 803(5)): memory does not return; record read in if once known, made/adopted when fresh, and accurate; exhibit only if the adverse party offers it','Hook: cannot refresh in the present \u2192 look to the past']]],
+ flows:[
+  ['Admissibility ladder',['Relevant? (any tendency to make a fact more/less probable)','FRE 403 — Excluding Relevant Evidence: probative value substantially outweighed by unfair prejudice/confusion/delay?','Character / propensity bar and its exceptions (MIMIC purposes, habit, impeachment)','Hearsay 3-step test','Privilege / policy exclusion (subsequent remedial measures, settlements, plea talks, insurance)','Foundation: authentication, best evidence for writings']],
+  ['Impeachment menu',['Prior inconsistent statement','Bias / interest / motive','Sensory or capacity defect','Character for untruthfulness (reputation/opinion; specific acts on cross, no extrinsic proof)','Prior conviction (FRE 609 — Impeachment by Criminal Conviction balancing; crimen falsi automatic)']]],
+ ny:'NY flag: NY has no codified evidence code like the FRE \u2014 common-law hearsay exceptions and CPLR Article 45 (Evidence) rules (e.g. CPLR 4518 — Business Records) control.'},
+conlaw:{name:'Constitutional Law',note:'MBE weights: individual rights is half the subject; judicial review, separation of powers and federalism ~17% each.',
+ weights:[['Individual rights',50],['Judicial review',17],['Separation of powers',17],['Federalism',17]],
+ chunks:[
+  ['Scrutiny ladder — 3 levels',['Strict: compelling interest + narrowly tailored / least restrictive means (fundamental rights, suspect classes)','Intermediate: important interest + substantially related (quasi-suspect: sex, legitimacy)','Rational basis: legitimate interest + rationally related (everything else)']],
+  ['Standing — 3 elements',['Injury in fact (concrete, particularized)','Causation (fairly traceable)','Redressability (ruling likely fixes it)','Plus: no third-party standing, no generalized grievances']],
+  ['Commerce power — 3 categories',['Channels of interstate commerce','Instrumentalities (persons/things in commerce)','Activities substantially affecting interstate commerce']],
+  ['Speech forums — 4 kinds',['Traditional public + designated public: strict scrutiny for content-based rules','Limited public + nonpublic: reasonable + viewpoint-neutral']],
+  ['State action — 2 exceptions',['Public function (traditionally, exclusively a state function)','Significant state involvement / encouragement','Otherwise the Constitution limits government, not private actors']],
+  ['FIDO — unprotected speech',['F — Fighting words / true threats','I — Incitement of violence or crime','D — Defamation','O — Obscenity']],
+  ['Political question — 2 markers + 8 classics',['Textually committed to another branch, OR no judicially manageable standards \u2192 dismiss','Classics: foreign-government recognition, ambassadors, war/hostilities, partisan gerrymandering, republican-form guarantee, tribal recognition, impeachment rules, amendment ratification']],
+  ['11th Amendment immunity — escape routes',['State consents; Congress abrogates under 13th/14th/15th Amendment enforcement (never commerce/copyright powers alone)','Official sued for injunctive/declaratory relief (Ex parte Young)','Damages paid by the official personally; prospective relief from the treasury','No immunity: suits by the U.S. or another state, local governments, bankruptcy']]],
+ flows:[
+  ['Free speech — 4 steps',['1. Category: unprotected (FIDO), commercial, or protected','2. Unprotected: freely regulated, analysis ends','3. Commercial: fraud/unlawful = unprotected; else intermediate scrutiny (directly advances a substantial interest, narrowly tailored)','4. Protected: content-neutral TPM = intermediate + ample alternatives; content-based = strict scrutiny']],
+  ['Equal protection — 4 steps',['1. Government discrimination between similarly situated persons?','2. Actor: federal \u2192 5th Amendment; state/local \u2192 14th Amendment','3. Fundamental right, suspect class, or quasi-suspect class?','4. Matching scrutiny; burden sits with government (strict/intermediate) or challenger (rational basis)']],
+  ['Due process ladder',['Life, liberty, or property interest?','Procedural: notice + hearing scaled by Mathews balancing','Substantive: fundamental right \u2192 strict; otherwise rational basis']]],
+ ny:'NY flag: NY Constitution Article I rights (speech, search, counsel) are often read more protectively than the federal floor \u2014 flag NY-first analysis in essays.'},
+property:{name:'Real Property',note:'MBE weights: five even slices ~20% each \u2014 ownership, rights in land, real-estate contracts, mortgages, titles. Technical vocabulary is the trap.',
+ weights:[['Ownership (estates, future interests, cotenancy, landlord-tenant)',20],['Rights in real property (easements, covenants, licenses)',20],['Real estate contracts',20],['Mortgages & security devices',20],['Titles (recording acts, adverse possession)',20]],
+ chunks:[
+  ['OCEAN — adverse possession (also A-COEH)',['O — Open and notorious','C — Continuous','E — Exclusive','A — Actual','N — Nonpermissive / hostile','For the full statutory period (A-COEH: Actual, Continuous, Open/notorious, Exclusive, Hostile)']],
+  ['PING — easement creation (4 ways)',['P — Prescription (use like adverse possession)','I — Implication (prior existing use / quasi-easement)','N — Necessity (landlocked)','G — Grant (express, signed writing)']],
+  ['Present estates — the main group',['Fee simple absolute (largest estate)','Defeasible fees (3): determinable; subject to condition subsequent; subject to executory limitation','Life estate','Fee tail (historical)']],
+  ['Future interests — 2 holders',['Kept by grantor: reversion, possibility of reverter, right of entry','In a third party: remainder (vested/contingent), executory interest (shifting/springing)']],
+  ['Remainders — vested or contingent?',['Vested: no condition precedent + identifiable living holder','Contingent: condition precedent and/or unknown/unborn holder','Grantor keeps what remains = reversion; third party gets it = remainder']],
+  ['Recording acts — 3 types, read the statute',['Race: first to record wins (\u201cfirst record\u201d)','Notice: later BFP without notice wins (\u201cwithout notice / in good faith\u201d)','Race-notice: BFP without notice who records first wins (both phrases)','Protects only subsequent purchasers \u2014 gift/will/lien takers fall back to first-in-time']],
+  ['Foreclosure proceeds — pay in this order',['1. Expenses of the sale','2. The mortgage being foreclosed','3. Junior liens, in priority order','4. Debtor \u2014 only any surplus','Senior liens survive and stay on the land; foreclosed + junior liens are extinguished','Example: $100k sale, $10k expenses, $60k mortgage, juniors $20k/$15k/$15k \u2192 first junior paid in full, second gets $10k, third and debtor get $0']],
+  ['Landlord-tenant — 4 tenancies',['Term of years: fixed end date, no notice needed','Periodic: rolls until proper notice (usually one period)','Tenancy at will: either side ends it','Tenancy at sufferance: holdover; landlord elects eviction or new tenancy','Implied warranty of habitability: residential, generally non-waivable']],
+  ['Covenants — real vs equitable servitude',['Real covenant (damages): writing, intent, touch and concern, privity (horizontal + vertical), notice','Equitable servitude (injunction): writing, intent, touch and concern, notice \u2014 no privity needed','Common scheme + notice can imply a reciprocal negative servitude']],
+  ['Mortgages — title vs lien theory',['Lien theory (majority/NY): mortgagor keeps title, mortgagee has a lien','Title theory: mortgagee holds title until paid','Equity of redemption: pay off before foreclosure sale; clogging it is void','Purchase-money mortgage beats earlier liens of the buyer']],
+  ['RAP — Rule Against Perpetuities',['No interest is good unless it must vest, if at all, within lives in being + 21 years','Watch contingent remainders, executory interests, options, rights of first refusal','Class gifts: all-or-nothing \u2014 one bad member can poison the class','Modern wait-and-see / USRAP reforms soften the common-law rule']],
+  ['Real-estate contracts — chunks',['Statute of Frauds: signed writing with parties, land, price (MYLEGS \u201cL\u201d)','Marketable title: free from reasonable doubt; encumbrances/defects breach it','Equitable conversion: risk of loss on the buyer after signing (majority rule)','Time is of the essence only if stated or made so by notice','Remedy: specific performance (land is unique); seller gets damages']],
+  ['Ouster of a cotenant',['Ouster: wrongfully refusing a cotenant access to the co-owned property','Needed before a cotenant can adversely possess against the others (+ notice)','Trap: mere sole possession/use is NOT ouster \u2014 living there alone while the other is abroad ousts nobody']]],
+ flows:[
+  ['Title dispute flowchart',['1. Who took first in time? (common-law baseline)','2. Is the later taker a subsequent purchaser for value? Gift/will/lien \u2192 first-in-time controls','3. Read the recording statute\u2019s words: race, notice, or race-notice','4. Notice check: actual, record (chain of title), inquiry','5. Apply the act: first to record and/or BFP without notice wins']],
+  ['Easement scope ladder',['Creation (PING) \u2192 scope set by the grant/prior use','Reasonable use, no unreasonable burden increase','Termination: release, merger, abandonment (act + intent), prescription, necessity ends']],
+  ['Foreclosure ladder',['Default \u2192 acceleration (if clause) \u2192 judicial or power-of-sale foreclosure','Proceeds waterfall: expenses \u2192 foreclosed mortgage \u2192 juniors by priority \u2192 debtor surplus','Deficiency judgment vs anti-deficiency statutes; redemption rights vary']]],
+ ny:'NY flag: RPL (Real Property Law) \u2014 NY is race-notice (RPL 291 — Recording Act) and lien-theory; RPAPL governs foreclosure/eviction; NY warranty of habitability is RPL 235-b.'},
+family:{name:'Family Law',note:'BarForge-created in the Quick Tips pattern (NextGen foundational subject; first tested July 2028 in NY). Study weights below.',
+ weights:[['Marriage & divorce grounds/procedure',20],['Property division & support',30],['Child custody & visitation',25],['Child support & parentage',15],['Adoption / assisted reproduction / other',10]],
+ chunks:[
+  ['Marriage validity — checklist',['License + solemnization (formalities vary; defects often forgiven if parties believed they were married)','Capacity: age, no existing marriage, not too closely related','Common-law marriage: only where recognized, and only if formed there','Void (bigamy, incest) vs voidable (fraud, duress, underage)']],
+  ['Divorce — grounds ladder',['No-fault: irretrievable breakdown / living separate and apart (now everywhere)','Fault grounds where retained: adultery, cruelty, desertion, imprisonment','Defenses to fault: condonation, connivance, recrimination, collusion','Jurisdiction: domicile of one spouse for status; personal jurisdiction for money orders']],
+  ['Property division — 2 systems',['Equitable distribution (majority/NY): fair, not necessarily equal; marital property split by factors','Community property: 50/50 of community assets','Marital vs separate: acquired during marriage vs gift/inheritance/premarital (commingling/transmutation traps)','Professional licenses/degrees: NY treats enhanced earning capacity as marital (O\u2019Brien)']],
+  ['Spousal support — types',['Temporary (pendente lite) during the case','Rehabilitative: time to become self-supporting','Reimbursement: repaid contributions (e.g. put spouse through school)','Permanent/durational: long marriage, limited earning capacity','Ends on death/remarriage; modifiable on substantial change (unless agreed otherwise)']],
+  ['Custody — best interests factors',['Child\u2019s wishes (weight by age/maturity), parents\u2019 wishes, relationships, adjustment to home/school','Health, stability, any domestic violence or abuse','Primary caretaker history; willingness to foster the other parent\u2019s relationship','Joint legal vs sole; physical custody and visitation schedules']],
+  ['Child support — chunks',['Guidelines: income-shares (majority) or percentage-of-income model','Both parents\u2019 duty; cannot be bargained away by the parents','Modification: substantial change in circumstances; no retroactive modification of arrears','Enforcement: wage withholding, contempt, UIFSA for interstate orders']],
+  ['Parentage & adoption',['Presumption of legitimacy for a child born during marriage','Paternity: acknowledgment, genetic testing, estoppel by holding out','Adoption: consent or termination of parental rights (unfitness/abandonment), best interests','Assisted reproduction: intent-based parentage statutes vary']]],
+ flows:[
+  ['Divorce case flowchart',['1. Jurisdiction: domicile (status) + personal jurisdiction (support/property)','2. Grounds: no-fault waiting period or fault proof','3. Classify property: marital vs separate','4. Divide equitably / 50-50 community','5. Support: spousal factors, then child-support guidelines','6. Custody: best interests; parenting plan']],
+  ['Custody modification ladder',['Substantial change in circumstances since the order?','Then best interests anew','Relocation: notice, reason, impact on the other parent\u2019s time','Third parties: parents presumed fit; nonparent needs extraordinary circumstances (NY: Bennett v. Jeffreys)']],
+  ['Premarital agreement test',['Voluntary, no duress','Fair disclosure (or valid waiver)','Not unconscionable at signing (some states also at enforcement)','Child custody/support terms never bind the court']]],
+ ny:'NY flag: DRL (Domestic Relations Law) \u2014 DRL 170 (Divorce Grounds, incl. no-fault breakdown), DRL 236 (Equitable Distribution), DRL 240 (Custody/Support); NY maintenance guidelines formula.'}
+};
+var ORDER=['civpro','contracts','torts','busassoc','crim','evidence','conlaw','property','family'];
+window.BF_QUICKTIPS=QT;
+
+var css='.bf-qt .ladder{margin:8px 0}.bf-qt .rung{background:#ffffff14;border-left:4px solid #c9a227;border-radius:8px;padding:8px 10px;margin:6px 0}'
++'.bf-qt .arrow{text-align:center;color:#ffd95e;font-weight:800;line-height:1}'
++'.bf-qt .wbar{height:12px;background:#0004;border-radius:99px;overflow:hidden;margin:2px 0 8px}.bf-qt .wfill{height:100%;background:#c9a227}'
++'.bf-qt .flip{min-height:120px;display:flex;flex-direction:column;justify-content:center;text-align:center;cursor:pointer}'
++'.bf-qt input[type=search]{flex:1;min-height:48px;font-size:16px;border-radius:12px;padding:10px;min-width:200px}'
++'.bf-qt .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}';
+var st=d.createElement('style');st.textContent=css;d.head.appendChild(st);
+
+function ladder(steps){return '<div class="ladder">'+steps.map(function(s,i){
+ return (i?'<div class="arrow">\u2193</div>':'')+'<div class="rung">'+esc(s)+'</div>'}).join('')+'</div>'}
+function cardsOf(k){var q=QT[k],out=[];
+ q.chunks.forEach(function(c){out.push({front:c[0],back:c[1].join(' \u00b7 ')})});
+ q.flows.forEach(function(f){out.push({front:f[0]+' \u2014 step test',back:f[1].join(' \u2192 ')})});
+ return out}
+function subjectSpeech(k){var q=QT[k];
+ return q.name+'. '+q.note+' Memory chunks: '+q.chunks.map(function(c){
+  return c[0]+': '+c[1].join('. ')}).join('. ')}
+
+function hubHtml(){
+ return '<div class="bf-qt"><h2>\u26a1 Quick Tips / Memory Ladders</h2>'
+ +'<p>Date chunks, mnemonics (A CRANE \u00b7 MYLEGS \u00b7 FIDO \u00b7 PING \u00b7 OCEAN), ladders, flowcharts and step tests for all 9 subjects \u2014 paraphrased study pattern; Business Associations + Family Law built the same way. Tap a subject, flip memory cards, run the drill, or listen.</p>'
+ +'<div class="row"><input id="bf-qt-search" type="search" placeholder="Global search: tips, ladders, lectures, podcasts\u2026 e.g. PING, Erie, foreclosure" aria-label="Global search"><button id="bf-qt-search-btn">Search</button><button id="bf-qt-stop">\u23f9 Stop audio</button></div>'
+ +'<div id="bf-qt-results"></div>'
+ +'<h2>Subjects</h2><div class="grid">'+ORDER.map(function(k){var q=QT[k];
+   return '<div class="card"><h3>'+esc(q.name)+'</h3><p>'+esc(q.note)+'</p>'
+   +'<p><span class="pill">'+q.chunks.length+' memory chunks</span><span class="pill">'+q.flows.length+' flowcharts</span><span class="pill">'+cardsOf(k).length+' memory cards</span></p>'
+   +'<button data-qt-subj="'+k+'">Open Quick Tips</button><button data-qt-drill="'+k+'">🃏 Card drill</button><button data-qt-listen="'+k+'">🎧 Listen</button></div>'}).join('')+'</div>'
+ +'<h2>10 improvements \u2014 one tap</h2><div class="grid">'
+ +[['weakmap','🗺\uFE0F Weakness map'],['sim','\u23F1\uFE0F NextGen simulator'],['weak1','🎯 One-tap weak review'],['essay','\u270D\uFE0F Essay issue drill'],['ny','\u2696\uFE0F NY distinctions'],['hooks','🧠 Memory hooks (Quick Tips)'],['conf','📊 Confidence calibration'],['audioweak','🎧 Audio weak recap'],['gsearch','🔎 Global search'],['streak','🔥 Streak / mastery']]
+   .map(function(x){return '<div class="card"><button data-qt-imp="'+x[0]+'">'+x[1]+'</button></div>'}).join('')
+ +'</div><div id="bf-qt-imp-body"></div></div>'}
+
+function wireHub(m){
+ m.querySelectorAll('[data-qt-subj]').forEach(function(b){b.onclick=function(){subjectView(b.dataset.qtSubj)}});
+ m.querySelectorAll('[data-qt-drill]').forEach(function(b){b.onclick=function(){drillView(b.dataset.qtDrill)}});
+ m.querySelectorAll('[data-qt-listen]').forEach(function(b){b.onclick=function(){touch();
+   if(!speak(subjectSpeech(b.dataset.qtListen)))b.textContent='Audio unavailable in this browser'}});
+ var stop=m.querySelector('#bf-qt-stop');if(stop)stop.onclick=stopSpeak;
+ var sb=m.querySelector('#bf-qt-search-btn');if(sb)sb.onclick=function(){globalSearch(m)};
+ var si=m.querySelector('#bf-qt-search');if(si)si.addEventListener('keydown',function(e){if(e.key==='Enter')globalSearch(m)});
+ m.querySelectorAll('[data-qt-imp]').forEach(function(b){b.onclick=function(){improvement(b.dataset.qtImp,m)}});
+}
+
+function openHub(){var m=main();if(!m)return;touch();stopSpeak();
+ m.innerHTML=hubHtml();wireHub(m);m.scrollIntoView&&window.scrollTo(0,0)}
+window.BFQuickTips=openHub;
+
+function subjectView(k){var m=main();if(!m)return;touch();var q=QT[k];
+ m.innerHTML='<div class="bf-qt"><button id="bf-qt-back">\u2190 Quick Tips</button>'
+ +'<h2>\u26a1 '+esc(q.name)+' \u2014 Quick Tips / Memory Ladders</h2><p>'+esc(q.note)+'</p>'
+ +'<div class="row"><button id="bf-qt-listen">🎧 Listen to this subject</button><button id="bf-qt-stop2">\u23f9 Stop</button>'
+ +'<button id="bf-qt-drill">🃏 Flashcard drill ('+cardsOf(k).length+' cards)</button></div>'
+ +'<h2>What\u2019s tested \u2014 weights</h2>'+q.weights.map(function(w){
+   return '<div><b>'+esc(w[0])+'</b> \u00b7 ~'+w[1]+'%<div class="wbar"><div class="wfill" style="width:'+Math.min(100,w[1]*2)+'%"></div></div></div>'}).join('')
+ +'<h2>Chunks to memorize</h2><div class="grid">'+q.chunks.map(function(c){
+   return '<div class="card"><h3>'+esc(c[0])+'</h3>'+ladder(c[1])+'</div>'}).join('')+'</div>'
+ +'<h2>Ladders / flowcharts / step tests</h2><div class="grid">'+q.flows.map(function(f){
+   return '<div class="card"><h3>'+esc(f[0])+'</h3>'+ladder(f[1])+'</div>'}).join('')+'</div>'
+ +'<h2>Memory cards \u2014 tap to flip</h2><div class="grid">'+cardsOf(k).map(function(c,i){
+   return '<div class="card flip" data-qt-flip="'+i+'" tabindex="0"><h3>'+esc(c.front)+'</h3><p class="kind">tap to reveal</p></div>'}).join('')+'</div>'
+ +'<div class="card"><h3>\u2696\uFE0F NY distinction</h3><p>'+esc(q.ny)+'</p></div></div>';
+ m.querySelector('#bf-qt-back').onclick=openHub;
+ m.querySelector('#bf-qt-drill').onclick=function(){drillView(k)};
+ m.querySelector('#bf-qt-listen').onclick=function(e){if(!speak(subjectSpeech(k)))e.target.textContent='Audio unavailable in this browser'};
+ m.querySelector('#bf-qt-stop2').onclick=stopSpeak;
+ var cards=cardsOf(k);
+ m.querySelectorAll('[data-qt-flip]').forEach(function(el){var open=false;
+  el.onclick=function(){open=!open;var c=cards[+el.dataset.qtFlip];
+   el.innerHTML=open?'<h3>'+esc(c.front)+'</h3><p>'+esc(c.back)+'</p>':'<h3>'+esc(c.front)+'</h3><p class="kind">tap to reveal</p>'}});
+ window.scrollTo(0,0)}
+
+function drillView(k){var m=main();if(!m)return;touch();
+ var cards=cardsOf(k).slice();
+ for(var i=cards.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=cards[i];cards[i]=cards[j];cards[j]=t}
+ var idx=0,flip=false,known=ls('bf-qt-known')||{};
+ function show(){var c=cards[idx],done=Object.keys(known).filter(function(x){return x.indexOf(k+':')===0}).length;
+  m.innerHTML='<div class="bf-qt"><button id="bf-qt-back">\u2190 Quick Tips</button>'
+  +'<h2>🃏 '+esc(QT[k].name)+' memory drill</h2>'
+  +'<p><span class="pill">Card '+(idx+1)+' / '+cards.length+'</span><span class="pill">Known: '+done+'</span></p>'
+  +'<div class="card flip" id="bf-qt-card" style="min-height:180px"><h3>'+esc(c.front)+'</h3>'
+  +(flip?'<p>'+esc(c.back)+'</p>':'<p class="kind">say it out loud, then tap to flip</p>')+'</div>'
+  +'<div class="row"><button id="bf-qt-flip">Flip</button><button id="bf-qt-know">\u2713 Know it</button>'
+  +'<button id="bf-qt-learn">Still learning</button><button id="bf-qt-say">🎧 Hear it</button></div></div>';
+  m.querySelector('#bf-qt-back').onclick=openHub;
+  m.querySelector('#bf-qt-card').onclick=function(){flip=!flip;show()};
+  m.querySelector('#bf-qt-flip').onclick=function(){flip=!flip;show()};
+  m.querySelector('#bf-qt-say').onclick=function(){speak(c.front+'. '+c.back)};
+  m.querySelector('#bf-qt-know').onclick=function(){known[k+':'+c.front]=1;ls('bf-qt-known',known);touch();
+    idx=(idx+1)%cards.length;flip=false;show()};
+  m.querySelector('#bf-qt-learn').onclick=function(){delete known[k+':'+c.front];ls('bf-qt-known',known);touch();
+    idx=(idx+1)%cards.length;flip=false;show()};}
+ show();window.scrollTo(0,0)}
+
+function globalSearch(m){var inp=m.querySelector('#bf-qt-search'),out=m.querySelector('#bf-qt-results');
+ if(!inp||!out)return;var q=inp.value.toLowerCase().trim();touch();
+ if(!q){out.innerHTML='';return}
+ var rows=[];
+ ORDER.forEach(function(k){var s=QT[k];
+  s.chunks.concat(s.flows).forEach(function(c){
+   if((s.name+' '+c[0]+' '+c[1].join(' ')).toLowerCase().indexOf(q)>=0)
+    rows.push({t:s.name+': '+c[0],b:c[1].join(' \u00b7 '),k:k})});
+  if(s.ny.toLowerCase().indexOf(q)>=0)rows.push({t:s.name+': NY distinction',b:s.ny,k:k})});
+ var lp=window.BF_LECTURE_PARTNERS;
+ if(lp)Object.keys(lp.subjects).forEach(function(k){lp.subjects[k].chapters.forEach(function(c){
+  if((lp.subjects[k].name+' '+c.topic).toLowerCase().indexOf(q)>=0)
+   rows.push({t:lp.subjects[k].name+' Lecture '+c.num,b:c.topic,lec:k+':'+c.num});
+  c.podcasts.forEach(function(p){if(p.title.toLowerCase().indexOf(q)>=0)
+   rows.push({t:'🎧 '+p.series+' '+p.num,b:p.title,lec:k+':'+c.num})})})});
+ out.innerHTML='<h2>Search: '+esc(q)+' ('+rows.length+')</h2>'+(rows.length
+  ?'<div class="grid">'+rows.slice(0,40).map(function(r){
+    return '<div class="card"><h3>'+esc(r.t)+'</h3><p>'+esc(r.b)+'</p>'
+    +(r.k?'<button data-qt-open="'+r.k+'">Open Quick Tips</button>':'')
+    +(r.lec?'<button data-qt-lec="'+r.lec+'">Open lecture</button>':'')+'</div>'}).join('')+'</div>'
+  :'<p>No tip/lecture/podcast matches. Try the Search explanations tool for the 189,000 MC explanations.</p>');
+ out.querySelectorAll('[data-qt-open]').forEach(function(b){b.onclick=function(){subjectView(b.dataset.qtOpen)}});
+ out.querySelectorAll('[data-qt-lec]').forEach(function(b){b.onclick=function(){var p=b.dataset.qtLec.split(':');
+  if(window.BF28LectureQuiz)BF28LectureQuiz(p[0],+p[1])}})}
+
+function subjectStats(){var lp=window.BF_LECTURE_PARTNERS,out=[];
+ if(!lp||!window.BFProgressStats)return out;
+ ORDER.forEach(function(k){var v=lp.subjects[k];if(!v)return;var a=0,sc=0,weak=null;
+  v.chapters.forEach(function(c){var s=window.BFProgressStats(k,c.num,c.videos.length,c.podcasts.length);
+   a+=s.answered;sc+=s.score;
+   if(s.answered>=5){var pct=s.score/s.answered;
+    if(!weak||pct<weak.pct)weak={k:k,num:c.num,topic:c.topic,pct:pct,answered:s.answered}}});
+  out.push({k:k,name:v.name,lectures:v.chapters.length,answered:a,score:sc,
+   pct:a?Math.round(100*sc/a):null,weak:weak})});
+ return out}
+
+function improvement(id,m){touch();var body=m.querySelector('#bf-qt-imp-body');
+ function show(html){if(body){body.innerHTML=html;body.scrollIntoView({behavior:'smooth'})}}
+ if(id==='hooks'){openHub();return}
+ if(id==='gsearch'){var i=m.querySelector('#bf-qt-search');if(i){i.focus();i.scrollIntoView()}return}
+ if(id==='sim'){if(window.BFNext10V2&&BFNext10V2.examSim){BFNext10V2.examSim();return}
+  show('<div class="card">Simulator unavailable \u2014 open a subject test instead.</div>');return}
+ if(id==='essay'){if(window.BFNext10V2&&BFNext10V2.essayDrill){BFNext10V2.essayDrill();return}
+  show('<div class="card">Essay drill unavailable.</div>');return}
+ if(id==='ny'){show('<h2>\u2696\uFE0F NY distinctions by subject</h2><div class="grid">'+ORDER.map(function(k){
+   return '<div class="card"><h3>'+esc(QT[k].name)+'</h3><p>'+esc(QT[k].ny)+'</p>'
+   +'<button data-qt-open="'+k+'">Quick Tips</button></div>'}).join('')
+  +'</div><p><button id="bf-qt-nydrill">\u2696\uFE0F NY vs federal MC drill</button></p>');
+  body.querySelectorAll('[data-qt-open]').forEach(function(b){b.onclick=function(){subjectView(b.dataset.qtOpen)}});
+  var nd=body.querySelector('#bf-qt-nydrill');if(nd)nd.onclick=function(){
+   var t=d.querySelector('[data-t10="ny"]');if(t)t.click()};return}
+ if(id==='weakmap'||id==='streak'){
+  var stats=subjectStats(),act=ls('bf-qt-activity')||{},days=Object.keys(act).sort();
+  var streak=0,cur=new Date();
+  for(;;){var key=cur.toISOString().slice(0,10);
+   if(act[key]){streak++;cur.setDate(cur.getDate()-1)}
+   else if(streak===0&&key===new Date().toISOString().slice(0,10)){cur.setDate(cur.getDate()-1)}
+   else break}
+  var sorted=stats.slice().sort(function(a,b){
+   return (a.pct==null?999:a.pct)-(b.pct==null?999:b.pct)});
+  show('<h2>'+(id==='weakmap'?'🗺\uFE0F Weakness map':'🔥 Streak / mastery')+'</h2>'
+   +'<p><span class="pill">Quick Tips streak: '+streak+' day(s)</span><span class="pill">Active days: '+days.length+'</span></p>'
+   +(sorted.every(function(s){return !s.answered})
+     ?'<p>No answered questions yet \u2014 answer any lecture test and this map fills in (weakest first).</p>':'')
+   +sorted.map(function(s){return '<div class="card"><h3>'+esc(s.name)+'</h3>'
+     +'<p>'+s.answered+' answered \u00b7 '+(s.pct==null?'not started':s.pct+'% mastery')+' \u00b7 '+s.lectures+' lectures</p>'
+     +'<div class="wbar"><div class="wfill" style="width:'+(s.pct||0)+'%"></div></div>'
+     +(s.weak?'<p>Weakest lecture: '+s.weak.num+' \u2014 '+esc(s.weak.topic)+' ('+Math.round(100*s.weak.pct)+'%)</p>'
+       +'<button data-qt-lec="'+s.k+':'+s.weak.num+'">Review it</button>':'')
+     +'<button data-qt-open="'+s.k+'">Quick Tips</button></div>'}).join('')
+   +(id==='streak'?'<p><button id="bf-qt-cert">🏆 Mastery certificates</button></p>':''));
+  body.querySelectorAll('[data-qt-open]').forEach(function(b){b.onclick=function(){subjectView(b.dataset.qtOpen)}});
+  body.querySelectorAll('[data-qt-lec]').forEach(function(b){b.onclick=function(){var p=b.dataset.qtLec.split(':');
+   if(window.BF28LectureQuiz)BF28LectureQuiz(p[0],+p[1])}});
+  var cert=body.querySelector('#bf-qt-cert');if(cert)cert.onclick=function(){
+   if(window.BFNext10V2&&BFNext10V2.certificates)BFNext10V2.certificates()};return}
+ if(id==='weak1'){var st2=subjectStats().filter(function(s){return s.weak})
+   .sort(function(a,b){return a.weak.pct-b.weak.pct});
+  if(st2.length){var w=st2[0].weak;
+   show('<div class="card"><h3>🎯 Weakest lecture</h3><p>'+esc(st2[0].name)+' Lecture '+w.num
+    +' \u2014 '+esc(w.topic)+' ('+Math.round(100*w.pct)+'% on '+w.answered+' answered). '
+    +'Opening it \u2014 use Mistakes-Only for same-issue, new questions.</p></div>');
+   setTimeout(function(){if(window.BF28LectureQuiz)BF28LectureQuiz(w.k,w.num)},600);return}
+  show('<div class="card"><h3>🎯 One-tap weak review</h3><p>No weak lecture yet (need 5+ answered in a lecture). '
+   +'Start with Civil Procedure Quick Tips, then a lecture test.</p><button data-qt-open="civpro">CivPro Quick Tips</button></div>');
+  body.querySelectorAll('[data-qt-open]').forEach(function(b){b.onclick=function(){subjectView(b.dataset.qtOpen)}});return}
+ if(id==='conf'){var srs=ls('bf-srs')||{},by={};
+  Object.keys(srs).forEach(function(x){var e=srs[x];if(!e.confidence)return;
+   by[e.confidence]=by[e.confidence]||{n:0,earned:0};by[e.confidence].n++;by[e.confidence].earned+=(e.earned||0)});
+  var keys=Object.keys(by);
+  show('<h2>📊 Confidence calibration</h2>'+(keys.length
+   ?'<div class="grid">'+keys.map(function(c){var r=by[c];
+     return '<div class="card"><h3>'+esc(c)+'</h3><p>'+r.n+' rated answers \u00b7 '
+      +Math.round(100*r.earned/r.n)+'% actually earned</p>'
+      +'<p>'+(c.toLowerCase().indexOf('high')>=0&&r.earned/r.n<0.7?'Overconfident here \u2014 slow down on these.'
+        :c.toLowerCase().indexOf('low')>=0&&r.earned/r.n>0.7?'Underconfident \u2014 you know more than you think.'
+        :'Calibration looks honest.')+'</p></div>'}).join('')+'</div>'
+   :'<p>No confidence ratings yet. In any lecture quiz, tap Low / Medium / High confidence before checking \u2014 this panel then compares confidence vs actual score.</p>'));return}
+ if(id==='audioweak'){var st3=subjectStats().filter(function(s){return s.pct!=null})
+   .sort(function(a,b){return a.pct-b.pct}).slice(0,3);
+  var text=st3.length?('Audio weak recap. Your weakest subjects: '+st3.map(function(s){
+    return s.name+' at '+s.pct+' percent. '+QT[s.k].chunks.slice(0,3).map(function(c){
+     return c[0]+': '+c[1].join('. ')}).join('. ')}).join('. '))
+   :'Audio weak recap. No answered questions yet, so here is Civil Procedure. '+subjectSpeech('civpro');
+  var ok=speak(text);
+  show('<div class="card"><h3>🎧 Audio weak recap</h3><p>'
+   +(ok?'Playing your weakest subjects + their top memory chunks (device voice).':'Speech is unavailable in this browser.')
+   +'</p><button id="bf-qt-stop3">\u23f9 Stop</button></div>');
+  var s3=body.querySelector('#bf-qt-stop3');if(s3)s3.onclick=stopSpeak;return}
+}
+
+/* Inject: bar button in the 2028 panel + Quick Tips section on panel home +
+   per-subject button on subject lecture pages is covered by the home cards. */
+function enhance(p){if(!p)return;var m=p.querySelector('#bf28main');if(!m)return;
+ if(!p.querySelector('.bf-qt-bar')){var bar=d.createElement('div');
+  bar.className='bf-qt-bar';bar.innerHTML='<button data-qt-hub="1">\u26a1 Quick Tips / Memory Ladders (9 subjects)</button>';
+  m.parentNode.insertBefore(bar,m);
+  bar.querySelector('[data-qt-hub]').onclick=openHub}
+ if(m.querySelector('[data-subj]')&&!m.querySelector('.bf-qt-home')){
+  var sec=d.createElement('div');sec.className='bf-qt-home bf-qt';
+  sec.innerHTML='<h2>\u26a1 Quick Tips / Memory Ladders</h2>'
+   +'<p>Date chunks 14-21-28 / 30-60-90 \u00b7 A CRANE \u00b7 MYLEGS \u00b7 FIDO \u00b7 PING \u00b7 OCEAN \u00b7 ladders, flowcharts, weights \u2014 all 9 subjects, with memory-card drills and audio.</p>'
+   +'<div class="grid">'+ORDER.map(function(k){return '<div class="card"><h3>'+esc(QT[k].name)+'</h3>'
+     +'<p><span class="pill">'+QT[k].chunks.length+' chunks</span><span class="pill">'+cardsOf(k).length+' cards</span></p>'
+     +'<button data-qt-subj="'+k+'">Quick Tips</button><button data-qt-drill="'+k+'">🃏 Drill</button></div>'}).join('')+'</div>'
+   +'<p><button data-qt-hub="1">Open Quick Tips hub + 10 improvements</button></p>';
+  m.appendChild(sec);
+  sec.querySelectorAll('[data-qt-subj]').forEach(function(b){b.onclick=function(){subjectView(b.dataset.qtSubj)}});
+  sec.querySelectorAll('[data-qt-drill]').forEach(function(b){b.onclick=function(){drillView(b.dataset.qtDrill)}});
+  sec.querySelector('[data-qt-hub]').onclick=openHub}}
+new MutationObserver(function(){enhance(d.querySelector('.bf28'))})
+ .observe(d.body,{childList:true,subtree:true});
+window.BF_QUICKTIPS_API={open:openHub,subject:subjectView,drill:drillView,
+ cardsOf:cardsOf,subjectStats:subjectStats,order:ORDER};
+})();
