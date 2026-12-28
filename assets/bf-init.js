@@ -2091,3 +2091,225 @@ window.BF_LEC100_DATA="#lec-01|Civil Procedure|Part I — Choosing a Proper Cour
   }
 })();
 /* BF-NG-END */
+
+/* BF-RV-START ========================================================
+   BarForge APP resume-prompt exhaustive verify fix (Dec 28, 2026).
+   Append-only layer in bf-init.js, after BF-NG. Seeded-partial audit
+   of every MC entry path found these silent resume/discard paths
+   (website analogs were fixed Dec 28 morning; app untouched then):
+   Today Retrieval-Repair queue start + evening rebuild, grouped
+   Practice/Exam Continue rows, grouped practice mode switch
+   (same/cross), grouped Exam new-set, Full NextGen section
+   re-entry incl. selections-only partials. Each now first asks
+   Continue where you left off (Question/Item/Step N)? / Start Over
+   / Not now. Continue replays the exact entry; Start Over clears
+   only that set/queue/section (queue history, due model, notebook,
+   lecture answers and other sets kept). Fresh/finished/explicit
+   Start Over paths pass through unprompted. LS_KEY untouched.
+   ================================================================ */
+(function () {
+  "use strict";
+  var installed = false, bypass = false, pending = null;
+  function escH(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function queuePartial() {
+    if (typeof bfRRQueue !== "function") return null;
+    var q = bfRRQueue();
+    if (!q || !q.items || q.idx >= q.items.length) return null;
+    var cur = q.cur || {};
+    var touched = q.idx > 0 || (q.results || []).length > 0 ||
+      (cur.selected || []).length > 0 || !!cur.draft || cur.phase !== "produce" || !!cur.recorded;
+    if (!touched) return null;
+    return { q: q, n: q.idx + 1, total: q.items.length, answered: q.idx };
+  }
+  function practicePartial() {
+    if (typeof bfG100State !== "function") return null;
+    var p = bfG100State().practice;
+    if (!p || !p.items || p.idx >= p.items.length) return null;
+    if (!(p.idx > 0 || (p.picked || []).length > 0 || (p.score || 0) > 0 || p.phase === "feedback")) return null;
+    return { p: p, n: p.idx + 1, total: p.items.length, answered: p.idx };
+  }
+  function examPartial() {
+    if (typeof bfG100State !== "function") return null;
+    var ex = bfG100State().exam;
+    if (!ex || ex.done) return null;
+    var touched = ex.step > 0 || ex.pred != null;
+    if (!touched && ex.steps) {
+      touched = Object.keys(ex.steps).some(function (k) {
+        var s = ex.steps[k] || {};
+        return !!s.draft || s.picked != null || s.grade != null ||
+          (s.checks && Object.keys(s.checks).length > 0);
+      });
+    }
+    if (!touched) return null;
+    return { ex: ex, n: ex.step + 1, total: 7, answered: ex.step };
+  }
+  function sectionPartial(n) {
+    var ng = (bfX().ng || {}).sections || {}, sec = ng[n];
+    if (!sec || sec.submitted) return null;
+    var answered = Object.keys(sec.mcqAns || {}).filter(function (k) {
+      return (sec.mcqAns[k] || []).length > 0;
+    }).length;
+    var touched = (sec.mcqIdx || 0) > 0 || answered > 0 ||
+      Object.keys(sec.mcqFlag || {}).some(function (k) { return sec.mcqFlag[k]; }) ||
+      (sec.sets || []).some(function (st) {
+        return !!st.draft || !!st.notes ||
+          Object.keys(st.picks || {}).some(function (k) { return (st.picks[k] || []).length > 0; }) ||
+          Object.keys(st.counsel || {}).length > 0;
+      }) ||
+      !!(sec.pt && (sec.pt.draft || sec.pt.notes));
+    if (!touched) return null;
+    return { sec: sec, n: (sec.mcqIdx || 0) + 1, total: 40, answered: answered };
+  }
+  function infoFor(act, el) {
+    var part, group, mode, n;
+    switch (act) {
+      case "fixedStart": {
+        /* BF-NG prompt replays fixedStart on Continue, which deletes the
+           resume and starts fresh — Continue must resume exactly. */
+        var subj = el.getAttribute("data-subject"), fn = Number(el.getAttribute("data-n"));
+        var saved = (P.fixedResume || {})[subj + " Test " + fn];
+        if (!saved || !saved.answers) return null;
+        var fAns = saved.answers.filter(function (a) { return a && a.length; }).length;
+        if (!((saved.index || 0) > 0 || fAns > 0 || (saved.flagged || []).length)) return null;
+        return { label: subj + " Test " + fn, unit: "Question",
+          part: { n: ((typeof bfResumeIndex === "function")
+            ? bfResumeIndex(saved, saved.answers.map(function () { return { type: "single" }; }))
+            : Math.min(saved.index || 0, saved.answers.length - 1)) + 1,
+            total: saved.answers.length, answered: fAns },
+          cont: function () { startFixedTest(subj, fn, true); }, /* direct: replay click would re-prompt in BF-NG */
+          over: null, overReplay: ["fixedStart", { "data-subject": subj, "data-n": String(fn) }] };
+      }
+      case "bfRRStart":
+        if (S && S.screen === "repair" && S.rrView === "run") return null;
+        part = queuePartial(); if (!part) return null;
+        return { label: "Today's Retrieval-Repair queue", unit: "Item", part: part,
+          cont: ["bfRRStart", {}],
+          over: function () { bfRRState().queue = null; save(); },
+          overReplay: ["bfRRStart", {}] };
+      case "bfRRRebuild":
+        if ((el.getAttribute("data-mode") || "full") !== "evening") return null; /* full = explicit Start over */
+        part = queuePartial(); if (!part) return null;
+        return { label: "Today's Retrieval-Repair queue", unit: "Item", part: part,
+          cont: ["bfRRStart", {}], over: null,
+          overReplay: ["bfRRRebuild", { "data-mode": "evening" }] };
+      case "bfG100Go":
+        group = el.getAttribute("data-group") || "today";
+        if (group === "practice") {
+          if (S && S.screen === "g100" && S.g100Group === "practice") return null;
+          part = practicePartial(); if (!part) return null;
+          return { label: "Grouped Practice — " + part.p.mode, unit: "Question", part: part,
+            cont: ["bfG100Go", { "data-group": "practice" }],
+            over: function () { if (typeof bfG100BuildPractice === "function") bfG100BuildPractice(part.p.mode); },
+            overReplay: ["bfG100Go", { "data-group": "practice" }] };
+        }
+        if (group === "exam") {
+          if (S && S.screen === "g100" && S.g100Group === "exam") return null;
+          part = examPartial(); if (!part) return null;
+          return { label: "Grouped Exam simulator", unit: "Step", part: part,
+            cont: ["bfG100Go", { "data-group": "exam" }],
+            over: function () { bfG100State().exam = null; save(); },
+            overReplay: ["bfG100Go", { "data-group": "exam" }] };
+        }
+        return null; /* today/learn/repair/progress = navigation, sets show their place */
+      case "bfG100Mode":
+        mode = el.getAttribute("data-mode");
+        part = practicePartial(); if (!part) return null;
+        return { label: "Grouped Practice — " + part.p.mode, unit: "Question", part: part,
+          cont: ["bfG100Go", { "data-group": "practice" }], over: null,
+          overReplay: ["bfG100Mode", { "data-mode": mode }] };
+      case "bfG100ExamNew":
+        part = examPartial(); if (!part) return null;
+        return { label: "Grouped Exam simulator", unit: "Step", part: part,
+          cont: ["bfG100Go", { "data-group": "exam" }], over: null,
+          overReplay: ["bfG100ExamNew", {}] };
+      case "bfNGSection":
+        n = Number(el.getAttribute("data-n"));
+        if (S && S.screen === "bfNGFull" && S.ngSection === n) return null;
+        part = sectionPartial(n); if (!part) return null;
+        return { label: "Full NextGen Simulator — Section " + n, unit: "Question", part: part,
+          cont: ["bfNGSection", { "data-n": String(n) }],
+          over: function () { var ng = bfX().ng; if (ng && ng.sections) delete ng.sections[n]; save(); },
+          overReplay: ["bfNGSection", { "data-n": String(n) }] };
+      default: return null;
+    }
+  }
+  function replay(spec) {
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.style.display = "none";
+    btn.setAttribute("data-act", spec[0]);
+    Object.keys(spec[1]).forEach(function (k) { btn.setAttribute(k, spec[1][k]); });
+    document.getElementById("app").appendChild(btn);
+    bypass = true;
+    try { btn.click(); } finally { bypass = false; if (btn.parentNode) btn.parentNode.removeChild(btn); }
+  }
+  function closePrompt() {
+    var ov = document.getElementById("bf-rv-prompt");
+    if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+    pending = null;
+  }
+  function showPrompt(info) {
+    closePrompt();
+    pending = info;
+    var part = info.part;
+    var ov = document.createElement("div");
+    ov.id = "bf-rv-prompt";
+    ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    ov.setAttribute("aria-label", "Continue where you left off?");
+    ov.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);padding:1rem;box-sizing:border-box";
+    ov.innerHTML =
+      '<div class="card" style="width:100%;max-width:min(480px,calc(100vw - 2rem));margin:0;background:#10294f;color:#fff;box-sizing:border-box">' +
+      '<p class="small dim" style="margin:0">' + escH(info.label) + "</p>" +
+      '<h2 style="margin:.35rem 0 .5rem;line-height:1.35">Continue where you left off (' +
+      info.unit + " " + part.n + ")?</h2>" +
+      '<p class="small dim" style="margin:0 0 1rem;line-height:1.6">' +
+      (part.answered ? part.answered + " done · " : "") + part.total + " in this set. " +
+      "Continue resumes exactly — same place, answers and drafts. Start Over clears only this set.</p>" +
+      '<button type="button" class="goldbtn full" data-act="bfNGContinue">Continue — ' +
+      info.unit + " " + part.n + "</button>" +
+      '<button type="button" class="ghostbtn full mt" data-act="bfNGStartOver">Start Over</button>' +
+      '<button type="button" class="ghostbtn full mt" data-act="bfNGCancel">Not now</button></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener("click", function (ev) {
+      var b = ev.target.closest ? ev.target.closest("[data-act]") : null;
+      if (!b) { if (ev.target === ov) closePrompt(); return; }
+      var a = b.getAttribute("data-act"), p = pending;
+      if (a === "bfNGCancel") { closePrompt(); return; }
+      if (!p) return;
+      closePrompt();
+      if (a === "bfNGStartOver") { if (p.over) p.over(); replay(p.overReplay); }
+      else if (a === "bfNGContinue") { if (typeof p.cont === "function") p.cont(); else replay(p.cont); }
+    });
+    var first = ov.querySelector('[data-act="bfNGContinue"]');
+    if (first && first.focus) first.focus();
+  }
+  function install() {
+    if (installed) return true;
+    if (typeof window.bfClick !== "function" || !window.BF_NG || !window.S || !window.P) return false;
+    installed = true;
+    /* clamp the existing BF-NG prompt card to the viewport too */
+    var st = document.createElement("style");
+    st.textContent = "#bf-ng-prompt{box-sizing:border-box}#bf-ng-prompt .card{max-width:min(480px,calc(100vw - 2rem))!important;box-sizing:border-box}";
+    document.head.appendChild(st);
+    var origClick = window.bfClick;
+    window.bfClick = function (act, el) {
+      if (!bypass && el && el.getAttribute) {
+        var info = null;
+        try { info = infoFor(act, el); } catch (e) { info = null; }
+        if (info) { showPrompt(info); return true; }
+      }
+      return origClick(act, el);
+    };
+    window.BF_RV = { version: 1 };
+    return true;
+  }
+  if (!install()) {
+    var tries = 0;
+    var timer = window.setInterval(function () {
+      if (install() || ++tries > 300) window.clearInterval(timer);
+    }, 100);
+  }
+})();
+/* BF-RV-END */
