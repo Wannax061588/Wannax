@@ -3596,3 +3596,136 @@ window.BF_STUDY_SYSTEM={open:openHub,learn:learnChunk,mc:mcRunner,writing:writin
   window.BF_VOICE = { pick: chosenVoice, voices: function () { return refreshVoices(); }, pref: pref, score: score };
 })();
 /* BF-VOICE-END */
+
+/* ===== BarForge Website Reorganize — optimal nav/home (2026-12-27) =====
+   Aligns website with app: Today first, then Learn / Practice / Repair /
+   Exam / Progress, Lectures easy. One nav (top + mobile bottom), duplicate
+   hub bars/cards hidden, panel home reordered: Today hero -> nav -> Continue
+   -> Lectures (subjects) -> collapsed tests/gaps. No content removed;
+   progress/resume untouched. */
+(function(){if(window.__bfReorg)return;window.__bfReorg=true;var d=document;
+var css='#bf-nav{position:fixed;top:0;left:0;right:0;z-index:10000;background:#0a1e3fee;backdrop-filter:blur(6px);display:flex;gap:4px;align-items:center;padding:8px 10px;overflow-x:auto;font-family:system-ui}'
++'#bf-nav .brand{color:#c9a227;font-weight:900;margin-right:6px;white-space:nowrap}'
++'#bf-nav button,.bf-nav-b button{background:transparent;color:#fff;border:1px solid #c9a22766;border-radius:999px;padding:9px 14px;font-weight:700;white-space:nowrap;cursor:pointer;min-height:44px}'
++'#bf-nav button.on,.bf-nav-b button.on{background:#c9a227;color:#0a1e3f}'
++'#bf-nav button.today{background:#c9a227;color:#0a1e3f}'
++'.bf-nav-b{display:none}'
++'@media(max-width:640px){#bf-nav{padding:6px}#bf-nav .brand{display:none}'
++'.bf-nav-b{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:10000;background:#0a1e3ff2;gap:2px;padding:6px}'
++'.bf-nav-b button{flex:1;padding:8px 0;font-size:11px;border:0;min-width:0}'
++'.bf28{padding-bottom:84px!important}.bf28-btn{bottom:132px!important}}'
++'.bf28 .bf-qt-bar,.bf28 .bf-rr-bar,.bf28 .bf-ss-bar,.bf28 .bf-qt-home,.bf28 .bf-ss-home{display:none!important}'
++'.bf-reorg-hero{order:-3}.bf-reorg-nav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;order:-2}'
++'.bf-reorg-nav button{flex:1;min-width:100px}'
++'.bf-reorg-cont{order:-1}'
++'#bf28main{display:flex;flex-direction:column}'
++'#bf28main details.bf-reorg-more{background:#123a6e;border:1px solid #c9a22755;border-radius:14px;padding:12px;margin:10px 0}'
++'#bf28main details.bf-reorg-more summary{font-weight:800;color:#ffd95e;cursor:pointer;min-height:44px}'
++'.bf-reorg-tools{background:#123a6e;border:1px solid #c9a22755;border-radius:14px;padding:10px;margin:10px 0;order:5}'
++'.bf-reorg-tools summary{font-weight:800;color:#ffd95e;cursor:pointer;min-height:44px}'
++'.bf28>h1+p{display:none}'
++'body{padding-top:62px}'
++'.bf28 details.bf-reorg-media summary{cursor:pointer;font-weight:700;color:#ffd95e;min-height:44px}'
++'.bf-reorg-search{width:100%;min-height:48px;font-size:16px;border-radius:12px;border:2px solid #c9a227;padding:10px 14px;box-sizing:border-box;margin:8px 0}';
+var st=d.createElement('style');st.textContent=css;d.head.appendChild(st);
+var ITEMS=[['today','⚡ Today'],['learn','📚 Learn'],['practice','✎ Practice'],['repair','🩹 Repair'],['exam','⏱ Exam'],['progress','📈 Progress'],['lectures','🎬 Lectures']];
+var ACT={learn:'learn',practice:'timed-mixed',repair:'notebook',exam:'integrated',progress:'progress'};
+function panel(){return d.querySelector('.bf28')}
+function openPanelHome(){var p=panel();if(p)p.remove();
+ var b=d.querySelector('.bf28-btn');if(b)b.click()}
+function ensurePanel(){if(!panel()){var b=d.querySelector('.bf28-btn');if(b)b.click()}}
+function setActive(k){d.querySelectorAll('[data-bfnav]').forEach(function(b){
+ b.classList.toggle('on',b.dataset.bfnav===k)})}
+function go(k){setActive(k);
+ if(k==='lectures'){openPanelHome();
+  setTimeout(function(){var h=[...d.querySelectorAll('#bf28main h2')].filter(function(x){return /Subjects/.test(x.textContent)})[0];
+   if(h)h.scrollIntoView()},350);return}
+ ensurePanel();
+ setTimeout(function(){
+  if(k==='today'){if(window.BF_RR_API)window.BF_RR_API.start(false);return}
+  var hub=d.querySelector('[data-ss-hub]');if(hub)hub.click();
+  setTimeout(function(){var b=d.querySelector('[data-ss="'+ACT[k]+'"]');if(b)b.click()},250);
+ },250)}
+function navBar(cls){var n=d.createElement('nav');n.className=cls;if(cls==='')n.id='bf-nav';
+ n.innerHTML=(cls===''?'<span class="brand">⚖ BarForge</span>':'')
+  +ITEMS.map(function(x){var lab=cls==='bf-nav-b'?x[1].replace(/^\S+\s/,''):x[1];
+   return '<button data-bfnav="'+x[0]+'"'+(x[0]==='today'?' class="today"':'')+'>'+lab+'</button>'}).join('');
+ n.querySelectorAll('[data-bfnav]').forEach(function(b){b.onclick=function(){go(b.dataset.bfnav)}});
+ return n}
+function buildNav(){if(!d.body||d.querySelector('#bf-nav'))return;
+ d.body.appendChild(navBar(''));d.body.appendChild(navBar('bf-nav-b'))}
+function reorganizeHome(m){
+ if(!m||!m.querySelector('[data-subj]')||m.querySelector('.bf-reorg-nav'))return;
+ var rr=m.querySelector('.bf-rr-home');if(rr)rr.classList.add('bf-reorg-hero');
+ var nav=d.createElement('div');nav.className='bf-reorg-nav';
+ nav.innerHTML=ITEMS.slice(1).map(function(x){
+  return '<button data-bfnav2="'+x[0]+'">'+x[1]+'</button>'}).join('');
+ nav.querySelectorAll('[data-bfnav2]').forEach(function(b){
+  b.onclick=function(){go(b.dataset.bfnav2)}});
+ m.insertBefore(nav,m.firstChild);
+ /* Continue card: last lecture + recent, one tap */
+ try{var last=JSON.parse(localStorage.getItem('bf-last-lecture')||'null');
+  if(last&&last.k){var lp=window.BF_LECTURE_PARTNERS||{subjects:{}};
+   var nm=(lp.subjects[last.k]||{}).name||last.k;
+   var c=d.createElement('div');c.className='card bf-reorg-cont';
+   c.innerHTML='<h3>▶ Continue — '+nm+' · Lecture '+last.num+'</h3>'
+    +'<p>Resume exactly where you finished. Start Over lives inside the test.</p>'
+    +'<button id="bf-reorg-cont-btn">Resume lecture test</button>';
+   m.insertBefore(c,nav.nextSibling);
+   c.querySelector('#bf-reorg-cont-btn').onclick=function(){
+    if(window.BF28LectureQuiz)window.BF28LectureQuiz(last.k,last.num)}}}
+ catch(e){}
+ /* Collapse clutter: whole-subject tests + resource gaps into details */
+ [...m.querySelectorAll('h2')].forEach(function(h){
+  if(/Whole-subject tests|Resource Gaps/.test(h.textContent)){
+   var det=d.createElement('details');det.className='bf-reorg-more';
+   var sum=d.createElement('summary');sum.textContent=h.textContent+' — tap to open';
+   det.appendChild(sum);h.parentNode.insertBefore(det,h);
+   var node=h;while(node){var nxt=node.nextSibling;det.appendChild(node);
+    if(nxt&&nxt.tagName==='H2')break;node=nxt}}});
+}
+function subjectFilter(m){
+ if(!m||!m.querySelector('[data-lecture]')||m.querySelector('.bf-reorg-search'))return;
+ var inp=d.createElement('input');inp.className='bf-reorg-search';
+ inp.placeholder='🔎 Filter lectures by topic or number…';inp.type='search';
+ var h=m.querySelector('h2');if(h)h.parentNode.insertBefore(inp,h.nextSibling);
+ inp.oninput=function(){var q=inp.value.toLowerCase();
+  m.querySelectorAll('.card').forEach(function(c){
+   c.style.display=c.textContent.toLowerCase().indexOf(q)>=0?'':'none'});
+  m.querySelectorAll('.group').forEach(function(g){
+   var any=[...g.querySelectorAll('.card')].some(function(c){return c.style.display!=='none'});
+   g.style.display=any?'':'none'})}}
+
+function declutter(p,m){
+ if(!p||!m)return;
+ /* Advanced bars -> one collapsed More tools (progressive disclosure) */
+ var bars=[...p.querySelectorAll(':scope > .bf-easy-bar,:scope > .bf-top10-bar,:scope > .bf-next10-bar,:scope > .bf-n10v2-bar')];
+ if(bars.length&&!m.querySelector('.bf-reorg-tools')){
+  var det=d.createElement('details');det.className='bf-reorg-tools';
+  det.innerHTML='<summary>🧰 More tools — search, bookmarks, notebook, drills</summary>';
+  bars.forEach(function(b){det.appendChild(b)});
+  m.appendChild(det)}
+ /* Lecture cards: videos/podcasts collapsed, primary action = Start MC */
+ m.querySelectorAll('.card').forEach(function(c){
+  if(c.dataset.reorgMedia||!c.querySelector('[data-lecture]'))return;
+  c.dataset.reorgMedia=1;
+  var media=[...c.querySelectorAll(':scope > p')].filter(function(x){
+   return /▶|🎧/.test(x.textContent)&&x.querySelector('a,span')});
+  if(media.length>1){var det=d.createElement('details');det.className='bf-reorg-media';
+   det.innerHTML='<summary>▶ Videos & 🎧 podcasts ('+media.length+')</summary>';
+   media[0].parentNode.insertBefore(det,media[0]);
+   media.forEach(function(x){det.appendChild(x)})}});
+ /* Quiz hook -> collapsed, Check stays primary */
+ m.querySelectorAll('.bf-hook').forEach(function(h){
+  if(h.dataset.reorgHook)return;h.dataset.reorgHook=1;
+  var det=d.createElement('details');det.className='bf-reorg-media';
+  det.innerHTML='<summary>🧠 Remember it — tap to open</summary>';
+  h.parentNode.insertBefore(det,h);det.appendChild(h)});
+}
+function enhance(){buildNav();var p=panel();if(!p)return;
+ var m=p.querySelector('#bf28main');reorganizeHome(m);subjectFilter(m);declutter(p,m)}
+new MutationObserver(function(){enhance()}).observe(d.documentElement,{childList:true,subtree:true});
+if(d.body)enhance();else d.addEventListener('DOMContentLoaded',enhance);
+window.BF_REORG={go:go,items:ITEMS};
+})();
+/* BF-REORG-END */
