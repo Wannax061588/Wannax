@@ -4861,3 +4861,314 @@ window.BF_NG={groupView:groupView,openHome:openHome,openLectures:openLectures,
 if(d.body)enhance();else d.addEventListener('DOMContentLoaded',enhance);
 })();
 /* BF-RESUME-NEXTGEN-DECLUTTER-END */
+
+/* ===== BarForge Website: Resume prompt — every-entry-path verification fix
+   (2026-12-28) =====
+   ONE appended layer on site2028-ui.js. Nothing removed. The Dec 28 resume
+   layer already prompts on panel [data-set]/[data-combined]/[data-comp]/
+   [data-s], #bf28comb/#bf28comp and main Tests-tab switch/set/mode-whole/
+   openSubject('tests'). Verified gaps this layer closes (seeded partial
+   progress, headless mobile — partner-audit/RESUME-PROMPT-WEBSITE-VERIFY.md):
+   - Tests tab chapter stepping (stepChapter) and the subject-landing Tests
+     card (bfIaChapter(...,'tests')) silently resumed a partly-done set.
+   - Mistakes-Only in the Tests tab (setTestMode('mistakes'), reopening the
+     Tests tab in mistakes mode, switching sets/chapters in mistakes mode)
+     silently resumed, or prompted with the wrong (whole-set) numbers.
+   - Today's queue (hero, ss:today/Focus-15, ss:continue resume, repair/
+     streak queue starts) silently resumed exact; the 5-min sleep session
+     (ss:sleep, recap sleep) force-rebuilt and silently discarded a
+     partly-done queue.
+   - NextGen simulator (bf-ngx-v1): tapping a different mode silently
+     overwrote a partly-done session; an integrated set with only MC
+     selections (no writing yet) was silently overwritten too.
+   - Done-screen "Mistakes-Only — same issues, new questions" bypassed the
+     picker prompt.
+   - Main-site simulator (in-memory): starting another mode silently
+     discarded a partly-done sitting within the page.
+   Fresh-set flows with no saved set identity (timed interleaved / blocked /
+   integrated MC runners, Quick Tips card drill) are intentionally NOT
+   prompted: each entry draws fresh unanswered questions, answers are
+   recorded immediately and never repeated, so there is no partly-done set
+   to continue or clear. Mistakes-Only same-issue-never-repeat, exact
+   resume, declutter groups and all progress storage are preserved. */
+(function(){if(window.__bfRpVerify)return;window.__bfRpVerify=true;var d=document;
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');
+ localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+var ORDER=['civpro','contracts','torts','busassoc','crim','evidence','conlaw','property','family'];
+function subjName(k){var lp=window.BF_LECTURE_PARTNERS;
+ return (lp&&lp.subjects[k]&&lp.subjects[k].name)||k}
+function kByName(name){var lp=window.BF_LECTURE_PARTNERS;if(!lp)return null;
+ for(var i=0;i<ORDER.length;i++)if(lp.subjects[ORDER[i]]&&lp.subjects[ORDER[i]].name===name)return ORDER[i];
+ return null}
+var css='.bf-rp-overlay{width:100vw;max-width:100vw;box-sizing:border-box}'
+ +'.bf-rp-box{max-width:min(420px,calc(100vw - 36px));box-sizing:border-box}';
+var st=d.createElement('style');st.textContent=css;d.head.appendChild(st);
+var bypass=false,modalOpen=false;
+function clickBypass(el){bypass=true;try{el.click()}finally{setTimeout(function(){bypass=false},0)}}
+function promptResume(info,onContinue,onStartOver){
+ if(modalOpen||d.querySelector('#bf-rp-modal'))return;modalOpen=true;
+ var ov=d.createElement('div');ov.className='bf-rp-overlay';ov.id='bf-rp-modal';
+ ov.innerHTML='<div class="bf-rp-box" role="dialog" aria-modal="true" aria-label="Resume prompt">'
+  +'<h2>Continue where you left off (Question '+info.n+')?</h2>'
+  +'<p>'+esc(info.label)+' · '+info.answered+(info.total?' of '+info.total:'')+' answered. '
+  +'Continue resumes exactly at Question '+info.n+'. Start Over clears only this set and begins at Question 1.</p>'
+  +'<button class="bf-rp-continue" id="bf-rp-continue">▶ Continue — Question '+info.n+'</button>'
+  +'<button class="bf-rp-over" id="bf-rp-over">↺ Start Over</button>'
+  +'<button class="bf-rp-cancel" id="bf-rp-cancel">Not now</button></div>';
+ d.body.appendChild(ov);
+ function close(){ov.remove();modalOpen=false}
+ ov.querySelector('#bf-rp-continue').onclick=function(){close();onContinue()};
+ ov.querySelector('#bf-rp-over').onclick=function(){close();onStartOver()};
+ ov.querySelector('#bf-rp-cancel').onclick=close;
+ ov.addEventListener('click',function(e){if(e.target===ov)close()});
+ var c=ov.querySelector('#bf-rp-continue');if(c)c.focus();
+}
+function progAnswers(k,num){var e=window.BFProgressGet?window.BFProgressGet(k,num):null;
+ return (e&&e.answers)||{}}
+function clearRange(k,num,lo,hi){
+ if(window.BFProgressClearAnswers)window.BFProgressClearAnswers(k,num,lo,hi);
+ try{var S=window.STATE;if(S){for(var q=lo;q<=hi;q++){var id='bf28-'+k+'-'+num+'-'+q;
+   delete S.checkedQuestions[id];delete S.selectedOptions[id];
+   if(S.questionPoints)delete S.questionPoints[id];
+   if(S.mistakeQuestionIds)S.mistakeQuestionIds.delete(id)}
+  S.__poolKey=null;S.__mistakeSnapKey=null;S.currentQuestionIdx=0}}catch(e){}
+}
+function lectureInfo(k,num,set){
+ var ans=progAnswers(k,num),lo=(set-1)*50+1,hi=set*50,total=50,done=0,first=null;
+ for(var q=lo;q<=hi;q++){if(ans[q]!==undefined)done++;else if(first===null)first=q}
+ if(done===0||done>=total)return null;
+ var n=first-lo+1;
+ try{var prog=window.BFProgressGet(k,num),pos=prog.positions&&prog.positions[set+':whole'];
+  if(pos&&+pos>=lo&&+pos<lo+50&&ans[pos]===undefined)n=+pos-lo+1}catch(e){}
+ return{label:subjName(k)+' — Lecture '+num+' · Test '+set,n:n,answered:done,total:total,
+  startOver:function(){clearRange(k,num,lo,hi)}};
+}
+/* Tests-tab Mistakes-Only: pool = same-issue variants, unanswered, never
+   seen in Mistakes-Only (bf-mistake-seen). Partly done = variants already
+   answered in Mistakes-Only while fresh variants remain. Start Over clears
+   ONLY those variant answers + seen marks (same scope as the panel
+   Mistakes-Only prompt); the missed questions that created the pool stay. */
+function mistakesInfo(k,num){
+ var seen=ls('bf-mistake-seen:'+k+':'+num)||{};
+ var seenQs=Object.keys(seen).map(Number).filter(function(q){return q>0});
+ if(!seenQs.length)return null;
+ var ans=progAnswers(k,num),fresh=null;
+ var bank=window.BF28LectureBank?window.BF28LectureBank(k,num):null;
+ if(bank&&bank.length===1000){
+  var topics={};bank.forEach(function(q,i){
+   if(ans[i+1]!==undefined&&ans[i+1]<1)topics[q.topic]=1});
+  fresh=bank.filter(function(q,i){return topics[q.topic]&&ans[i+1]===undefined&&!seen[i+1]}).length;
+  if(fresh===0)return null;
+ }
+ return{label:subjName(k)+' — Lecture '+num+' · Mistakes-Only (same issue, new questions)',
+  n:seenQs.length+1,answered:seenQs.length,total:fresh===null?null:seenQs.length+fresh,
+  startOver:function(){
+   seenQs.forEach(function(q){clearRange(k,num,q,q)});
+   try{localStorage.removeItem('bf-mistake-seen:'+k+':'+num);
+    localStorage.removeItem('bf-quiz-resume:'+subjName(k)+' — Lecture '+num
+     +' — Mistakes-Only (same issue, new questions)')}catch(e){}
+   try{var S=window.STATE;if(S){S.__poolKey=null;S.__mistakeSnapKey=null;
+    S.currentQuestionIdx=0}}catch(e){}}};
+}
+function testsInfoFor(k,num){
+ var S=window.STATE;
+ return (S&&S.testMode==='mistakes')?mistakesInfo(k,num)
+  :lectureInfo(k,num,(S&&S.testSet)||1);
+}
+function chapterNum(k,idx){
+ var subj=(window.SUBJECTS_DATA||[]).filter(function(s){return s.id===k})[0];
+ return (subj&&subj.chapters[idx])?subj.chapters[idx].num:null;
+}
+
+/* ---------- Today's queue (bf-rr-v1 session) ---------- */
+function queueInfo(){
+ var s=ls('bf-rr-v1'),sess=s&&s.session;
+ if(!sess||sess.done||!sess.queue||!sess.queue.length)return null;
+ var partial=sess.idx>0||sess.produced||sess.conf||(sess.sel&&sess.sel.length)
+  ||(sess.results&&sess.results.length)||(sess.phase&&sess.phase!=='produce');
+ if(!partial)return null;
+ return{label:'Today’s queue ('+(sess.mode==='sleep'?'sleep-friendly':'standard')
+   +' · '+sess.queue.length+' items)',
+  n:Math.min(sess.idx+1,sess.queue.length),
+  answered:(sess.results&&sess.results.length)||sess.idx,total:sess.queue.length,
+  startOver:function(){var s2=ls('bf-rr-v1');if(s2){s2.session=null;ls('bf-rr-v1',s2)}}};
+}
+
+/* ---------- NextGen simulator cross-mode / MC-only partial ---------- */
+function simPartial(sess){
+ if(!sess||sess.done||!sess.items||!sess.items.length)return false;
+ return sess.idx>0||sess.items.some(function(it){
+  return (it.sel&&it.sel.length)||(it.text&&it.text.trim())
+   ||(it.mcSel&&it.mcSel.some(function(a){return a&&a.length}))||it.flag});
+}
+function simAnswered(sess){
+ return sess.items.filter(function(it){
+  return (it.sel&&it.sel.length===2)||(it.text&&it.text.trim().length>20)
+   ||(it.mcSel&&it.mcSel.some(function(a){return a&&a.length===2}))}).length;
+}
+var SIM_LABEL={full:'Full NextGen section',iqs:'Integrated set',pt:'Performance task'};
+
+/* ---------- main-site simulator (in-memory sitting) ---------- */
+var mainSim={active:false,answered:{},idx:0,submitted:false};
+function wrapMainSim(){
+ ['simPick','simText','simGo','simSubmitSession','simNextSession'].forEach(function(name){
+  var orig=window[name];if(typeof orig!=='function'||orig.__bfRp)return;
+  var wrapped=function(){
+   if(name==='simPick'){mainSim.active=true;mainSim.answered[arguments[0]]=1}
+   if(name==='simText'){mainSim.active=true;
+    if(arguments[1])mainSim.answered[arguments[0]]=1;else delete mainSim.answered[arguments[0]]}
+   if(name==='simGo')mainSim.idx=arguments[0];
+   if(name==='simSubmitSession')mainSim.submitted=true;
+   if(name==='simNextSession'){mainSim.answered={};mainSim.idx=0;mainSim.submitted=false}
+   return orig.apply(this,arguments)};
+  wrapped.__bfRp=true;window[name]=wrapped});
+ ['simStartExam','simStartMock','simStartPracticeIQS','simStartPracticeSolo'].forEach(function(name){
+  var orig=window[name];if(typeof orig!=='function'||orig.__bfRp)return;
+  var wrapped=function(){
+   var done=Object.keys(mainSim.answered).length;
+   if(mainSim.active&&!mainSim.submitted&&(done>0||mainSim.idx>0)&&!bypass){
+    var self=this,args=arguments;
+    promptResume({label:'Bar Exam Simulator sitting',n:mainSim.idx+1,
+      answered:done,total:null},
+     function(){if(window.simGo)window.simGo(mainSim.idx)},
+     function(){mainSim.answered={};mainSim.idx=0;mainSim.submitted=false;
+      orig.apply(self,args)});
+    return}
+   mainSim.active=true;mainSim.answered={};mainSim.idx=0;mainSim.submitted=false;
+   return orig.apply(this,arguments)};
+  wrapped.__bfRp=true;window[name]=wrapped});
+}
+wrapMainSim();
+
+/* Capture on window: fires before the earlier layer's document-capture
+   handler, so mistakes-mode entries prompt with mistakes numbers instead
+   of whole-set numbers. Only gaps are handled here; everything the earlier
+   layer already covers is left to it. */
+window.addEventListener('click',function(e){
+ if(bypass||modalOpen)return;
+ var t=e.target;if(!t||!t.closest)return;
+ function stop(){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation()}
+
+ /* NextGen simulator cards: only when the earlier layer would NOT prompt
+    (different mode, or MC-selections/flags only) but a session is partial. */
+ var simCard=t.closest('[data-ng-act^="ng:sim-"]');
+ if(simCard){
+  var mode=simCard.dataset.ngAct.slice(7);
+  var store=ls('bf-ngx-v1'),sess=store&&store.session;
+  if(sess&&simPartial(sess)){
+   var ngWouldPrompt=sess.mode===mode&&(sess.idx>0||sess.items.some(function(it){
+     return (it.sel&&it.sel.length)||it.text}));
+   if(!ngWouldPrompt){
+    stop();
+    promptResume({label:SIM_LABEL[sess.mode]+' (partly done)',n:sess.idx+1,
+      answered:simAnswered(sess),total:sess.items.length},
+     function(){
+      /* Resume the existing session via its own card; normalize an
+         MC-only/flag-only partial so that layer prompts truthfully
+         instead of overwriting (marker sel is ignored for IQS/PT items). */
+      var s2=ls('bf-ngx-v1'),se=s2&&s2.session;
+      if(se&&!(se.idx>0||se.items.some(function(it){return (it.sel&&it.sel.length)||it.text}))){
+       var it=se.items.filter(function(x){return x.flag
+         ||(x.mcSel&&x.mcSel.some(function(a){return a&&a.length}))})[0];
+       if(it&&!it.sel)it.sel=[0];
+       ls('bf-ngx-v1',s2)}
+      if(window.BF_NG)window.BF_NG.groupView('exam');
+      setTimeout(function(){
+       var card=d.querySelector('[data-ng-act="ng:sim-'+sess.mode+'"]');
+       if(card)clickBypass(card)},700)},
+     function(){
+      var s3=ls('bf-ngx-v1');if(s3){s3.session=null;ls('bf-ngx-v1',s3)}
+      clickBypass(simCard)});
+    return}}
+  return}
+
+ /* Done-screen Mistakes-Only (direct runQuiz, bypasses picker) */
+ var mist=t.closest('#bf28mist');
+ if(mist){
+  var h=d.querySelector('#bf28main h2');
+  var hm=h&&h.textContent.match(/^(?:Done — )?(.*) — Lecture (\d+)/);
+  var kk=hm&&kByName(hm[1].trim());
+  if(kk){
+   var title=subjName(kk)+' — Lecture '+hm[2]
+    +' — Mistakes-Only (same issue, new questions)';
+   var state=ls('bf-quiz-resume:'+title);
+   var doneN=state&&state.answered?Object.keys(state.answered).length:0;
+   if(doneN>0){
+    stop();
+    promptResume({label:subjName(kk)+' — Lecture '+hm[2]+' · Mistakes-Only',
+      n:(state.i||0)+1,answered:doneN,total:null},
+     function(){clickBypass(mist)},
+     function(){
+      Object.keys(state.answered).forEach(function(q){clearRange(kk,+hm[2],+q,+q)});
+      try{var sk='bf-mistake-seen:'+kk+':'+hm[2],seen=ls(sk)||{};
+       Object.keys(state.answered).forEach(function(q){delete seen[q]});ls(sk,seen);
+       localStorage.removeItem('bf-quiz-resume:'+title)}catch(err){}
+      clickBypass(mist)});
+    return}}
+  return}
+
+ /* Today's queue entries */
+ var sleepEntry=t.closest('[data-ss="sleep"],#bf-ss-recap-sleep');
+ var queueEntry=sleepEntry||t.closest('[data-rr-start],#bf-rr-start,[data-ss="today"],'
+  +'#bf-ss-c1,#bf-ss-cw-start,#bf-ss-streak-start');
+ if(queueEntry){
+  var qi=queueInfo();
+  if(qi){
+   stop();
+   promptResume(qi,
+    function(){
+     /* Sleep entry normally force-rebuilds; Continue must resume instead. */
+     if(sleepEntry&&window.BF_RR_API)window.BF_RR_API.start(false);
+     else clickBypass(queueEntry)},
+    function(){qi.startOver();clickBypass(queueEntry)});
+   return}
+  return}
+
+ /* Main-site Tests tab gaps (onclick entries outside the panel) */
+ var tel=t.closest('[onclick]');
+ if(!tel||tel.closest('.bf28'))return;
+ var oc=tel.getAttribute('onclick')||'',S=window.STATE;if(!S)return;
+ var m,info=null,proceed=null;
+ if((m=oc.match(/stepChapter\((-?\d+)\)/))){
+  if(S.deskView!=='subject'||S.workspaceTab!=='tests')return;
+  var target=S.currentChapterIndex+(+m[1]);
+  var num1=chapterNum(S.currentSubjectId,target);
+  if(!num1)return;
+  info=testsInfoFor(S.currentSubjectId,num1);
+  proceed=(function(delta){return function(){window.stepChapter(delta)}})(+m[1]);
+ }else if((m=oc.match(/bfIaChapter\('([a-z]+)',\s*(\d+),\s*'tests'\)/))){
+  var num2=chapterNum(m[1],+m[2]);if(!num2)return;
+  if(S.deskView==='subject'&&S.currentSubjectId===m[1]
+     &&S.currentChapterIndex===+m[2]&&S.workspaceTab==='tests')return;
+  info=(S.testMode==='mistakes')?mistakesInfo(m[1],num2)
+   :lectureInfo(m[1],num2,S.testSet||1);
+  proceed=(function(a,b){return function(){window.bfIaChapter(a,b,'tests')}})(m[1],+m[2]);
+ }else if(/setTestMode\('mistakes'\)/.test(oc)){
+  if(S.testMode==='mistakes')return;
+  var num3=chapterNum(S.currentSubjectId,S.currentChapterIndex);if(!num3)return;
+  info=mistakesInfo(S.currentSubjectId,num3);
+  proceed=function(){window.setTestMode('mistakes')};
+ }else if(S.testMode==='mistakes'&&/switchWorkspaceTab\('tests'\)/.test(oc)){
+  if(S.workspaceTab==='tests'&&S.deskView==='subject')return;
+  var num4=chapterNum(S.currentSubjectId,S.currentChapterIndex);if(!num4)return;
+  info=mistakesInfo(S.currentSubjectId,num4);
+  proceed=function(){window.switchWorkspaceTab('tests')};
+ }else if(S.testMode==='mistakes'&&(m=oc.match(/setTestSet\((\d+)\)/))){
+  if(S.workspaceTab==='tests'&&S.testSet===+m[1])return;
+  var num5=chapterNum(S.currentSubjectId,S.currentChapterIndex);if(!num5)return;
+  info=mistakesInfo(S.currentSubjectId,num5);
+  proceed=(function(n){return function(){window.setTestSet(n)}})(+m[1]);
+ }else if(S.testMode==='mistakes'
+     &&(m=oc.match(/openSubject\('([a-z]+)',\s*(\d+),\s*'tests'\)/))){
+  var num6=chapterNum(m[1],+m[2]);if(!num6)return;
+  if(S.deskView==='subject'&&S.currentSubjectId===m[1]
+     &&S.currentChapterIndex===+m[2]&&S.workspaceTab==='tests')return;
+  info=mistakesInfo(m[1],num6);
+  proceed=(function(a,b){return function(){window.openSubject(a,b,'tests')}})(m[1],+m[2]);
+ }else return;
+ if(!info||!proceed)return;
+ stop();
+ promptResume(info,proceed,function(){info.startOver();proceed()});
+},true);
+})();
