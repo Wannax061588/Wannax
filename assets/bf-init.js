@@ -271,3 +271,323 @@ window.BF_LEC100_DATA="#lec-01|Civil Procedure|Part I — Choosing a Proper Cour
   window.BF_VOICE = { pick: chosenVoice, voices: function () { return refreshVoices(); }, pref: pref, score: score };
 })();
 /* BF-VOICE-END */
+
+/* BF-REORG-START =====================================================
+   BarForge APP reorganization (Dec 27, 2026) — append-only layer in
+   bf-init.js (bf-app.js is at the per-card size limit; bf-init loads
+   first, so this layer defers until the app has booted, then wraps
+   render/bfClick once).
+   Home becomes: Today first (one primary start/continue action), then
+   Learn / Practice / Repair / Exam / Progress group cards + a Lectures
+   row — the same six groups as the website / grouped-100 workflows.
+   Subjects-by-podcast and the classic 5 hubs move into collapsed
+   <details> (progressive disclosure) — nothing is removed.
+   Each group screen reuses the existing hub rows verbatim (same
+   data-act handlers, badges and counts): a small primary cluster is
+   visible, every remaining row stays reachable under "More tools".
+   Hub pages reached via Back/classic hubs get the same declutter.
+   No content removed. LS_KEY (barforge-standalone-v1), progress,
+   fixed-test/MC resume, Start Over and Mistakes-Only are untouched;
+   no new persisted state at all. Quiz/test/cards/essay screens are
+   not modified.
+   ================================================================ */
+(function () {
+  "use strict";
+  var GROUPS = [
+    ["today", "Today", "Start or continue — one queue, zero decisions", "☀️", null],
+    ["learn", "Learn", "Lectures, Quick Tips, cards, podcasts, rules", "📚", "learn"],
+    ["practice", "Practice", "Multiple Choice, fixed Tests, drills", "🎯", "practice"],
+    ["repair", "Repair", "Mistakes, notebook, patterns, due review", "🔁", "review"],
+    ["exam", "Exam", "Simulator, essays, performance tasks", "✍️", "write"],
+    ["progress", "Progress", "Analytics, calibration, backup, settings", "📈", "tools"]
+  ];
+  /* Primary rows per group, matched against the existing hub HTML by
+     [data-act, data-screen|data-group|data-kind]. Everything else from
+     that hub goes to "More tools" in its original order. */
+  var PRIMARY = {
+    learn: [["bfScreen", "lectures"], ["bfScreen", "quickTips"], ["bfG100Go", "learn"],
+      ["cardsSetup", ""], ["podcasts", ""], ["bfAudioOpen", ""]],
+    practice: [["quizSetup", ""], ["testsSetup", ""], ["bfCombined100", ""],
+      ["bfG100Go", "practice"], ["bfStart", "adaptive"]],
+    repair: [["bfScreen", "repair"], ["mistakesQuiz", ""], ["notebook", ""],
+      ["bfG100Go", "repair"], ["bfScreen", "patterns"]],
+    exam: [["bfG100Go", "exam"], ["essays", ""], ["bfScreen", "pt"], ["bfScreen", "issue"]],
+    progress: [["bfG100Go", "progress"], ["transfer", ""], ["bfScreen", "settings"],
+      ["bfScreen", "searchAll"]]
+  };
+  var installed = false;
+
+  function escHtml(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function injectCss() {
+    if (document.getElementById("bf-reorg-css")) return;
+    var st = document.createElement("style");
+    st.id = "bf-reorg-css";
+    st.textContent =
+      ".bf-reorg-label{font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:1.1rem 0 .45rem}" +
+      ".bf-reorg-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}" +
+      ".bf-reorg-grid .modecard{min-height:104px}" +
+      ".bf-reorg-details{margin-top:.9rem;border-radius:1rem;border:1px solid rgba(201,162,39,.35);background:rgba(255,255,255,.04);padding:.35rem 1rem .9rem}" +
+      ".bf-reorg-details>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:.5rem;list-style:none}" +
+      ".bf-reorg-details>summary::-webkit-details-marker{display:none}" +
+      ".bf-reorg-details>summary::after{content:'›';margin-left:auto;font-size:1.25rem}" +
+      ".bf-reorg-details[open]>summary::after{transform:rotate(90deg)}" +
+      ".bf-reorg-tabs{display:flex;gap:.4rem;overflow-x:auto;padding:.15rem 0 .6rem;-webkit-overflow-scrolling:touch}" +
+      ".bf-reorg-tab{flex:0 0 auto;min-height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.05);padding:.45rem .9rem;font-weight:600;color:inherit}" +
+      ".bf-reorg-tab.on{border-color:#c9a227;background:rgba(201,162,39,.18)}" +
+      "html.bf-light .bf-reorg-details,html.bf-sepia .bf-reorg-details{background:rgba(255,255,255,.55)}" +
+      "html.bf-light .bf-reorg-tab,html.bf-sepia .bf-reorg-tab{border-color:rgba(18,35,63,.3);background:rgba(255,255,255,.7)}";
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function detailsWrap(label, sub) {
+    var d = document.createElement("details");
+    d.className = "bf-reorg-details";
+    var s = document.createElement("summary");
+    s.innerHTML = "<span>" + escHtml(label) + "</span>" +
+      (sub ? '<span class="small dim" style="font-weight:500">' + escHtml(sub) + "</span>" : "");
+    d.appendChild(s);
+    return d;
+  }
+  function rowKey(el) {
+    return [el.getAttribute("data-act") || "",
+      el.getAttribute("data-screen") || el.getAttribute("data-group") ||
+      el.getAttribute("data-kind") || ""];
+  }
+  function tabsHtml(active) {
+    return '<nav class="bf-reorg-tabs" aria-label="BarForge groups">' + GROUPS.map(function (g) {
+      return '<button type="button" class="bf-reorg-tab' + (g[0] === active ? " on" : "") +
+        '" data-act="bfReorgGroup" data-group="' + g[0] + '" aria-pressed="' + (g[0] === active) + '">' +
+        g[3] + " " + g[1] + "</button>";
+    }).join("") + "</nav>";
+  }
+  function groupMeta(id) {
+    for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i][0] === id) return GROUPS[i];
+    return GROUPS[0];
+  }
+
+  /* ---- group screen: existing hub rows, primary first, rest in More tools ---- */
+  function renderGroup() {
+    var id = (window.S && S.reorgGroup) || "today";
+    var meta = groupMeta(id);
+    var app = document.getElementById("app");
+    if (!app) return;
+    var head = '<div class="backhead"><button type="button" class="backbtn" data-act="bfReorgHome" aria-label="Back to home">←</button><h1>' +
+      meta[3] + " " + escHtml(meta[1]) + "</h1></div>" +
+      '<p class="small dim" style="margin:0 0 .6rem;line-height:1.55">' + escHtml(meta[2]) +
+      ". Start with the first action; everything else is under More tools — nothing was removed.</p>" +
+      tabsHtml(id);
+    var body = document.createElement("div");
+
+    if (id === "today") {
+      window.bfHub = null;
+      var due = 0, mistakes = 0;
+      try { due = bfRRDueCount(); mistakes = P.mq.length; } catch (e) {}
+      body.innerHTML =
+        '<div class="stack">' + bfRRHomeHtml() +
+        '<button type="button" class="rowbtn hero" data-act="bfG100Go" data-group="today" style="width:100%">' +
+        '<span class="grow"><span class="t gold">☀️ Today queue — grouped</span>' +
+        '<span class="s">Gain-ranked queue, high-yield first, evening recap and sleep-friendly session' +
+        (due ? " · " + due + " due now" : "") + (mistakes ? " · " + mistakes + " mistakes to repair" : "") +
+        '</span></span><span class="chev" aria-hidden="true">›</span></button>' +
+        (typeof bfG100ContinueHtml === "function" ? bfG100ContinueHtml() : "") +
+        "</div>";
+      var moreT = detailsWrap("More tools", "queue dashboard · focus · find");
+      var moreStackT = document.createElement("div");
+      moreStackT.className = "stack";
+      moreStackT.innerHTML =
+        bfScreenRow("repair", "Daily Retrieval-Repair — dashboard", "Calibration, error taxonomy, forgetting forecast and today's queue", due || "") +
+        bfScreenRow("searchAll", "Search Everything", "One search across the whole app", "") +
+        bfScreenRow("pomodoro", "Pomodoro Timer", "25/5 and 50/10 focus cycles with a spoken finish", "") +
+        bfRow("alarm", "Alarm", P.alarm ? "Set for " + P.alarm + " — stops after 3 correct spoken answers" : "Wake up to 3 spoken questions", P.alarm || "");
+      moreT.appendChild(moreStackT);
+      body.appendChild(moreT);
+    } else {
+      var hub = meta[4];
+      var tmp = document.createElement("div");
+      tmp.innerHTML = bfRenderHub(hub); /* sets bfHub: Back from a sub-screen returns to that hub */
+      var stack = tmp.querySelector(".stack") || tmp;
+      var kids = Array.prototype.slice.call(stack.children);
+      var wanted = (PRIMARY[id] || []).slice();
+      var primary = [], rest = [];
+      kids.forEach(function (el) {
+        var k = rowKey(el), hit = -1;
+        for (var i = 0; i < wanted.length; i++) {
+          if (wanted[i] && wanted[i][0] === k[0] && wanted[i][1] === k[1]) { hit = i; break; }
+        }
+        if (hit >= 0 && el.tagName === "BUTTON") { primary[hit] = el; wanted[hit] = null; }
+        else rest.push(el);
+      });
+      var primaryStack = document.createElement("div");
+      primaryStack.className = "stack";
+      /* Cross-group primary entries that live in another hub today. */
+      if (id === "exam") {
+        var sim = document.createElement("div");
+        sim.innerHTML = bfScreenRow("simulator", "NextGen Simulator",
+          "Mixed single, select-two and short-answer set under one clock (simulator-lite, not the official exam)", "");
+        primary.splice(1, 0, sim.firstChild);
+      }
+      if (id === "progress") {
+        var ana = document.createElement("div");
+        ana.innerHTML = bfScreenRow("analytics", "Analytics",
+          "Mastery %, heatmap, time, slow list, trap report, confidence calibration", "");
+        primary.splice(1, 0, ana.firstChild);
+      }
+      primary.filter(Boolean).forEach(function (el) { primaryStack.appendChild(el); });
+      body.appendChild(primaryStack);
+      if (rest.length) {
+        var more = detailsWrap("More tools", rest.filter(function (e) { return e.tagName === "BUTTON"; }).length + " more — same tools, tucked away");
+        var moreStack = document.createElement("div");
+        moreStack.className = "stack";
+        rest.forEach(function (el) { moreStack.appendChild(el); });
+        more.appendChild(moreStack);
+        body.appendChild(more);
+      }
+    }
+    app.innerHTML = head;
+    app.appendChild(body);
+    var onTab = app.querySelector(".bf-reorg-tab.on");
+    if (onTab && onTab.scrollIntoView) onTab.scrollIntoView({ block: "nearest", inline: "center" });
+    try { bfAfterRender(); } catch (e) {}
+  }
+
+  /* ---- home: Today first, group cards, Lectures, collapsed rest ---- */
+  function declutterHome(app) {
+    if (app.querySelector("[data-bf-reorg-home]")) return;
+    var rrHero = app.querySelector('[data-act="bfRRStart"]');
+    var groupedRow = app.querySelector('[data-act="bfG100Go"]');
+    var hubGrid = app.querySelector(".bf-hubgrid");
+    var subjHead = app.querySelector(".bf-subjhead");
+    var subjGrid = app.querySelector(".bf-subjgrid");
+    if (!hubGrid || !subjGrid) return; /* unexpected home shape: leave as-is */
+    var wrap = document.createElement("div");
+    wrap.setAttribute("data-bf-reorg-home", "1");
+    var due = 0, mistakes = 0, lecN = 0;
+    try { due = bfRRDueCount(); mistakes = P.mq.length; lecN = bfLectures().length; } catch (e) {}
+    var badges = { today: due ? due + " due" : "", repair: mistakes ? mistakes + " mistakes" : "" };
+    wrap.innerHTML =
+      '<p class="bf-reorg-label gold">☀️ Today — start here</p>';
+    if (rrHero) wrap.appendChild(rrHero);
+    var grid = document.createElement("div");
+    grid.className = "bf-reorg-grid";
+    grid.style.marginTop = ".75rem";
+    grid.innerHTML = GROUPS.map(function (g) {
+      return '<button type="button" class="modecard" data-act="bfReorgGroup" data-group="' + g[0] + '">' +
+        (badges[g[0]] ? '<span class="modebadge">' + escHtml(badges[g[0]]) + "</span>" : "") +
+        '<span class="modeicon" aria-hidden="true">' + g[3] + '</span><span class="t">' + escHtml(g[1]) +
+        '</span><span class="s">' + escHtml(g[2]) + "</span></button>";
+    }).join("");
+    var lec = document.createElement("div");
+    lec.innerHTML = '<button type="button" class="rowbtn hero" data-act="bfScreen" data-screen="lectures" style="width:100%;margin-top:.6rem">' +
+      '<span class="grow"><span class="t gold">🎓 Lectures — ' + (lecN || 66) + ' lectures × 1,000 MC</span>' +
+      '<span class="s">Simplified + deep dive per lecture, 20 fixed tests of 50 each — resume exactly where you left off</span></span>' +
+      '<span class="chev" aria-hidden="true">›</span></button>';
+    wrap.appendChild(lec.firstChild);
+    wrap.appendChild(grid);
+    var subjDetails = detailsWrap("Subjects — podcasts by subject", "tap a subject to listen");
+    if (subjHead) subjDetails.appendChild(subjHead);
+    subjDetails.appendChild(subjGrid);
+    wrap.appendChild(subjDetails);
+    var moreDetails = detailsWrap("More tools", "grouped 100 · classic hubs");
+    if (groupedRow) { groupedRow.style.marginTop = ".5rem"; moreDetails.appendChild(groupedRow); }
+    moreDetails.appendChild(hubGrid);
+    wrap.appendChild(moreDetails);
+    /* Insert after the counts/bits lines (everything before the old hero). */
+    app.appendChild(wrap);
+  }
+
+  /* ---- classic hub page (via Back / More tools): primary cluster + More tools ---- */
+  function declutterHub(app) {
+    var stack = app.querySelector(".stack");
+    if (!stack || stack.getAttribute("data-bf-reorg")) return;
+    var hub = (window.S && S.hub) || "";
+    var groupId = { learn: "learn", practice: "practice", review: "repair", write: "exam", tools: "progress" }[hub];
+    if (!groupId) return;
+    stack.setAttribute("data-bf-reorg", "1");
+    var kids = Array.prototype.slice.call(stack.children);
+    var wanted = (PRIMARY[groupId] || []).slice();
+    var primary = [], rest = [];
+    kids.forEach(function (el) {
+      var k = rowKey(el), hit = -1;
+      for (var i = 0; i < wanted.length; i++) {
+        if (wanted[i] && wanted[i][0] === k[0] && wanted[i][1] === k[1]) { hit = i; break; }
+      }
+      if (hit >= 0 && el.tagName === "BUTTON") { primary[hit] = el; wanted[hit] = null; }
+      else rest.push(el);
+    });
+    if (!rest.length) return;
+    stack.innerHTML = "";
+    primary.filter(Boolean).forEach(function (el) { stack.appendChild(el); });
+    var more = detailsWrap("More tools", rest.filter(function (e) { return e.tagName === "BUTTON"; }).length + " more — same tools, tucked away");
+    var moreStack = document.createElement("div");
+    moreStack.className = "stack";
+    rest.forEach(function (el) { moreStack.appendChild(el); });
+    more.appendChild(moreStack);
+    stack.appendChild(more);
+    var tabs = document.createElement("div");
+    tabs.innerHTML = tabsHtml(groupId);
+    stack.parentNode.insertBefore(tabs.firstChild, stack);
+  }
+
+  /* ---- analytics: summary + predictor visible, detail sections collapsed ---- */
+  function declutterAnalytics(app) {
+    if (app.querySelector("[data-bf-reorg-analytics]")) return;
+    var heads = Array.prototype.slice.call(app.querySelectorAll("h2"));
+    if (heads.length < 3) return;
+    var wrap = detailsWrap("More detail", "mastery · traps · calibration");
+    wrap.setAttribute("data-bf-reorg-analytics", "1");
+    var inner = document.createElement("div");
+    /* Keep the first two h2 sections visible; move the rest, in order. */
+    var node = heads[2], moving = [];
+    while (node) { moving.push(node); node = node.nextSibling; }
+    moving.forEach(function (n) { inner.appendChild(n); });
+    wrap.appendChild(inner);
+    app.appendChild(wrap);
+  }
+
+  function declutter() {
+    var app = document.getElementById("app");
+    if (!app || !window.S) return;
+    if (S.screen === "home") declutterHome(app);
+    else if (S.screen === "hub") declutterHub(app);
+    else if (S.screen === "analytics") declutterAnalytics(app);
+    /* g100 already uses tabs + a collapsed "What lives here" list;
+       quiz/test/cards/essay/podcast screens are left exactly as-is. */
+  }
+
+  function install() {
+    if (installed) return true;
+    if (typeof window.renderHome !== "function" || typeof window.render !== "function" ||
+        typeof window.bfClick !== "function" || typeof window.bfRenderHub !== "function" ||
+        typeof window.go !== "function" || !window.S || !window.P) return false;
+    var app = document.getElementById("app");
+    if (!app || !app.innerHTML) return false;
+    installed = true;
+    injectCss();
+    var origRender = window.render, origClick = window.bfClick;
+    window.render = function () {
+      if (window.S && S.screen === "bfReorg") { renderGroup(); return; }
+      origRender();
+      try { declutter(); } catch (e) { /* never break the app for layout */ }
+    };
+    window.bfClick = function (act, el) {
+      if (act === "bfReorgGroup") {
+        go({ screen: "bfReorg", reorgGroup: el.getAttribute("data-group") || "today" });
+        return true;
+      }
+      if (act === "bfReorgHome") { go({ screen: "home" }); return true; }
+      return origClick(act, el);
+    };
+    window.BF_REORG = { groups: GROUPS.map(function (g) { return g[0]; }), version: 1 };
+    if (["home", "hub", "g100", "analytics"].indexOf(S.screen) >= 0) window.render();
+    return true;
+  }
+  if (!install()) {
+    var tries = 0;
+    var timer = window.setInterval(function () {
+      if (install() || ++tries > 200) window.clearInterval(timer);
+    }, 100);
+  }
+})();
+/* BF-REORG-END */
