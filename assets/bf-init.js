@@ -591,3 +591,1503 @@ window.BF_LEC100_DATA="#lec-01|Civil Procedure|Part I — Choosing a Proper Cour
   }
 })();
 /* BF-REORG-END */
+
+/* BF-NG-START ========================================================
+   BarForge APP layer (Dec 28, 2026) — append-only in bf-init.js
+   (bf-app.js is at the per-card size limit; bf-init loads first, so
+   this layer defers until boot + the voice/reorg layers, then wraps
+   render/bfClick/bfInput once). Prefix before this layer is
+   byte-identical to the staged reorg build; this card supersedes it.
+   1. Resume prompt: reopening a partly-done MC set first asks
+      "Continue where you left off (Question N)?" — Continue replays
+      the exact original entry (exact resume + timers unchanged),
+      Start Over clears only that set, then replays fresh.
+   2. Radical declutter: home = Today hero + Lectures + six group
+      cards only; each group = max 4 primary cards (similar tools
+      combined into one card with a mode chooser inside), everything
+      else behind More/search, no visible duplicates, next-step link
+      Today>Learn>Practice>Repair>Exam>Progress.
+   3. Full NextGen simulator (BarForge-created, not official):
+      3 sections x 3 hours; each = 40 standalone MCQ (1.8 min/q) +
+      2 integrated sets, drafting + counseling (24 min each) + 1
+      performance task with file + library (60 min) — the published
+      NextGen structure/weights (49/21/30). Research/drafting
+      workspace, counseling turns, writing grader with missing-issue
+      detector + model-outline compare. Heuristics labelled.
+   4. Readiness scores, July 2028 phase plan (no daily calendar),
+      5/15-minute sessions, audio mistake recap.
+   5. Remember It! hooks: one hook line in Quick Tips / Learn chunk /
+      mistake cards, from the existing flashcard hooks plus
+      BarForge-created paraphrased memory techniques (palace route,
+      vivid association, chunking, name-face) + association builder.
+      No verbatim book text.
+   LS_KEY/progress/resume/Mistakes-Only preserved; new state only
+   under P.x.ng / P.x.hooks / P.x.planChecks.
+   ================================================================ */
+(function () {
+  "use strict";
+  var installed = false, bypass = false, pending = null;
+
+  function escH(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function ngState() {
+    var x = bfX();
+    if (!x.ng || typeof x.ng !== "object") x.ng = {};
+    if (!x.ng.sections) x.ng.sections = {};
+    if (!x.ng.attempts) x.ng.attempts = {};
+    return x.ng;
+  }
+  function hash(s) {
+    var h = 2166136261; s = String(s);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0) / 4294967296;
+  }
+  function seeded(arr, seed) {
+    return arr.slice().sort(function (a, b) {
+      return hash(seed + "|" + (a.id || a)) - hash(seed + "|" + (b.id || b));
+    });
+  }
+  function row(act, title, sub, badge, extra) {
+    return bfRow(act, title, sub, badge == null ? "" : badge, extra || "");
+  }
+
+  /* ================= 1. Resume prompt ================= */
+  function fixedPartial(key) {
+    var saved = P.fixedResume && P.fixedResume[key];
+    if (!saved || !saved.answers || !saved.answers.length) return null;
+    var answered = saved.answers.filter(function (a) { return a && a.length; }).length;
+    var idx = Math.min(Math.max(saved.index || 0, 0), saved.answers.length - 1);
+    if (!(idx > 0 || answered > 0 || (saved.flagged || []).length)) return null;
+    var multi = /^(Lecture|Combined)/.test(key) ||
+      saved.answers.some(function (a) { return a && a.length === 2; });
+    var dummy = saved.answers.map(function () { return { type: multi ? "multi2of6" : "single" }; });
+    var resumeIdx = (typeof bfResumeIndex === "function") ? bfResumeIndex(saved, dummy) : idx;
+    return { n: resumeIdx + 1, total: saved.answers.length, answered: answered };
+  }
+  function quizPartial(title) {
+    var store = (bfX().mcResume || {}), saved = store[title];
+    if (!saved) return null;
+    var total = saved.total || (saved.ids ? saved.ids.length : 0);
+    if (!total || !(saved.index >= 0) || saved.index >= total) return null;
+    var touched = saved.index > 0 || (saved.selected || []).length > 0 ||
+      !!saved.recorded || (saved.score || 0) > 0 || saved.phase === "checked";
+    if (!touched) return null;
+    return { n: saved.index + 1, total: total, answered: saved.index };
+  }
+  function entryInfo(act, el) {
+    var kind, subject, n, lec, names, weak;
+    switch (act) {
+      case "fixedStart": case "fixedResume":
+        subject = el.getAttribute("data-subject"); n = Number(el.getAttribute("data-n"));
+        return { store: "fixed", key: fixedKey(subject, n), label: fixedKey(subject, n) };
+      case "testStart": {
+        var pool = testPool();
+        var source = S.subject === "Mixed" ? pool : pool.filter(function (x) { return x.subject === S.subject; });
+        var eff = Math.min(S.length, source.length);
+        if (!eff) return null;
+        return { store: "fixed", key: "Practice Test · " + S.subject + " · " + eff,
+          label: (S.subject === "Mixed" ? "Mixed" : S.subject) + " practice test (" + eff + ")" };
+      }
+      case "bfLecture50": {
+        lec = bfLectures().filter(function (l) { return l.id === el.getAttribute("data-lec"); })[0];
+        if (!lec) return null;
+        if (typeof bfLectureMigrate === "function") bfLectureMigrate(lec);
+        n = Number(el.getAttribute("data-n") || 11);
+        return { store: "fixed", key: bfLectureTestKey(lec, n),
+          label: lec.title + " — Test " + n };
+      }
+      case "bfCombined100":
+        return { store: "fixed", key: "Combined 100 — Mixed Test", label: "Combined 100 — Mixed Test" };
+      case "bfN10":
+        kind = el.getAttribute("data-kind");
+        if (kind === "examSim") return { store: "fixed", key: "Exam Simulation — 100 Questions", label: "Exam Simulation — 100 Questions" };
+        if (kind === "dailyQueue") return { store: "quiz", key: "Daily Weak-Topic Queue — " + localDateStr(), label: "Daily Weak-Topic Queue" };
+        return null;
+      case "subject":
+        if (S.screen !== "quizSetup") return null;
+        subject = el.getAttribute("data-subject");
+        if (subject === "Civil Procedure") return null; /* toggles set list */
+        return { store: "quiz", key: subject, label: subject + " Multiple Choice" };
+      case "compilation":
+        if (S.screen !== "quizSetup") return null;
+        return { store: "quiz", key: "Compilation", label: "Compilation Multiple Choice" };
+      case "civset":
+        n = Number(el.getAttribute("data-set")) + 1;
+        return { store: "quiz", key: "Civil Procedure — Set " + n, label: "Civil Procedure — Set " + n };
+      case "mistakesQuiz":
+        return { store: "quiz", key: "Mistakes-Only — Same Doctrine, New Questions", label: "Mistakes-Only" };
+      case "bfPatternDrill": {
+        var topic = el.getAttribute("data-topic") || null;
+        subject = el.getAttribute("data-subject");
+        return { store: "quiz", key: (topic ? topic + " — " : "") + subject + " Pattern Drill (new questions)",
+          label: subject + " Pattern Drill" };
+      }
+      case "bfQuickSession":
+        n = Number(el.getAttribute("data-min")) || 15;
+        return { store: "quiz", key: n + "-Minute Session", label: n + "-Minute Session" };
+      case "bfStart":
+        kind = el.getAttribute("data-kind");
+        if (kind === "weak") {
+          weak = bfWeakSubjects().slice(0, 2);
+          if (!weak.length) return null;
+          names = weak.map(function (r) { return r.subject; });
+          return { store: "quiz", key: "Weak-Topic Drill — " + names.join(" + "), label: "Weak-Topic Drill" };
+        }
+        if (kind === "adaptive") return { store: "quiz", key: "Adaptive Practice — weak topics first", label: "Adaptive Practice" };
+        if (kind === "srsQ") return { store: "quiz", key: "Spaced Repetition — Due Questions", label: "Spaced Repetition — Due Questions" };
+        if (kind === "sim") { n = Number(el.getAttribute("data-n")) || 30;
+          return { store: "quiz", key: "NextGen Simulator (" + n + ")", label: "NextGen Simulator (" + n + ")" }; }
+        if (kind === "sprint10") return { store: "quiz", key: "Mixed Sprint — 10 questions, all subjects", label: "Mixed Sprint" };
+        if (kind === "savedQuiz") return { store: "quiz", key: "Flags & Bookmarks Queue", label: "Flags & Bookmarks Queue" };
+        return null;
+      default: return null;
+    }
+  }
+  function clearResume(info) {
+    if (info.store === "fixed") { delete P.fixedResume[info.key]; }
+    else {
+      var store = bfMcResumeStore(), saved = store[info.key];
+      delete store[info.key];
+      if (saved && saved.seedKey) { /* same fresh-order bump as bfMcStartOver */
+        var g = bfX(); if (!g.mcGen) g.mcGen = {};
+        g.mcGen[saved.seedKey] = (g.mcGen[saved.seedKey] || 0) + 1;
+      }
+      if (info.key.indexOf("Practice Test") === 0) { /* unreachable, kept for parity */ }
+    }
+    if (info.store === "fixed" && info.key.indexOf("Practice Test") === 0) {
+      var pg = bfX(); if (!pg.mcGen) pg.mcGen = {};
+      pg.mcGen[info.key] = (pg.mcGen[info.key] || 0) + 1; /* same as bfTestStartOver */
+    }
+    save();
+  }
+  function replay(p, startOver) {
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.style.display = "none";
+    var act = p.act;
+    if (startOver && act === "fixedResume") act = "fixedStart";
+    btn.setAttribute("data-act", act);
+    Object.keys(p.attrs).forEach(function (k) { btn.setAttribute(k, p.attrs[k]); });
+    document.getElementById("app").appendChild(btn);
+    bypass = true;
+    try { btn.click(); } finally { bypass = false; if (btn.parentNode) btn.parentNode.removeChild(btn); }
+  }
+  function closePrompt() {
+    var ov = document.getElementById("bf-ng-prompt");
+    if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+    pending = null;
+  }
+  function showPrompt(info, part, act, el) {
+    closePrompt();
+    var attrs = {};
+    Array.prototype.forEach.call(el.attributes, function (a) {
+      if (a.name.indexOf("data-") === 0) attrs[a.name] = a.value;
+    });
+    pending = { info: info, act: act, attrs: attrs };
+    var ov = document.createElement("div");
+    ov.id = "bf-ng-prompt";
+    ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    ov.setAttribute("aria-label", "Continue where you left off?");
+    ov.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);padding:1rem";
+    ov.innerHTML =
+      '<div class="card" style="width:100%;max-width:480px;margin:0;background:#10294f;color:#fff">' +
+      '<p class="small dim" style="margin:0">' + escH(info.label) + "</p>" +
+      '<h2 style="margin:.35rem 0 .5rem;line-height:1.35">Continue where you left off (Question ' + part.n + ")?</h2>" +
+      '<p class="small dim" style="margin:0 0 1rem;line-height:1.6">' +
+      (part.answered ? part.answered + " answered · " : "") + part.total + " questions in this set. " +
+      "Continue resumes exactly — same question, answers and flags. Start Over clears only this set.</p>" +
+      '<button type="button" class="goldbtn full" data-act="bfNGContinue">Continue — Question ' + part.n + "</button>" +
+      '<button type="button" class="ghostbtn full mt" data-act="bfNGStartOver">Start Over</button>' +
+      '<button type="button" class="ghostbtn full mt" data-act="bfNGCancel">Not now</button></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener("click", function (ev) {
+      var b = ev.target.closest ? ev.target.closest("[data-act]") : null;
+      if (!b) { if (ev.target === ov) closePrompt(); return; }
+      var a = b.getAttribute("data-act"), p = pending;
+      if (a === "bfNGCancel") { closePrompt(); return; }
+      if (!p) return;
+      closePrompt();
+      if (a === "bfNGStartOver") { clearResume(p.info); replay(p, true); }
+      else if (a === "bfNGContinue") replay(p, false);
+    });
+    var first = ov.querySelector('[data-act="bfNGContinue"]');
+    if (first && first.focus) first.focus();
+  }
+  function maybePrompt(act, el) {
+    if (bypass) return false;
+    var info = null;
+    try { info = entryInfo(act, el); } catch (e) { return false; }
+    if (!info) return false;
+    /* already inside this exact set: no prompt */
+    if (S && ((S.screen === "test" && S.fixedKey === info.key) ||
+        (S.screen === "quiz" && S.title === info.key))) return false;
+    var part = info.store === "fixed" ? fixedPartial(info.key) : quizPartial(info.key);
+    if (!part) return false;
+    showPrompt(info, part, act, el);
+    return true;
+  }
+
+  /* ================= 2. Radical declutter ================= */
+  var GROUPS = [
+    ["today", "Today", "Start or continue — one queue, zero decisions", "☀️", null],
+    ["learn", "Learn", "Lectures, Quick Tips, cards, podcasts", "📚", "learn"],
+    ["practice", "Practice", "Multiple Choice, tests, drills", "🎯", "practice"],
+    ["repair", "Repair", "Mistakes, notebook, due review", "🔁", "review"],
+    ["exam", "Exam", "Full simulator, writing, performance", "✍️", "write"],
+    ["progress", "Progress", "Readiness, analytics, plan, backup", "📈", "tools"]
+  ];
+  function groupMeta(id) {
+    for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i][0] === id) return GROUPS[i];
+    return GROUPS[0];
+  }
+  /* Combined tools: one card each, mode chooser inside.
+     Row = [act, extraAttrs, title, sub] reusing existing handlers. */
+  var MODES = {
+    quick: ["Quick session", "Short, timed, interleaved — due + weak first", [
+      ["bfQuickSession", ' data-min="5"', "5-minute session", "3 questions at NextGen pace (1.8 min each)"],
+      ["bfQuickSession", ' data-min="15"', "15-minute session", "8 questions at NextGen pace, mixed subjects"],
+      ["bfRRStart", "", "Today's queue", "The full daily Retrieval-Repair queue"],
+      ["bfG100Go", ' data-group="today"', "Evening + sleep session", "Evening recap and the light sleep-friendly recall"]]],
+    audio: ["Audio & voice", "Listen hands-free, natural voice", [
+      ["bfNGRecap", "", "Audio mistake recap", "Your top mistakes read aloud — rule, trap, hook"],
+      ["bfAudioOpen", "", "Audio Flashcards — hands-free", "Front, think pause, answer; Know / Don't know"],
+      ["podcasts", "", "Podcasts", "189 episodes grouped by subject, continue where you left off"],
+      ["speakSetup", "", "Speak the Answer", "Answer out loud, scored on key terms"]]],
+    cards: ["Cards", "Flashcards with Remember It! hooks", [
+      ["cardsSetup", "", "Flashcards", "1,138 cards, hook on every card, spaced grading"],
+      ["bfAudioOpen", "", "Audio Flashcards — hands-free", "Listen, recall, grade without touching the screen"],
+      ["bfStart", ' data-kind="caseCards"', "Case Flashcards", "Name the holding before you look"],
+      ["bfStart", ' data-kind="cplrCards"', "CPLR Cards", "New York sections, number + name together"]]],
+    tests: ["Tests & timed sets", "Fixed numbered tests, resume exactly", [
+      ["testsSetup", "", "Fixed Tests + Practice Test", "Numbered tests by subject and Mixed; Start Over per test"],
+      ["bfCombined100", "", "Combined 100 — Mixed Test", "100 select-two, every subject, one clock"],
+      ["bfScreen", ' data-screen="lectures"', "Lecture Tests", "66 lectures × 20 tests of 50 (1,000 MC each)"],
+      ["bfN10", ' data-kind="examSim"', "Exam Simulation — 100", "Full timed 100, no feedback until submit"]]],
+    drills: ["Drills", "Targeted repair of discrimination", [
+      ["bfStart", ' data-kind="adaptive"', "Adaptive Practice", "Weak topics first, difficulty adapts"],
+      ["bfStart", ' data-kind="weak"', "Weak-Topic Drill", "Your weakest subjects + mistake variants"],
+      ["bfG100Go", ' data-group="practice"', "Flip · Trigger · Controlling Fact", "Flip-one-fact, non-example, trigger and controlling-fact drills"],
+      ["bfScreen", ' data-screen="issue"', "Issue-Spotting Drill", "List every issue before the questions are shown"],
+      ["bfStart", ' data-kind="srsQ"', "Spaced Repetition — Due Questions", "Due questions only"]]],
+    voice: ["Voice & speed", "Speak it, sprint it", [
+      ["speakSetup", "", "Speak the Answer", "Voice answers scored by key terms, missing terms listed"],
+      ["bfStart", ' data-kind="sprint10"', "Mixed Sprint — 10", "All subjects, 1.8 min/question pace"],
+      ["bfStart", ' data-kind="drill"', "1-Minute Drill", "60 seconds, rapid-fire, instant feedback"],
+      ["bfStart", ' data-kind="teach"', "Teach-Back Recording", "Teach a rule aloud, score against the card"]]],
+    notebook: ["Notebook & patterns", "Every mistake becomes card, outline, black-letter", [
+      ["notebook", "", "Mistake Notebook", "Mistakes, outlines and black-letter rules; listen or print"],
+      ["bfScreen", ' data-screen="patterns"', "Wrong-Answer Patterns", "Trap, topic and subject patterns from your mistakes"],
+      ["bfScreen", ' data-screen="traps"', "Trap Library", "Exam traps across all nine subjects"],
+      ["bfScreen", ' data-screen="saved"', "Flags, Bookmarks & Notes", "Re-run saved questions as a quiz"]]],
+    due: ["Due review", "Spaced repetition and the forgetting forecast", [
+      ["bfStart", ' data-kind="srsQ"', "Due Questions", "Questions scheduled for review now"],
+      ["bfStart", ' data-kind="srsC"', "Due Cards", "Cards scheduled for review now"],
+      ["bfScreen", ' data-screen="repair"', "Queue Dashboard", "Calibration, forgetting forecast, delayed-transfer proof"],
+      ["bfG100Go", ' data-group="repair"', "Repair — Cause to Root-Cause Fix", "Confident-wrong first, error causes, transforms"]]],
+    repairTools: ["Repair tools", "Study-smarter surfaces, grouped", [
+      ["bfG100Go", ' data-group="repair"', "Grouped Repair", "The 100, grouped — repair workflow"],
+      ["bfScreen", ' data-screen="top10"', "Study Smarter", "Weakness map, distractor autopsy, offline, heat map"],
+      ["bfScreen", ' data-screen="improve10"', "10 Improvements", "Weakness map to streak, one tap each"],
+      ["bfScreen", ' data-screen="searchAll"', "Search Everything", "One search across the whole app"]]],
+    writing: ["Writing", "Essays, IRAC, rubric, missing issues", [
+      ["essays", "", "Essays — 117 official", "Official MEE essays with BarForge analysis, timed writing"],
+      ["bfScreen", ' data-screen="irac"', "IRAC Builder", "Short / medium / full IRAC with rubric"],
+      ["bfScreen", ' data-screen="essayRubric"', "Rubric & Missing Issues", "100-point rubric + issue checklists (approximation)"],
+      ["bfScreen", ' data-screen="issue"', "Issue-Spotting Drill", "Spot first, grade against the questions asked"]]],
+    performance: ["Performance & integrated", "File + library, drafting, counseling", [
+      ["bfScreen", ' data-screen="pt"', "Performance Tasks", "BarForge-created tasks with file and library, timed"],
+      ["bfG100Go", ' data-group="exam"', "Integrated Set", "Issue speed, research, drafting, counseling, performance slice"],
+      ["bfNGFull", "", "Full NextGen Simulator", "3 sections × 3 hours, real structure and timing"]]],
+    timedMcq: ["Timed MCQ", "Simulator-lite and sprints", [
+      ["bfScreen", ' data-screen="simulator"', "NextGen Simulator-lite", "15 / 30 / 50 mixed single + select-two, one clock"],
+      ["bfN10", ' data-kind="examSim"', "Exam Simulation — 100", "No feedback until you submit"],
+      ["bfStart", ' data-kind="sprint10"', "Mixed Sprint — 10", "1.8 min/question, all subjects"]]],
+    analytics: ["Analytics & maps", "Mastery, heat map, calibration", [
+      ["bfScreen", ' data-screen="analytics"', "Analytics", "Mastery %, heat map, traps, confidence calibration"],
+      ["bfG100Go", ' data-group="progress"', "Grouped Progress", "Delayed recall, doctrine mastery, predicted vs actual"],
+      ["bfNGScores", "", "Readiness Scores", "Pass-readiness, delayed recall, timed accuracy, forecast"]]],
+    backup: ["Backup & settings", "Export, offline, display, search", [
+      ["transfer", "", "Export / Import Progress", "Move progress between links and devices"],
+      ["bfScreen", ' data-screen="backup"', "Offline Cache & Backup", "Automatic on-device backup, cache for offline"],
+      ["bfScreen", ' data-screen="settings"', "Settings", "Theme, font, New York-only, second-chance"],
+      ["bfScreen", ' data-screen="searchAll"', "Search Everything", "One search across the whole app"]]]
+  };
+  function modeRow(key, group) {
+    var m = MODES[key];
+    return row("bfNGModes", m[0], m[1], "", ' data-mode="' + key + '" data-group="' + group + '"');
+  }
+  function primaryHtml(id) {
+    var due = 0, mistakes = 0;
+    try { due = bfRRDueCount(); mistakes = P.mq.length; } catch (e) {}
+    switch (id) {
+      case "today": return '<div class="stack">' + bfRRHomeHtml() +
+        modeRow("quick", id) + modeRow("audio", id) +
+        row("bfG100Go", "Evening + sleep session", "Evening recap, then three light recalls before sleep", "",
+          ' data-group="today"') + "</div>";
+      case "learn": return '<div class="stack">' +
+        row("bfScreen", "Lectures — 66 × 1,000 MC", "Simplified + deep dive, 20 fixed tests of 50 each", bfLectures().length || "", ' data-screen="lectures"') +
+        row("bfScreen", "Quick Tips — Memory Ladders", "Chunks, mnemonics, flowcharts + one Remember It! hook per chunk", "", ' data-screen="quickTips"') +
+        modeRow("cards", id) +
+        row("podcasts", "Podcasts", "189 episodes by subject — listen or read, sleep timer", PODCASTS.length) + "</div>";
+      case "practice": return '<div class="stack">' +
+        row("quizSetup", "Multiple Choice", "One subject or Compilation — exact resume, explanations", QUESTIONS.length) +
+        modeRow("tests", id) + modeRow("drills", id) + modeRow("voice", id) + "</div>";
+      case "repair": return '<div class="stack">' +
+        row("mistakesQuiz", "Mistakes-Only Multiple Choice",
+          mistakes ? mistakes + " active mistakes as same-doctrine variants — never the same question" :
+            "Same doctrine, new questions — none yet", mistakes || "") +
+        modeRow("notebook", id) + modeRow("due", id) + modeRow("repairTools", id) + "</div>";
+      case "exam": return '<div class="stack">' +
+        row("bfNGFull", "Full NextGen Simulator", "3 sections × 3 hours: 40 MCQ + 2 integrated sets + 1 performance task each (BarForge-created)", "9h") +
+        modeRow("writing", id) + modeRow("performance", id) + modeRow("timedMcq", id) + "</div>";
+      case "progress": return '<div class="stack">' +
+        row("bfNGScores", "Readiness Scores", "Pass-readiness, delayed recall, timed accuracy, weakness forecast (heuristics)", "") +
+        modeRow("analytics", id) +
+        row("bfNGPlan", "July 2028 Plan", "Phases and milestones to the exam — no daily calendar", "") +
+        modeRow("backup", id) + "</div>";
+    }
+    return "";
+  }
+  /* Keys already reachable from primary/modes, so More never duplicates. */
+  function reachableKeys(id) {
+    var keys = {}, prim = document.createElement("div");
+    prim.innerHTML = primaryHtml(id);
+    Array.prototype.forEach.call(prim.querySelectorAll("[data-act]"), function (el) {
+      keys[rowKeyOf(el)] = 1;
+      if (el.getAttribute("data-act") === "bfNGModes") {
+        (MODES[el.getAttribute("data-mode")] || [0, 0, []])[2].forEach(function (r) {
+          var d = document.createElement("div");
+          d.innerHTML = row(r[0], r[2], r[3], "", r[1]);
+          var b = d.querySelector("[data-act]");
+          if (b) keys[rowKeyOf(b)] = 1;
+        });
+      }
+    });
+    return keys;
+  }
+  function rowKeyOf(el) {
+    return [el.getAttribute("data-act") || "",
+      el.getAttribute("data-screen") || el.getAttribute("data-group") ||
+      el.getAttribute("data-kind") || el.getAttribute("data-mode") || "",
+      el.getAttribute("data-subject") || ""].join("|");
+  }
+  function moreHtml(id) {
+    var meta = groupMeta(id), rows = [], seen = reachableKeys(id);
+    function add(html) {
+      var d = document.createElement("div"); d.innerHTML = html;
+      Array.prototype.forEach.call(d.querySelectorAll("button[data-act]"), function (el) {
+        var k = rowKeyOf(el);
+        if (seen[k]) return; seen[k] = 1; rows.push(el.outerHTML);
+      });
+    }
+    add(row("bfScreen", "Search Everything", "Find any tool, rule, card or question", "", ' data-screen="searchAll"'));
+    if (meta[4]) {
+      var tmp = document.createElement("div");
+      tmp.innerHTML = bfRenderHub(meta[4]);
+      Array.prototype.forEach.call(tmp.querySelectorAll("button[data-act]"), function (el) {
+        var k = rowKeyOf(el);
+        if (seen[k] || el.getAttribute("data-act") === "back") return;
+        seen[k] = 1; rows.push(el.outerHTML);
+      });
+    } else {
+      add(row("bfScreen", "Queue Dashboard", "Calibration, forgetting forecast, delayed proof", "", ' data-screen="repair"') +
+        row("bfScreen", "Pomodoro Timer", "25/5 and 50/10 focus cycles", "", ' data-screen="pomodoro"') +
+        row("alarm", "Alarm", P.alarm ? "Set for " + P.alarm : "Wake up to 3 spoken questions", P.alarm || "") +
+        row("bfScreen", "Lectures", "66 lectures × 1,000 MC", "", ' data-screen="lectures"'));
+    }
+    if (!rows.length) return "";
+    return '<details class="bf-reorg-details"><summary><span>More</span>' +
+      '<span class="small dim" style="font-weight:500">' + rows.length + ' more — search first</span></summary>' +
+      '<div class="stack" style="margin-top:.6rem">' + rows.join("") + "</div></details>";
+  }
+  function nextStepHtml(id) {
+    var order = GROUPS.map(function (g) { return g[0]; });
+    var next = groupMeta(order[(order.indexOf(id) + 1) % order.length]);
+    return '<button type="button" class="rowbtn" data-act="bfReorgGroup" data-group="' + next[0] +
+      '" style="width:100%;margin-top:.9rem"><span class="grow"><span class="t">Next: ' + next[3] + " " +
+      escH(next[1]) + '</span><span class="s">' + escH(next[2]) + '</span></span>' +
+      '<span class="chev" aria-hidden="true">›</span></button>';
+  }
+  function renderGroup(id) {
+    var meta = groupMeta(id), app = document.getElementById("app");
+    if (!app) return;
+    window.bfHub = meta[4];
+    app.innerHTML =
+      '<div class="backhead"><button type="button" class="backbtn" data-act="bfReorgHome" aria-label="Back to home">←</button><h1>' +
+      meta[3] + " " + escH(meta[1]) + "</h1></div>" +
+      '<p class="small dim" style="margin:0 0 .8rem;line-height:1.55">' + escH(meta[2]) +
+      ". Four cards — similar tools are combined inside each; everything else is under More.</p>" +
+      primaryHtml(id) + moreHtml(id) + nextStepHtml(id);
+    try { bfAfterRender(); } catch (e) {}
+  }
+  function renderHomeRadical() {
+    var app = document.getElementById("app");
+    if (!app) return;
+    window.bfHub = null;
+    var due = 0, mistakes = 0, lecN = 0;
+    try { due = bfRRDueCount(); mistakes = P.mq.length; lecN = bfLectures().length; } catch (e) {}
+    var badges = { today: due ? due + " due" : "", repair: mistakes ? mistakes + " mistakes" : "" };
+    app.innerHTML =
+      '<p class="small dim" style="margin:0;font-weight:500">New York Bar Exam · NextGen · July 2028</p>' +
+      '<p style="margin:.5rem 0 0;font-size:1.125rem;font-weight:600;line-height:1.4" class="gold">' +
+      QUESTIONS.length.toLocaleString("en-US") + " questions · " + CARDS.length.toLocaleString("en-US") +
+      " flashcards · " + ESSAYS.length + " official essays · " + PODCASTS.length + " podcasts</p>" +
+      '<p class="bf-reorg-label gold">☀️ Today — start here</p>' + bfRRHomeHtml() +
+      '<button type="button" class="rowbtn hero" data-act="bfScreen" data-screen="lectures" style="width:100%;margin-top:.6rem">' +
+      '<span class="grow"><span class="t gold">🎓 Lectures — ' + (lecN || 66) + ' lectures × 1,000 MC</span>' +
+      '<span class="s">Simplified + deep dive per lecture, 20 fixed tests of 50 each — resume exactly</span></span>' +
+      '<span class="chev" aria-hidden="true">›</span></button>' +
+      '<div class="bf-reorg-grid" style="margin-top:.75rem">' + GROUPS.map(function (g) {
+        return '<button type="button" class="modecard" data-act="bfReorgGroup" data-group="' + g[0] + '">' +
+          (badges[g[0]] ? '<span class="modebadge">' + escH(badges[g[0]]) + "</span>" : "") +
+          '<span class="modeicon" aria-hidden="true">' + g[3] + '</span><span class="t">' + escH(g[1]) +
+          '</span><span class="s">' + escH(g[2]) + "</span></button>";
+      }).join("") + "</div>";
+    try { bfAfterRender(); } catch (e) {}
+  }
+  function renderModes() {
+    var app = document.getElementById("app"), m = MODES[S.ngMode] || MODES.drills;
+    var group = S.ngGroup || "practice", meta = groupMeta(group);
+    window.bfHub = meta[4];
+    app.innerHTML =
+      '<div class="backhead"><button type="button" class="backbtn" data-act="bfNGBackGroup" data-group="' + group +
+      '" aria-label="Back">←</button><h1>' + escH(m[0]) + "</h1></div>" +
+      '<p class="small dim" style="margin:0 0 .8rem;line-height:1.55">' + escH(m[1]) + " — pick a mode.</p>" +
+      '<div class="stack">' + m[2].map(function (r) { return row(r[0], r[2], r[3], "", r[1]); }).join("") + "</div>" +
+      nextStepHtml(group);
+    try { bfAfterRender(); } catch (e) {}
+  }
+
+  /* ================= 5. Remember It! hooks + vital loop =================
+     Techniques paraphrased in BarForge's own words (memory palace,
+     vivid association, chunking, name-face, story chain) — no
+     verbatim book text. Hook text comes first from the existing
+     1,138 flashcard hooks, matched by subject + term overlap. */
+  var TECHNIQUES = [
+    ["palace", "Memory palace route", "Park each element at a stop on a route you know cold; walk the route to recall in order."],
+    ["vivid", "Vivid association", "One exaggerated, moving image that links the trigger fact to the legal result."],
+    ["chunk", "Chunking", "Group the elements into 3–4 chunks; recall chunk names first, then unpack."],
+    ["nameface", "Name–face link", "Turn the case or rule name into a face or object doing what the holding does."],
+    ["story", "Story chain", "Chain the elements into one absurd mini-story; each scene causes the next."]];
+  function hookFromCards(subject, text) {
+    var terms = (typeof keyTerms === "function" ? keyTerms(text) : []).slice(0, 8);
+    var best = null, bestScore = 0;
+    CARDS.forEach(function (c) {
+      if (subject && c.subject !== subject &&
+          !(subject === "Criminal Law & Procedure" && /Criminal/.test(c.subject))) return;
+      var hay = (c.topic + " " + c.front).toLowerCase(), score = 0;
+      terms.forEach(function (t) { if (hay.indexOf(t) >= 0) score++; });
+      if (score > bestScore && /Memory hook:/.test(c.back || "")) { bestScore = score; best = c; }
+    });
+    if (!best || bestScore < 1) return null;
+    var seg = String(best.back).split("Memory hook:")[1] || "";
+    seg = seg.replace(/\s+/g, " ").trim();
+    var cut = seg.indexOf(" Pin this card");
+    if (cut > 40) seg = seg.slice(0, cut);
+    return seg.length > 220 ? seg.slice(0, 217).replace(/\s+\S*$/, "") + "…" : seg;
+  }
+  function hookLine(subject, title, gist, trap) {
+    var hook = hookFromCards(subject, title + " " + gist);
+    if (!hook) {
+      hook = "Picture “" + title + "” as a scene you cannot ignore: the trigger walks in, " +
+        "the rule fires, and the trap (" + String(trap || "the tempting wrong turn").slice(0, 90) +
+        ") gets thrown out the door. Say the gist aloud once, then recall it cold.";
+    }
+    return '<p class="small" style="margin:.5rem 0 0;line-height:1.6" data-bf-ng-hook="1">' +
+      '<strong class="gold">🧠 Remember It!</strong> ' + escH(hook) + "</p>";
+  }
+  function vitalLoopHtml(subject, ci, chunk) {
+    var x = bfX(), key = subject + "|" + ci;
+    if (!x.hooks || typeof x.hooks !== "object") x.hooks = {};
+    var mine = x.hooks[key] || {};
+    var steps = ["Encode — hook/palace", "Produce — recall cold", "Feedback — trap + why",
+      "Space — delayed retest", "Transfer — new facts"];
+    return '<div class="expl mt" data-bf-ng-loop="1"><h3>The vital loop — one pass, then spaced</h3>' +
+      '<p class="small" style="line-height:1.7;margin:0">' +
+      steps.map(function (s, i) { return "<strong class=\"gold\">" + (i + 1) + "</strong> " + escH(s); }).join(" → ") +
+      '</p><p class="small dim" style="line-height:1.6;margin:.4rem 0 0">Encode it vividly, produce before you peek, ' +
+      "take the feedback, let spacing schedule the delayed proof, then transfer to fresh facts in the queue. Nothing else is vital.</p>" +
+      '<details class="mt"><summary class="small gold" style="cursor:pointer;font-weight:600">Build my association' +
+      (mine.text ? " ✓ saved" : "") + '</summary>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0">' + TECHNIQUES.map(function (t) {
+        return '<button type="button" class="ghostbtn chipbtn" data-act="bfNGTechnique" data-v="' + t[0] +
+          '" data-subject="' + escH(subject) + '" data-i="' + ci + '" aria-pressed="' + (mine.technique === t[0]) + '"' +
+          (mine.technique === t[0] ? ' style="outline:2px solid #c9a227"' : "") + ">" + escH(t[1]) + "</button>";
+      }).join("") + "</div>" +
+      '<p class="small dim" style="line-height:1.6;margin:0 0 .5rem">' +
+      escH((TECHNIQUES.filter(function (t) { return t[0] === mine.technique; })[0] || TECHNIQUES[1])[2]) +
+      " BarForge-created prompts, paraphrased techniques.</p>" +
+      '<textarea class="field" rows="3" data-bind="bfNGHookText" data-subject="' + escH(subject) + '" data-i="' + ci +
+      '" placeholder="Your image: who, where, what absurd thing happens when the trigger appears…">' +
+      escH(mine.text || "") + "</textarea>" +
+      '<div class="grid2 mt"><button type="button" class="goldbtn" data-act="bfNGHookSave" data-subject="' +
+      escH(subject) + '" data-i="' + ci + '">Save association</button>' +
+      '<button type="button" class="ghostbtn" data-act="bfRRStart">Produce it — today\'s queue</button></div>' +
+      (S.ngHookMsg ? '<p class="small gold mt" role="status">' + escH(S.ngHookMsg) + "</p>" : "") +
+      "</details></div>";
+  }
+  function injectHooks() {
+    var app = document.getElementById("app");
+    if (!app || !window.S) return;
+    try {
+      if (S.screen === "quickSubject") {
+        var subj = bfQTSubject(S.qtSubject);
+        var cards = app.querySelectorAll(".card.mt");
+        subj.chunks.forEach(function (c, i) {
+          var card = cards[i];
+          if (!card || card.querySelector("[data-bf-ng-hook]")) return;
+          var grid = card.querySelector(".grid2");
+          var div = document.createElement("div");
+          div.innerHTML = hookLine(subj.s, c.t, c.h, c.trap);
+          if (grid) card.insertBefore(div.firstChild, grid); else card.appendChild(div.firstChild);
+        });
+      } else if (S.screen === "quickDrill" && S.qtReveal) {
+        var s2 = bfQTSubject(S.qtSubject), idx = Math.min(S.qtIdx || 0, s2.chunks.length - 1);
+        var c2 = s2.chunks[idx], card2 = app.querySelector(".card.center");
+        if (card2 && !card2.querySelector("[data-bf-ng-hook]")) {
+          var d2 = document.createElement("div");
+          d2.innerHTML = hookLine(s2.s, c2.t, c2.h, c2.trap);
+          card2.appendChild(d2.firstChild);
+        }
+      } else if (S.screen === "g100") {
+        var chunkCard = document.getElementById("bf-g100-chunk");
+        if (chunkCard && !chunkCard.querySelector("[data-bf-ng-hook]")) {
+          var g = bfG100State(), L = g.learn, s3 = bfQTSubject(L.subj || "Civil Procedure");
+          var ci = Math.min(L.chunkIdx || 0, s3.chunks.length - 1), c3 = s3.chunks[ci];
+          var d3 = document.createElement("div");
+          d3.innerHTML = hookLine(s3.s, c3.t, c3.h, c3.trap) + vitalLoopHtml(s3.s, ci, c3);
+          var h3s = chunkCard.querySelectorAll("h3");
+          var anchor = null;
+          h3s.forEach(function (h) { if (/Worked example|Completion/.test(h.textContent)) anchor = anchor || h; });
+          if (anchor) { chunkCard.insertBefore(d3.children[1], anchor); chunkCard.insertBefore(d3.children[0], anchor); }
+          else { chunkCard.appendChild(d3.children[0]); chunkCard.appendChild(d3.children[0]); }
+        }
+        /* declutter grouped screen: drop the six tabs, keep next-step flow */
+        var tabs = app.querySelectorAll('[data-act="bfG100Group"]');
+        if (tabs.length && tabs[0].parentNode) tabs[0].parentNode.remove();
+      } else if (S.screen === "notebook") {
+        app.querySelectorAll(".nbcard").forEach(function (card) {
+          if (card.querySelector("[data-bf-ng-hook]")) return;
+          var id = (card.id || "").replace("nb-entry-", ""), q = QBYID[id];
+          if (!q) return;
+          var paras = card.querySelectorAll("p");
+          paras.forEach(function (p) {
+            if (/Memorization technique:/.test(p.textContent)) {
+              var topic = (typeof bfTopicOf === "function" ? bfTopicOf(q).topic : q.subject);
+              var d = document.createElement("div");
+              d.innerHTML = hookLine(q.subject, topic, q.stem, "");
+              p.replaceWith(d.firstChild);
+            }
+          });
+        });
+      } else if (S.screen === "cardsRun") {
+        app.querySelectorAll("p,div").forEach(function (el) {
+          if (el.children.length === 0 && /^Memory hook:/.test(el.textContent || "")) {
+            el.textContent = "🧠 Remember It! " + el.textContent.replace(/^Memory hook:\s*/, "");
+          }
+        });
+      }
+    } catch (e) { /* hooks never break the app */ }
+  }
+
+  /* ================= 3. Full NextGen simulator =================
+     BarForge-created scenarios in the published NextGen structure.
+     Outline points: [label, [keyword alternatives]] for the grader. */
+  var NG_SETS = [
+  { kind: "drafting", title: "Drafting Set — The Late Custom Machine", subject: "Contracts",
+    facts: "Harbor Bakery ordered a custom oven from ForgeWorks for $84,000, delivery March 1, time stated to be of the essence, signed writing. ForgeWorks delivered March 20 after a supplier delay it never disclosed. The bakery had rented a substitute oven for $6,500 and lost a documented $9,000 catering contract it had told ForgeWorks about in January. The bakery accepted and uses the oven but refuses the final $20,000, claiming the delay excused payment. ForgeWorks sues for the balance; the bakery counterclaims.",
+    resources: [
+      ["UCC Article 2 — Sale of Goods (goods over $500)", "A signed writing satisfies the Statute of Frauds for goods of $500 or more. Acceptance of goods bars rejection; revocation requires nonconformity substantially impairing value and timely notice."],
+      ["Breach and excuse", "A material breach may excuse the other party's remaining performance; a minor breach leaves the contract in force with damages. Express time-of-essence language makes timely delivery material."],
+      ["Damages — Hadley v. Baxendale foreseeability", "Consequential damages must have been foreseeable at contracting; cover costs that are reasonable are recoverable. Punitive damages are generally unavailable for breach of contract."]],
+    mcq: [
+      { q: "The bakery accepted and uses the oven. Its strongest position on the $20,000 balance is:",
+        opts: ["It owes nothing because any late delivery voids the contract",
+          "It owes the balance minus provable delay damages, because acceptance kept the contract alive",
+          "It owes the full balance with no offset because it accepted",
+          "It may revoke acceptance at any time within one year"],
+        correct: [1], why: "Acceptance bars rejection; the remedy is damages for the breach, offset against the price." },
+      { q: "Select TWO recoverable items on these facts:",
+        opts: ["The $6,500 reasonable cover rental", "Punitive damages for the undisclosed delay",
+          "The $9,000 catering loss disclosed in January", "Emotional distress from the delay",
+          "The full $84,000 price as damages", "Speculative profits from unbooked future events"],
+        correct: [0, 2], why: "Reasonable cover and foreseeable, disclosed consequential loss are recoverable; punitive/emotional/speculative are not." }],
+    write: { prompt: "Draft the bakery's settlement demand paragraph: state the governing rules, apply the dates and dollar figures, quantify the offset, and propose a number. Flag any New York distinction you would check.",
+      outline: [["Acceptance bars rejection / contract stays alive", ["accept", "revocation", "rejection"]],
+        ["Time of essence / material breach", ["time of the essence", "material breach", "march 1", "march 20"]],
+        ["Cover damages $6,500", ["cover", "6,500", "rental"]],
+        ["Foreseeable consequential loss $9,000 (Hadley)", ["foresee", "hadley", "9,000", "catering", "disclosed"]],
+        ["Offset arithmetic and settlement figure", ["offset", "20,000", "settle", "net"]],
+        ["New York check flagged", ["new york", "ucc article 2", "ny"]]] } },
+  { kind: "counseling", title: "Counseling Set — The Slip at the Market", subject: "Torts",
+    facts: "Mrs. Alvarez slipped on a grape near the produce aisle of FreshMart. An employee had mopped a spill ten minutes earlier two aisles away. No one knows how long the grape was on the floor; the store's inspection log shows the produce aisle was checked 40 minutes before. Mrs. Alvarez has a fractured wrist, $18,000 in medical bills, and wants to know if she should sue, what it could be worth, and whether a quick $5,000 insurer offer should be accepted. She is worried about costs and time.",
+    resources: [
+      ["Premises liability — notice", "A store is liable for a dangerous condition it created or had actual or constructive notice of, with time to remedy. Constructive notice turns on how long the condition existed and was visible."],
+      ["Comparative fault — New York CPLR Article 14-A — Comparative Negligence", "New York applies pure comparative negligence: recovery is reduced by the plaintiff's share of fault, never barred by it."],
+      ["Damages and settlement", "Recoverable: medical expenses, lost earnings, pain and suffering. A release ends the claim; liens (health insurer/Medicare) may reduce net recovery."]],
+    mcq: [
+      { q: "The hardest element for Mrs. Alvarez on these facts is:",
+        opts: ["Duty — stores owe customers no duty", "Notice — how long the grape was there is unknown",
+          "Damages — a fracture is not compensable", "Causation — slips never cause fractures"],
+        correct: [1], why: "Duty and damages are clear; constructive notice duration is the fight." },
+      { q: "Select TWO sound counseling points:",
+        opts: ["Guarantee a six-figure verdict", "Explain the $5,000 offer against bills, liens, fault reduction and time",
+          "Tell her to sign the release before reading it", "Preserve evidence now: photos, log, video, witnesses",
+          "Advise her to exaggerate symptoms", "Promise the case will finish in a month"],
+        correct: [1, 3], why: "Informed comparison and evidence preservation; never guarantees or exaggeration." }],
+    counsel: [
+      { client: "“The insurer says $5,000 today or nothing. Should I take it?”",
+        opts: ["Yes — offers only go down", "Not yet: your bills alone are $18,000; let me explain what the offer ignores and the deadline risk",
+          "Ignore them forever", "Take it and sue later anyway"],
+        best: 1, why: "Compare offer to documented losses; a signed release would bar suit." },
+      { client: "“I wasn't looking where I was going. Does that kill my case?”",
+        opts: ["Yes, any fault bars recovery in New York", "No — New York reduces recovery by your share of fault; it does not bar it",
+          "Only if the store proves you were running", "Fault is irrelevant to damages"],
+        best: 1, why: "CPLR Article 14-A pure comparative negligence." },
+      { client: "“What will this cost me and how long?”",
+        opts: ["Nothing and two weeks, guaranteed", "Explain contingency fee, disbursements, liens, and a realistic timeline with decision points",
+          "You must pay hourly up front", "Costs are the store's problem entirely"],
+        best: 1, why: "Transparent fee/cost/timeline counseling, no guarantees." }],
+    write: { prompt: "Write the advice you would give Mrs. Alvarez in plain English: liability strengths and the notice problem, what the claim includes, the $5,000 offer, fault, costs/time, and your recommended next step.",
+      outline: [["Notice problem (constructive notice duration)", ["notice", "how long", "40 minutes", "inspection"]],
+        ["Damages: bills, pain, earnings", ["18,000", "medical", "pain", "earnings"]],
+        ["Offer vs value; release effect", ["5,000", "release", "offer"]],
+        ["Pure comparative fault (CPLR Article 14-A)", ["comparative", "cplr", "reduced", "share of fault"]],
+        ["Costs, liens, timeline", ["contingency", "lien", "cost", "timeline", "months"]],
+        ["Next step / evidence preservation", ["preserve", "video", "photos", "next step", "demand"]]] } },
+  { kind: "drafting", title: "Drafting Set — The Fence Over the Line", subject: "Real Property",
+    facts: "In 2016, Dana built a fence two feet over the boundary onto neighbor Priya's lot, believing a surveyor's stakes. Priya said nothing until 2026, when a sale survey revealed the encroachment. Dana maintained the strip openly, planted a hedge, and paid no rent. Priya demands removal within 30 days. Dana offers to buy the strip; Priya refuses and threatens suit. New York law applies.",
+    resources: [
+      ["Adverse possession — New York RPAPL Article 5 — Adverse Possession", "Ten years of actual, open and notorious, exclusive, continuous, hostile possession under claim of right can ripen into title; RPAPL 501 — Adverse Possession Requirements and the 2008 amendments require a reasonable basis for belief of ownership in boundary cases."],
+      ["Encroachment remedies", "Courts may order removal, award damages, or in hardship cases deny an injunction and award permanent damages; relative hardship and good faith matter."],
+      ["Prescriptive easement", "Long, open, continuous, hostile use (not possession) can create an easement; exclusivity is not required the same way."]],
+    mcq: [
+      { q: "Dana's best title argument is:",
+        opts: ["She paid taxes, so she owns it", "Ten years open, continuous, exclusive possession under a reasonable belief from the stakes",
+          "Priya's silence was a gift", "Fences always fix boundaries"],
+        correct: [1], why: "RPAPL 10-year period plus reasonable-basis belief after the 2008 amendments." },
+      { q: "Select TWO facts that help Dana:",
+        opts: ["She knew the stakes were wrong", "Open maintenance and hedge planting for a decade",
+          "Priya's ten-year silence after visible use", "Dana paid Priya rent yearly",
+          "The fence was hidden by trees", "Dana used the strip one summer"],
+        correct: [1, 2], why: "Open/notorious continuous use; rent or knowledge would defeat hostility/claim of right." }],
+    write: { prompt: "Draft Dana's response letter: assert the legal position without overstating it, propose a recorded boundary agreement or purchase, and address removal hardship and litigation risk for both sides.",
+      outline: [["RPAPL adverse possession elements + 10 years", ["rpapl", "adverse possession", "ten years", "10 years", "open", "continuous", "exclusive"]],
+        ["Reasonable belief / surveyor stakes", ["reasonable", "stakes", "belief", "survey"]],
+        ["Remedy hardship vs removal", ["hardship", "removal", "injunction", "damages"]],
+        ["Settlement: boundary agreement / purchase / easement", ["boundary agreement", "purchase", "easement", "recorded"]],
+        ["Risk both sides, no overstatement", ["risk", "litigation", "uncertain", "court"]]] } },
+  { kind: "counseling", title: "Counseling Set — The Stop and the Search", subject: "Criminal Law & Procedure",
+    facts: "Officer Reyes stopped Marcus for a broken taillight at night, ordered him out, and asked to search the car. Marcus said, “I guess so.” Reyes found a pistol under the seat; Marcus has a prior felony. No Miranda warnings were given; after arrest Marcus said, “It's mine, I was scared.” He asks whether the gun and statement can be used, whether he should plead to a reduced charge the prosecutor mentioned, and what happens if he refuses.",
+    resources: [
+      ["Traffic stop and consent search — Fourth Amendment", "A lawful stop may include ordering the driver out. Consent must be voluntary under the totality; knowledge of the right to refuse is a factor, not a prerequisite."],
+      ["Miranda v. Arizona — Custodial Interrogation Warnings", "Statements from custodial interrogation without warnings are generally excluded from the case-in-chief; volunteered statements are not interrogation. Physical fruits analysis differs from the statement itself."],
+      ["Plea counseling", "Counsel must communicate offers, explain trial rights waived, sentencing exposure, and collateral consequences; the decision to plead is the client's."]],
+    mcq: [
+      { q: "The consent issue turns mainly on:",
+        opts: ["Whether Reyes had a warrant", "Voluntariness under the totality — “I guess so,” night stop, ordered out",
+          "Whether Marcus owned the car", "The taillight's brightness"],
+        correct: [1], why: "Consent voluntariness is totality-based; equivocal words matter." },
+      { q: "Select TWO correct statements:",
+        opts: ["The post-arrest statement is automatically admissible", "Miranda may exclude the statement if it followed custodial interrogation without warnings",
+          "A volunteered statement is treated differently from answers to interrogation", "Ordering a driver out during a lawful stop is always unconstitutional",
+          "Pleading waives no rights", "The prosecutor decides whether Marcus pleads"],
+        correct: [1, 2], why: "Miranda/interrogation distinction; plea decision belongs to the client." }],
+    counsel: [
+      { client: "“Can they use the gun?”",
+        opts: ["Never, no warrant", "It depends on consent voluntariness and the stop's legality — we litigate suppression; here is what helps and hurts",
+          "Always, police found it", "Only if you testify"],
+        best: 1, why: "Honest suppression analysis, no guarantee." },
+      { client: "“Should I take the reduced plea?”",
+        opts: ["Yes, always take deals", "Compare exposure, suppression odds, collateral effects and trial rights; the choice is yours after my advice",
+          "No, trials always win", "Decide without seeing the offer in writing"],
+        best: 1, why: "Communicate offer, advise, client decides." },
+      { client: "“What if I refuse and lose?”",
+        opts: ["Nothing changes", "Explain sentencing exposure after trial versus the offer, and appeal limits after a plea",
+          "The judge must give the same sentence", "You can plead later on identical terms guaranteed"],
+        best: 1, why: "Trial-penalty risk must be explained plainly." }],
+    write: { prompt: "Write your counseling summary for Marcus: stop, consent, gun, statement, suppression hearing, plea versus trial, and your recommendation with reasons. Plain English, no guarantees.",
+      outline: [["Lawful stop / order out", ["stop", "taillight", "order", "lawful"]],
+        ["Consent voluntariness totality", ["consent", "voluntar", "totality", "i guess"]],
+        ["Miranda statement analysis", ["miranda", "custod", "interrogation", "volunteered"]],
+        ["Suppression hearing path", ["suppression", "hearing", "exclude"]],
+        ["Plea vs trial exposure and rights", ["plea", "trial", "exposure", "rights", "collateral"]],
+        ["Recommendation, client decides", ["recommend", "your decision", "choice"]]] } },
+  { kind: "drafting", title: "Drafting Set — Sued in the Wrong Court", subject: "Civil Procedure",
+    facts: "Lena, a New Jersey citizen, sues BrightBox Inc., incorporated in Delaware with its nerve center in New York, in New York state court for $60,000 over a defective product bought online and shipped to her New Jersey home. BrightBox moves to dismiss for lack of personal jurisdiction and, in the alternative, removes to federal court claiming diversity. Lena's lawyer filed 100 days after the claim accrued; a contract clause says suit must be brought within 90 days in Delaware.",
+    resources: [
+      ["Diversity — 28 U.S.C. § 1332 — Diversity Jurisdiction", "Complete diversity plus amount in controversy over $75,000. A corporation is a citizen of its state of incorporation and principal place of business (nerve center)."],
+      ["Personal jurisdiction — New York CPLR 302 — Long-Arm Jurisdiction", "Transacting business in New York or committing a tortious act with in-state injury can support jurisdiction, subject to due process minimum contacts."],
+      ["Erie / Hanna and forum clauses", "In diversity, a valid federal rule on point controls; otherwise Erie twin aims. Forum-selection clauses are generally enforced absent unreasonableness or strong public policy."]],
+    mcq: [
+      { q: "Removal on diversity fails mainly because:",
+        opts: ["Corporations have no citizenship", "$60,000 does not exceed $75,000",
+          "New Jersey plaintiffs cannot sue", "Products cases are never removable"],
+        correct: [1], why: "Amount in controversy must exceed $75,000 under § 1332." },
+      { q: "Select TWO issues Lena must address:",
+        opts: ["CPLR 302 long-arm basis and due process contacts", "The Delaware forum clause and 90-day limit",
+          "Whether BrightBox is a citizen of New Jersey", "The jury's sympathy",
+          "Rule 56 summary judgment merits today", "Whether $60,000 exceeds $75,000"],
+        correct: [0, 1], why: "Jurisdiction and the contractual forum/time bars are the threshold fights." }],
+    write: { prompt: "Draft Lena's opposition outline: jurisdiction in New York, why removal fails, the forum clause and 90-day clause, and the fallback if the court enforces Delaware. Rule numbers with names.",
+      outline: [["CPLR 302 long-arm + due process", ["cplr 302", "long-arm", "minimum contacts", "transacting"]],
+        ["§ 1332 amount fails ($60,000 ≤ $75,000)", ["1332", "75,000", "60,000", "diversity"]],
+        ["Corporate citizenship DE + NY nerve center", ["nerve center", "delaware", "incorporat"]],
+        ["Forum clause enforceability", ["forum", "delaware", "enforc", "unreasonable"]],
+        ["90-day clause / accrual timing", ["90", "100 days", "accru"]],
+        ["Fallback plan", ["fallback", "refile", "delaware", "tolling"]]] } },
+  { kind: "counseling", title: "Counseling Set — Two Founders, One Company", subject: "Business Associations",
+    facts: "Ana and Ben formed a New York LLC 50/50 to run a bakery chain, no written operating agreement. Ana now wants to admit an investor and expand; Ben refuses and has started a competing bakery using the LLC's recipes and supplier list. Ana asks: can Ben do that, can she force expansion or a buyout, and what should she do this week? The LLC is profitable; dissolution would destroy going-concern value.",
+    resources: [
+      ["LLC fiduciary duties — New York LLC Law § 409 — Manager Duty of Care", "Members/managers owe duties as provided by statute and operating agreement; absent an agreement, default rules and fiduciary principles constrain self-dealing and competing ventures."],
+      ["Deadlock and dissolution — New York LLC Law § 702 — Judicial Dissolution", "Judicial dissolution is drastic: not reasonably practicable to carry on in conformity with the articles/operating agreement. Courts prefer less destructive remedies where available."],
+      ["Meinhard v. Salmon — Fiduciary Duty of Loyalty", "Joint venturers/fiduciaries owe the punctilio of honor: full disclosure and loyalty, no secret competing opportunity."]],
+    mcq: [
+      { q: "Ben's competing bakery using LLC recipes most directly raises:",
+        opts: ["No issue — 50% owners may compete freely", "Breach of loyalty / usurpation and misuse of LLC assets",
+          "Automatic dissolution", "A securities violation"],
+        correct: [1], why: "Fiduciary loyalty and LLC property; Meinhard punctilio." },
+      { q: "Select TWO sound first steps for Ana:",
+        opts: ["Lock Ben out and change all passwords today", "Preserve records and demand an accounting in writing",
+          "Negotiate buyout/operating agreement with valuation", "Dissolve immediately to punish Ben",
+          "Take LLC cash as compensation", "Tell suppliers Ben is a criminal"],
+        correct: [1, 2], why: "Preserve, account, negotiate; self-help and value destruction hurt her." }],
+    counsel: [
+      { client: "“Can I just force the expansion?”",
+        opts: ["Yes, you are the better founder", "50/50 with no agreement means deadlock rules control; expansion needs Ben or a court/buyout path",
+          "Investors can override Ben", "Expansion is automatic if profitable"],
+        best: 1, why: "Default voting/deadlock analysis." },
+      { client: "“Should we dissolve?”",
+        opts: ["Yes, immediately", "Dissolution is the drastic last resort and destroys going-concern value; buyout or agreement first",
+          "Dissolution guarantees you the recipes", "Courts dissolve profitable LLCs on request"],
+        best: 1, why: "LLC Law § 702 standard and value preservation." },
+      { client: "“What do I do this week?”",
+        opts: ["Nothing", "Preserve documents, written demand/accounting, valuation, mediation/buyout proposal with deadline",
+          "Start your own competing bakery too", "Withhold tax filings"],
+        best: 1, why: "Concrete, lawful sequence." }],
+    write: { prompt: "Write Ana's advice memo summary: Ben's competition, deadlock/expansion, dissolution versus buyout, valuation, and this week's steps with risks.",
+      outline: [["Fiduciary loyalty / Meinhard / competing venture", ["fiduciary", "loyalty", "meinhard", "competing", "recipes"]],
+        ["50/50 deadlock, no operating agreement", ["deadlock", "50", "operating agreement", "default"]],
+        ["Dissolution drastic (§ 702)", ["dissolution", "702", "not reasonably practicable", "going-concern"]],
+        ["Buyout / valuation / mediation", ["buyout", "valuation", "mediation"]],
+        ["Immediate steps + risks", ["preserve", "accounting", "demand", "risk", "deadline"]]] } }
+  ];
+  var NG_PTS = [
+  { title: "Performance Task — Research Memo: The Vanishing Deposit", subject: "Contracts / Research",
+    task: "Write a research memorandum to the supervising partner: can our client recover the deposit, what are the strongest counterarguments, and what should we do next? Use only the file and library. Flag missing facts you would investigate.",
+    file: [["Client memo", "North Pier Events paid a $30,000 deposit to reserve a venue for a June festival. The signed agreement says the deposit is 'non-refundable if client cancels within 60 days.' North Pier cancelled 75 days before, citing a city permit denial neither party foresaw. The venue rebooked the date for $26,000 and refuses any refund, citing preparation costs of $4,000 (documented). No force majeure clause."],
+      ["Email from venue", "“We turned away two inquiries for your date in March. Preparation began immediately.” No documents attached for the inquiries."]],
+    library: [["Restatement (Second) of Contracts § 377 — Restitution on Cancellation (summary)", "A party in breach may recover benefit conferred in excess of loss caused; a non-breaching cancelling party's restitution depends on the contract terms and unjust enrichment."],
+      ["Liquidated damages / forfeiture (summary)", "A stipulated sum is enforceable if reasonable in light of anticipated or actual harm and difficulty of proof; a penalty is not. Actual rebooking mitigates loss."],
+      ["Impossibility / frustration (summary)", "Supervening government action may excuse performance if the contract allocated no such risk and the event's purpose is destroyed; mere unprofitability is not enough."],
+      ["New York note — General Obligations Law § 5-423 (summary)", "Certain advance-payment forfeiture provisions in specified consumer contexts are limited; check applicability before relying on it for a commercial festival."]],
+    outline: [["Contract term: 75 days vs 60-day clause", ["75", "60", "non-refundable", "clause"]],
+      ["Restitution / unjust enrichment", ["restitution", "unjust enrichment", "benefit"]],
+      ["Liquidated damages vs penalty; actual loss $4,000 + mitigation $26,000", ["liquidated", "penalty", "mitigat", "rebook", "4,000", "26,000"]],
+      ["Permit denial: impossibility/frustration, risk allocation", ["permit", "impossibility", "frustration", "force majeure", "risk"]],
+      ["Counterarguments: turned-away inquiries, preparation", ["counter", "turned away", "preparation", "inquiries"]],
+      ["NY statute applicability check", ["general obligations", "5-423", "new york", "applicab"]],
+      ["Recommendation + missing facts", ["recommend", "investigate", "missing", "next"]]] },
+  { title: "Performance Task — Drafting: The Supplier Clause", subject: "Drafting / UCC",
+    task: "Draft the operative contract clause(s) for the client, plus a short drafting note explaining choices. The clause must allocate delay, price-change, and termination risk, define terms, set notice mechanics, and flag New York law/forum. Ambiguity is the enemy: who must do what, by when, and what happens if they do not?",
+    file: [["Client instructions", "MedSupply (NY buyer) buys components monthly from OhioParts. Past problems: late shipments shutting the line, surprise surcharges, oral promises. Client wants: delivery windows with consequences, price fixed per quarter with a capped index adjustment, termination for repeated lateness, no oral modification, NY law and forum. Supplier wants cure periods and a liability cap."],
+      ["Term sheet", "Orders by signed purchase order; delivery FOB destination; invoices net 30; either party may terminate for convenience on 90 days' notice."]],
+    library: [["UCC Article 2 — Sale of Goods; § 2-205 / § 2-209 summaries", "Firm offers and signed modifications: a signed agreement excluding oral modification generally bars oral changes, subject to waiver/estoppel limits."],
+      ["UCC § 2-314 / § 2-601 summaries", "Implied warranty of merchantability unless disclaimed conspicuously; buyer rejection rights for nonconforming goods with cure opportunities."],
+      ["Liquidated damages summary", "Reasonable forecast of hard-to-prove loss is enforceable; penalties are not. Cap and carve-outs should be explicit."],
+      ["New York CPLR 327 / forum summary", "Parties may agree to New York forum/law; enforceability is strong for significant commercial transactions, with statutory support for large deals."]],
+    outline: [["Defined terms + delivery window + time consequence", ["delivery", "window", "defined", "business days", "late"]],
+      ["Price fixed + capped index adjustment + notice", ["price", "cap", "index", "surcharge", "notice"]],
+      ["Cure period + termination for repeated lateness", ["cure", "termination", "repeated", "material breach"]],
+      ["No oral modification (UCC § 2-209)", ["oral modification", "2-209", "signed writing"]],
+      ["Liability cap + carve-outs / liquidated amount reasonableness", ["liability cap", "liquidated", "penalty", "carve"]],
+      ["NY law + forum", ["new york law", "forum", "venue"]],
+      ["Drafting note: trade-offs", ["drafting note", "trade-off", "supplier", "risk"]]] },
+  { title: "Performance Task — Counseling Letter: The House and the Will", subject: "Real Property / Family",
+    task: "Write the client counseling letter: explain options, risks, costs and next steps in plain English. Do not guarantee an outcome. Use only the file and library; flag facts to verify.",
+    file: [["Client facts", "Rosa, 78, owns a Brooklyn house bought in 1990, now worth about $900,000, mortgage-free. Her will leaves everything equally to two adult children. One child lives with her and provides care; the other lives abroad and wants the house sold at her death. Rosa wants the caregiving child to be able to stay five years after her death, wants to avoid probate delay if possible, and fears family conflict. She has not done Medicaid planning and is currently healthy."],
+      ["Deed note", "Title is in Rosa's name alone. No life estate, trust, or transfer-on-death instrument is in place."]],
+    library: [["Life estate / remainder (summary)", "A life tenant may possess for life; remaindermen take after. Waste, expenses, sale and mortgage require coordination; a retained life estate has tax-basis and benefits implications to verify."],
+      ["Revocable trust (summary)", "Assets transferred to a revocable trust avoid probate for those assets and allow staged occupancy terms; the grantor can amend while competent. Funding the trust is essential."],
+      ["New York EPTL — Estates, Powers and Trusts Law (summary)", "Will execution formalities, elective share for a spouse, and fiduciary duties apply; verify current EPTL provisions and any transfer-on-death options under New York law before advising."],
+      ["Benefits caution (summary)", "Transfers can affect Medicaid eligibility look-back and tax basis; elder-law advice is needed before gifting the house."]],
+    outline: [["Goal restated: 5-year stay + equality + conflict", ["five years", "stay", "equal", "conflict"]],
+      ["Option A: will with occupancy right / life estate", ["life estate", "occupancy", "will", "remainder"]],
+      ["Option B: revocable trust + funding + probate", ["revocable trust", "probate", "funding"]],
+      ["Risks: waste/expenses/sale, family dispute", ["expenses", "waste", "sale", "dispute", "risk"]],
+      ["Tax/Medicaid caution, verify", ["medicaid", "tax", "basis", "look-back", "verify"]],
+      ["Costs, timeline, next steps, no guarantee", ["cost", "next step", "timeline", "cannot guarantee", "decision"]]] }
+  ];
+
+  function ngSection(n) { return ngState().sections[n] || null; }
+  function ngNewSection(n) {
+    var ng = ngState();
+    ng.attempts[n] = (ng.attempts[n] || 0) + 1;
+    var attempt = ng.attempts[n], seed = "ngfull|" + n + "|" + attempt;
+    var multi = seeded(QUESTIONS.filter(function (q) { return q.type === "multi2of6"; }), seed + "m");
+    var single = seeded(QUESTIONS.filter(function (q) { return q.type === "single"; }), seed + "s");
+    var mix = [], mi = 0, si = 0;
+    for (var i = 0; i < 40; i++) {
+      if (i % 2 === 0 && mi < multi.length) mix.push(multi[mi++]);
+      else if (si < single.length) mix.push(single[si++]);
+      else if (mi < multi.length) mix.push(multi[mi++]);
+    }
+    var sec = { n: n, attempt: attempt, comp: "home", startedAt: Date.now(),
+      remainingMs: 3 * 3600 * 1000, endsAt: Date.now() + 3 * 3600 * 1000,
+      mcqIds: mix.map(function (q) { return q.id; }), mcqAns: {}, mcqFlag: {}, mcqIdx: 0,
+      sets: { 0: { picks: {}, counsel: {}, draft: "", notes: "", tab: "file" },
+              1: { picks: {}, counsel: {}, draft: "", notes: "", tab: "file" } },
+      pt: { draft: "", notes: "", tab: "file" }, submitted: false, report: null, confirmSubmit: false };
+    ng.sections[n] = sec; save();
+    return sec;
+  }
+  function ngSetsFor(n) { return [NG_SETS[(n - 1) * 2], NG_SETS[(n - 1) * 2 + 1]]; }
+  function ngTimeLeft(sec) {
+    if (!sec || sec.submitted) return 0;
+    return Math.max(0, Math.ceil(((sec.endsAt || Date.now()) - Date.now()) / 1000));
+  }
+  function gradeWriting(text, outline) {
+    var t = String(text || "").toLowerCase();
+    var rows = outline.map(function (pt) {
+      var hit = pt[1].some(function (k) { return t.indexOf(k.toLowerCase()) >= 0; });
+      return { label: pt[0], hit: hit };
+    });
+    var words = t.trim() ? t.trim().split(/\s+/).length : 0;
+    var structure = [/whether|issue|question/, /because|here|fact/, /however|counter|risk/, /therefore|recommend|conclude|next/]
+      .filter(function (re) { return re.test(t); }).length;
+    var cover = rows.length ? rows.filter(function (r) { return r.hit; }).length / rows.length : 0;
+    var pct = Math.round(100 * (0.75 * cover + 0.15 * (structure / 4) + 0.10 * Math.min(1, words / 250)));
+    return { rows: rows, missing: rows.filter(function (r) { return !r.hit; }).map(function (r) { return r.label; }),
+      words: words, structure: structure, pct: pct };
+  }
+  function graderHtml(text, outline, title) {
+    var g = gradeWriting(text, outline);
+    return '<div class="expl mt"><h3>' + escH(title) + " — ≈" + g.pct + "% (keyword rubric approximation)</h3>" +
+      '<p class="small" style="line-height:1.65;margin:0">' + g.words + " words · structure " + g.structure +
+      "/4 (issue, facts, counter/risk, conclusion).</p>" +
+      (g.missing.length
+        ? '<p class="small" style="line-height:1.65;margin:.4rem 0 0"><strong class="gold">Missing issues:</strong> ' +
+          g.missing.map(escH).join(" · ") + "</p>"
+        : '<p class="small" style="line-height:1.65;margin:.4rem 0 0">✓ No missing outline points detected.</p>') +
+      '<details class="mt"><summary class="small gold" style="cursor:pointer;font-weight:600">Model outline — compare</summary>' +
+      '<p class="small" style="line-height:1.7;margin:.5rem 0 0">' +
+      g.rows.map(function (r) { return (r.hit ? "✓ " : "○ ") + escH(r.label); }).join("<br>") +
+      '</p><p class="small dim" style="line-height:1.6">BarForge-created outline; keyword grading cannot judge substance — compare your analysis point by point.</p></details></div>';
+  }
+  function ngScore(sec) {
+    var mcqRight = 0;
+    sec.mcqIds.forEach(function (id, i) {
+      var q = QBYID[id], a = (sec.mcqAns[i] || []).slice().sort().join(",");
+      if (q && a === q.correct.slice().sort().join(",")) mcqRight++;
+    });
+    var sets = ngSetsFor(sec.n), setPcts = sets.map(function (set, si) {
+      var st = sec.sets[si], right = 0, total = set.mcq.length;
+      set.mcq.forEach(function (item, ii) {
+        if ((st.picks[ii] || []).slice().sort().join(",") === item.correct.slice().sort().join(",")) right++;
+      });
+      var counselPct = null;
+      if (set.counsel) {
+        var cRight = set.counsel.filter(function (turn, ti) { return st.counsel[ti] === turn.best; }).length;
+        counselPct = cRight / set.counsel.length;
+      }
+      var write = gradeWriting(st.draft, set.write.outline);
+      var pct = Math.round(100 * (0.4 * (right / total) + 0.4 * (write.pct / 100) +
+        0.2 * (counselPct == null ? right / total : counselPct)));
+      return { title: set.title, pct: pct, mcq: right + "/" + total, write: write };
+    });
+    var pt = NG_PTS[sec.n - 1], ptGrade = gradeWriting(sec.pt.draft, pt.outline);
+    var mcqPct = Math.round(100 * mcqRight / Math.max(1, sec.mcqIds.length));
+    var setPct = Math.round(setPcts.reduce(function (a, s) { return a + s.pct; }, 0) / setPcts.length);
+    var total = Math.round(0.49 * mcqPct + 0.21 * setPct + 0.30 * ptGrade.pct);
+    return { mcqPct: mcqPct, mcqRight: mcqRight, setPct: setPct, sets: setPcts,
+      ptPct: ptGrade.pct, ptGrade: ptGrade, total: total, at: localDateStr() };
+  }
+  function ngSubmit(n) {
+    var sec = ngSection(n);
+    if (!sec || sec.submitted) return;
+    sec.submitted = true; sec.comp = "report"; sec.confirmSubmit = false;
+    sec.report = ngScore(sec); save();
+  }
+  function ngHeader(sec, title) {
+    var left = ngTimeLeft(sec);
+    return '<div class="backhead"><button type="button" class="backbtn" data-act="bfNGFullHome" aria-label="Back">←</button><h1>' +
+      escH(title) + '</h1><span class="timerpill' + (left <= 300 ? " low" : "") + '" id="bf-ng-timer">' +
+      fmtClock(left) + "</span></div>" +
+      (left <= 300 && left > 0 ? '<p class="small gold" role="status">⚠️ Five-minute warning — finish and submit this section.</p>' : "");
+  }
+  function renderFullHome() {
+    var app = document.getElementById("app");
+    window.bfHub = "write";
+    var cards = [1, 2, 3].map(function (n) {
+      var sec = ngSection(n), sets = ngSetsFor(n);
+      var status = !sec ? "Not started"
+        : sec.submitted ? "Submitted · ≈" + sec.report.total + "% weighted (heuristic) · " + sec.report.at
+        : "In progress · " + fmtClock(ngTimeLeft(sec)) + " left on the section clock";
+      return '<div class="card mt"><h3 style="margin:0 0 .35rem">Section ' + n + " — 3 hours</h3>" +
+        '<p class="small dim" style="line-height:1.6;margin:0">40 standalone MCQ (72 min) · ' +
+        escH(sets[0].title) + " (24 min) · " + escH(sets[1].title) + " (24 min) · " +
+        escH(NG_PTS[n - 1].title) + " (60 min).<br>" + escH(status) + "</p>" +
+        '<div class="grid2 mt"><button type="button" class="goldbtn" data-act="bfNGSection" data-n="' + n + '">' +
+        (!sec ? "Start section " + n : sec.submitted ? "View report" : "Continue — " + fmtClock(ngTimeLeft(sec)) + " left") + "</button>" +
+        (sec ? '<button type="button" class="ghostbtn" data-act="bfNGSectionOver" data-n="' + n + '">Start Over</button>' : "") +
+        "</div></div>";
+    }).join("");
+    app.innerHTML =
+      '<div class="backhead"><button type="button" class="backbtn" data-act="bfNGBackGroup" data-group="exam" aria-label="Back">←</button><h1>Full NextGen Simulator</h1></div>' +
+      '<p class="small dim" style="margin:0;line-height:1.65">BarForge-created practice in the published NextGen structure: ' +
+      "three 3-hour sections, each with 40 standalone MCQ (select-one and select-two, 1.8 min each, 49%), " +
+      "two integrated sets — drafting + counseling (24 min each, 21%) — and one performance task with file + library (60 min, 30%). " +
+      "Components may be done in any order inside a section. Practice clock pauses when you exit; the real exam clock does not. " +
+      "Scores are labelled heuristics, never official.</p>" + cards +
+      nextStepHtml("exam");
+    try { bfAfterRender(); } catch (e) {}
+  }
+  function renderFullSection() {
+    var app = document.getElementById("app"), sec = ngSection(S.ngSection);
+    if (!sec) { renderFullHome(); return; }
+    window.bfHub = "write";
+    if (sec.submitted || sec.comp === "report") { renderFullReport(sec); return; }
+    var sets = ngSetsFor(sec.n);
+    var mcqDone = Object.keys(sec.mcqAns).filter(function (k) { return (sec.mcqAns[k] || []).length; }).length;
+    var compRow = function (comp, title, sub) {
+      return row("bfNGComp", title, sub, "", ' data-comp="' + comp + '"');
+    };
+    app.innerHTML = ngHeader(sec, "Section " + sec.n) +
+      '<p class="small dim" style="margin:0 0 .8rem;line-height:1.6">Any order. Pace targets: MCQ 72 min · each integrated set 24 min · performance task 60 min.</p>' +
+      '<div class="stack">' +
+      compRow("mcq", "Standalone MCQ — 40", mcqDone + "/40 answered · select-one + select-two · no feedback until submit") +
+      compRow("set0", sets[0].title, "24 min · file, resources, questions, drafting") +
+      compRow("set1", sets[1].title, "24 min · client counseling turns + written advice") +
+      compRow("pt", NG_PTS[sec.n - 1].title, "60 min · file + library + research/drafting workspace") +
+      "</div>" +
+      (sec.confirmSubmit
+        ? '<div class="card mt center"><p style="line-height:1.6;margin:0 0 .8rem">Submit Section ' + sec.n +
+          "? Unanswered items score zero. You will get the weighted report, missing issues and model outlines.</p>" +
+          '<div class="grid2"><button type="button" class="goldbtn" data-act="bfNGSubmit">Submit section</button>' +
+          '<button type="button" class="ghostbtn" data-act="bfNGComp" data-comp="home">Keep working</button></div></div>'
+        : '<button type="button" class="goldbtn full mt" data-act="bfNGConfirmSubmit">Submit section ' + sec.n + "</button>") +
+      '<button type="button" class="ghostbtn full mt" data-act="bfNGFullHome">Exit — clock pauses (practice)</button>';
+    startNgTimer(sec);
+    try { bfAfterRender(); } catch (e) {}
+  }
+  var ngTimer = null;
+  function startNgTimer(sec) {
+    if (ngTimer) window.clearInterval(ngTimer);
+    ngTimer = window.setInterval(function () {
+      if (!window.S || S.screen !== "bfNGFull" || sec.submitted) { window.clearInterval(ngTimer); return; }
+      var el = document.getElementById("bf-ng-timer");
+      var left = ngTimeLeft(sec);
+      if (el) { el.textContent = fmtClock(left); el.className = "timerpill" + (left <= 300 ? " low" : ""); }
+      if (left <= 0) { window.clearInterval(ngTimer); ngSubmit(sec.n); render(); }
+    }, 1000);
+  }
+  function renderFullMcq(sec) {
+    var app = document.getElementById("app");
+    var i = Math.min(sec.mcqIdx || 0, sec.mcqIds.length - 1), q = QBYID[sec.mcqIds[i]];
+    if (!q) { sec.comp = "home"; renderFullSection(); return; }
+    var sel = sec.mcqAns[i] || [];
+    app.innerHTML = ngHeader(sec, "MCQ " + (i + 1) + " / 40") +
+      '<div class="meta"><span class="small dim">' + escH(q.subject) + " · " +
+      (q.type === "multi2of6" ? "Select TWO" : "Select one") + "</span></div>" +
+      '<div class="card">' + stemHtml(q.stem) + '<div class="stack">' +
+      q.options.map(function (opt, oi) {
+        var on = sel.indexOf(oi) >= 0;
+        return '<button type="button" class="opt' + (on ? " chosen" : "") + '" data-act="bfNGMcqPick" data-i="' + oi +
+          '" aria-pressed="' + on + '"' + (on ? ' style="outline:2px solid #c9a227"' : "") +
+          '><span class="letter">' + LETTERS[oi] + "</span><span>" + escH(opt) + "</span></button>";
+      }).join("") + "</div>" +
+      '<div class="grid3 mt"><button type="button" class="ghostbtn" data-act="bfNGMcqNav" data-d="-1"' + (i === 0 ? " disabled" : "") + '>← Prev</button>' +
+      '<button type="button" class="ghostbtn" data-act="bfNGMcqFlag" aria-pressed="' + !!sec.mcqFlag[i] + '">' +
+      (sec.mcqFlag[i] ? "⚑ Flagged" : "⚑ Flag") + "</button>" +
+      '<button type="button" class="goldbtn" data-act="bfNGMcqNav" data-d="1">' + (i + 1 >= 40 ? "Done" : "Next →") + "</button></div>" +
+      '<details class="mt"><summary class="small gold" style="cursor:pointer;font-weight:600">Question navigator</summary>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.6rem">' +
+      sec.mcqIds.map(function (id, j) {
+        var done = (sec.mcqAns[j] || []).length > 0;
+        return '<button type="button" class="ghostbtn" data-act="bfNGMcqJump" data-i="' + j + '" style="min-width:44px' +
+          (j === i ? ";outline:2px solid #c9a227" : "") + '">' + (j + 1) + (sec.mcqFlag[j] ? "⚑" : done ? "✓" : "") + "</button>";
+      }).join("") + "</div></details></div>" +
+      '<button type="button" class="ghostbtn full mt" data-act="bfNGComp" data-comp="home">← Section components</button>';
+    startNgTimer(sec);
+    try { bfAfterRender(); } catch (e) {}
+  }
+  function workspaceTabs(st, comp) {
+    return '<div style="display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0">' +
+      [["file", "📁 File"], ["library", "📚 Library"], ["notes", "🔎 Research notes"], ["draft", "✍️ Draft"]]
+      .map(function (t) {
+        return '<button type="button" class="ghostbtn chipbtn" data-act="bfNGTab" data-comp="' + comp +
+          '" data-tab="' + t[0] + '" aria-pressed="' + (st.tab === t[0]) + '"' +
+          (st.tab === t[0] ? ' style="outline:2px solid #c9a227"' : "") + ">" + t[1] + "</button>";
+      }).join("") + "</div>";
+  }
+  function docsHtml(docs, filter) {
+    var f = String(filter || "").toLowerCase();
+    return docs.filter(function (d) { return !f || (d[0] + " " + d[1]).toLowerCase().indexOf(f) >= 0; })
+      .map(function (d) {
+        return '<div class="expl mt"><h3>' + escH(d[0]) + '</h3><p class="small" style="line-height:1.65;margin:0">' +
+          escH(d[1]) + "</p></div>";
+      }).join("") || '<p class="small dim">No library material matches that search.</p>';
+  }
+  function renderFullSet(sec, si) {
+    var app = document.getElementById("app"), set = ngSetsFor(sec.n)[si], st = sec.sets[si];
+    var comp = "set" + si;
+    var body = "";
+    if (st.tab === "file") body = '<div class="card"><p class="preline" style="margin:0;line-height:1.7">' + escH(set.facts) + "</p></div>";
+    else if (st.tab === "library") body =
+      '<input class="field mb" placeholder="Search the library…" data-bind="bfNGSearch" value="' + escH(S.ngSearch || "") + '" />' +
+      docsHtml(set.resources, S.ngSearch);
+    else if (st.tab === "notes") body =
+      '<label class="lbl" for="bf-ng-notes">Research notes — issue, rule (number + name), application</label>' +
+      '<textarea id="bf-ng-notes" class="field" rows="9" data-bind="bfNGNotes" data-comp="' + comp + '">' + escH(st.notes) + "</textarea>";
+    else body =
+      '<p class="small" style="line-height:1.65;margin:0 0 .5rem"><strong class="gold">Writing task.</strong> ' + escH(set.write.prompt) + "</p>" +
+      '<textarea class="field" rows="11" data-bind="bfNGDraft" data-comp="' + comp + '" placeholder="Write here — saves automatically…">' +
+      escH(st.draft) + "</textarea>" +
+      '<p class="small dim num">' + gradeWriting(st.draft, set.write.outline).words + " words</p>" +
+      '<button type="button" class="ghostbtn full" data-act="bfNGGrade" data-comp="' + comp + '">Check missing issues (practice)</button>' +
+      (S.ngGraded === comp ? graderHtml(st.draft, set.write.outline, "Writing grader") : "");
+    var items = set.mcq.map(function (item, ii) {
+      var sel = st.picks[ii] || [];
+      return '<div class="card mt"><p style="line-height:1.6;margin:0 0 .6rem"><strong>' + (ii + 1) + ".</strong> " +
+        escH(item.q) + (item.correct.length === 2 ? ' <span class="gold small">Select TWO</span>' : "") + '</p><div class="stack">' +
+        item.opts.map(function (opt, oi) {
+          var on = sel.indexOf(oi) >= 0;
+          return '<button type="button" class="opt' + (on ? " chosen" : "") + '" data-act="bfNGSetPick" data-comp="' + comp +
+            '" data-q="' + ii + '" data-i="' + oi + '" aria-pressed="' + on + '"' +
+            (on ? ' style="outline:2px solid #c9a227"' : "") + '><span class="letter">' + LETTERS[oi] +
+            "</span><span>" + escH(opt) + "</span></button>";
+        }).join("") + "</div></div>";
+    }).join("");
+    var counsel = "";
+    if (set.counsel) counsel = '<h2 class="mt2">Counseling — client turns</h2>' + set.counsel.map(function (turn, ti) {
+      return '<div class="card mt"><p style="line-height:1.6;margin:0 0 .6rem">💬 ' + escH(turn.client) + '</p><div class="stack">' +
+        turn.opts.map(function (opt, oi) {
+          var on = st.counsel[ti] === oi;
+          return '<button type="button" class="rowbtn" data-act="bfNGCounsel" data-comp="' + comp + '" data-q="' + ti +
+            '" data-i="' + oi + '" aria-pressed="' + on + '"' + (on ? ' style="outline:2px solid #c9a227"' : "") +
+            '><span class="grow"><span class="t" style="font-weight:500">' + LETTERS[oi] + ". " + escH(opt) + "</span></span></button>";
+        }).join("") + "</div></div>";
+    }).join("");
+    app.innerHTML = ngHeader(sec, set.title) +
+      '<p class="small dim" style="margin:0;line-height:1.6">' + escH(set.subject) +
+      " · integrated set · 24-minute pace target · BarForge-created</p>" +
+      workspaceTabs(st, comp) + body + items + counsel +
+      '<button type="button" class="ghostbtn full mt" data-act="bfNGComp" data-comp="home">← Section components</button>';
+    startNgTimer(sec);
+    try { bfAfterRender(); } catch (e) {}
+  }
+  function renderFullPt(sec) {
+    var app = document.getElementById("app"), pt = NG_PTS[sec.n - 1], st = sec.pt;
+    var body = "";
+    if (st.tab === "file") body = docsHtml(pt.file, "");
+    else if (st.tab === "library") body =
+      '<input class="field mb" placeholder="Search the library…" data-bind="bfNGSearch" value="' + escH(S.ngSearch || "") + '" />' +
+      docsHtml(pt.library, S.ngSearch);
+    else if (st.tab === "notes") body =
+      '<label class="lbl" for="bf-ng-pt-notes">Research workspace — authorities, elements, counterarguments</label>' +
+      '<textarea id="bf-ng-pt-notes" class="field" rows="10" data-bind="bfNGNotes" data-comp="pt">' + escH(st.notes) + "</textarea>";
+    else body =
+      '<textarea class="field" rows="14" data-bind="bfNGDraft" data-comp="pt" placeholder="Write the work product here — saves automatically…">' +
+      escH(st.draft) + "</textarea>" +
+      '<p class="small dim num">' + gradeWriting(st.draft, pt.outline).words + " words · 60-minute pace target</p>" +
+      '<button type="button" class="ghostbtn full" data-act="bfNGGrade" data-comp="pt">Check missing issues (practice)</button>' +
+      (S.ngGraded === "pt" ? graderHtml(st.draft, pt.outline, "Writing grader") : "");
+    app.innerHTML = ngHeader(sec, pt.title) +
+      '<p class="small" style="line-height:1.65;margin:0"><strong class="gold">Task.</strong> ' + escH(pt.task) + "</p>" +
+      workspaceTabs(st, "pt") + body +
+      '<button type="button" class="ghostbtn full mt" data-act="bfNGComp" data-comp="home">← Section components</button>';
+    startNgTimer(sec);
+    try { bfAfterRender(); } catch (e) {}
+  }
+  function renderFullReport(sec) {
+    var app = document.getElementById("app"), r = sec.report || ngScore(sec), sets = ngSetsFor(sec.n);
+    app.innerHTML =
+      '<div class="backhead"><button type="button" class="backbtn" data-act="bfNGFullHome" aria-label="Back">←</button><h1>Section ' +
+      sec.n + " report</h1></div>" +
+      '<div class="card center"><p class="gold num" style="font-size:2rem;font-weight:700;margin:0">≈' + r.total + "%</p>" +
+      '<p class="dim" style="line-height:1.65">Weighted practice estimate (MCQ 49% · integrated 21% · performance 30%). ' +
+      "Heuristic only — not an official score or pass prediction.</p>" +
+      '<p class="small" style="line-height:1.8;margin:0">MCQ ' + r.mcqRight + "/40 · " + r.mcqPct + "%<br>" +
+      r.sets.map(function (s) { return escH(s.title) + " · " + s.pct + "% (MCQ " + s.mcq + ")"; }).join("<br>") +
+      "<br>Performance task · " + r.ptPct + "%</p></div>" +
+      r.sets.map(function (s, si) {
+        return graderHtml(sec.sets[si].draft, sets[si].write.outline, sets[si].title + " — writing") +
+          '<div class="expl mt"><h3>' + escH(sets[si].title) + " — answers</h3>" +
+          sets[si].mcq.map(function (item, ii) {
+            return '<p class="small" style="line-height:1.65;margin:0 0 .4rem"><strong>' + (ii + 1) + ".</strong> " +
+              item.correct.map(function (c) { return LETTERS[c]; }).join(" + ") + " — " + escH(item.why) + "</p>";
+          }).join("") +
+          (sets[si].counsel ? sets[si].counsel.map(function (turn, ti) {
+            return '<p class="small" style="line-height:1.65;margin:0 0 .4rem">💬 ' + escH(turn.why) + "</p>";
+          }).join("") : "") + "</div>";
+      }).join("") +
+      graderHtml(sec.pt.draft, NG_PTS[sec.n - 1].outline, NG_PTS[sec.n - 1].title + " — writing") +
+      '<div class="stack mt">' +
+      row("bfReorgGroup", "Next: Repair your misses", "Mistakes-Only variants and the daily queue turn this report into delayed proof", "", ' data-group="repair"') +
+      row("bfNGSectionOver", "Retake Section " + sec.n, "Fresh MCQ draw, same integrated sets and task", "", ' data-n="' + sec.n + '"') +
+      "</div>" + nextStepHtml("exam");
+    try { bfAfterRender(); } catch (e) {}
+  }
+  function renderFull() {
+    var sec = S.ngSection ? ngSection(S.ngSection) : null;
+    if (!sec) { renderFullHome(); return; }
+    if (sec.submitted || sec.comp === "report") renderFullReport(sec);
+    else if (sec.comp === "mcq") renderFullMcq(sec);
+    else if (sec.comp === "set0") renderFullSet(sec, 0);
+    else if (sec.comp === "set1") renderFullSet(sec, 1);
+    else if (sec.comp === "pt") renderFullPt(sec);
+    else renderFullSection();
+  }
+
+  /* ================= 4. Scores / plan / quick / recap ================= */
+  function ngScores() {
+    var x = bfX(), pred = bfPredictor();
+    var delayed = [], log = [];
+    try { log = bfRRState().log || []; } catch (e) {}
+    delayed = log.filter(function (l) { return l.delayed; });
+    var delayedPct = delayed.length
+      ? Math.round(100 * delayed.filter(function (l) { return l.ok; }).length / delayed.length) : null;
+    var timed = x.hist.filter(function (h) { return h.sec != null && h.sec <= 108; });
+    var timedPct = timed.length >= 10
+      ? Math.round(100 * timed.filter(function (h) { return h.ok; }).length / timed.length) : null;
+    var cal = null;
+    try { cal = bfRRCalibration(); } catch (e) {}
+    var rows = bfSubjectStats();
+    var covered = rows.filter(function (r) { return r.answered >= 10; }).length;
+    var forecast = rows.map(function (r) {
+      var hist = x.hist.filter(function (h) { return h.subj === r.subject; });
+      var recent = hist.slice(-30), earlier = hist.slice(-90, -30);
+      var ra = recent.length ? recent.filter(function (h) { return h.ok; }).length / recent.length : null;
+      var ea = earlier.length >= 10 ? earlier.filter(function (h) { return h.ok; }).length / earlier.length : null;
+      var trend = (ra != null && ea != null) ? Math.round(100 * (ra - ea)) : null;
+      return { subject: r.subject, mastery: r.mastery, acc: r.acc, mistakes: r.mistakes, trend: trend };
+    }).sort(function (a, b) { return a.mastery - b.mastery; });
+    var parts = [];
+    if (pred.ready) parts.push([pred.pct, 0.4]);
+    if (delayedPct != null) parts.push([delayedPct, 0.25]);
+    if (timedPct != null) parts.push([timedPct, 0.2]);
+    parts.push([Math.round(100 * covered / 9), 0.15]);
+    var wsum = parts.reduce(function (a, p) { return a + p[1]; }, 0);
+    var readiness = Math.round(parts.reduce(function (a, p) { return a + p[0] * p[1]; }, 0) / wsum);
+    return { pred: pred, delayedPct: delayedPct, delayedN: delayed.length,
+      timedPct: timedPct, timedN: timed.length, cal: cal, covered: covered,
+      forecast: forecast, readiness: readiness };
+  }
+  function scoreCard(title, value, sub) {
+    return '<div class="card mt"><h3 style="margin:0 0 .3rem">' + escH(title) + "</h3>" +
+      '<p class="gold num" style="font-size:1.6rem;font-weight:700;margin:0">' + escH(value) + "</p>" +
+      '<p class="small dim" style="line-height:1.65;margin:.35rem 0 0">' + escH(sub) + "</p></div>";
+  }
+  function renderScores() {
+    var app = document.getElementById("app"), s = ngScores();
+    window.bfHub = "tools";
+    app.innerHTML =
+      '<div class="backhead"><button type="button" class="backbtn" data-act="bfNGBackGroup" data-group="progress" aria-label="Back">←</button><h1>Readiness Scores</h1></div>' +
+      '<p class="small dim" style="margin:0;line-height:1.65">Labelled heuristics from your own practice data — ' +
+      "never an official score, scaled score, or pass guarantee. Delayed recall is the honest number: same-session correct does not count.</p>" +
+      scoreCard("Pass-readiness (heuristic composite)", "≈" + s.readiness + "%",
+        "Blends practice estimate, delayed recall, timed accuracy and subject coverage (" + s.covered + "/9 subjects with 10+ answers)." +
+        (s.pred.ready ? " Practice estimate " + s.pred.low + "–" + s.pred.high + "%." : " " + s.pred.note)) +
+      scoreCard("Delayed-recall score", s.delayedPct == null ? "—" : s.delayedPct + "%",
+        s.delayedN ? s.delayedN + " later-day transfer proofs. This is what survives sleep and spacing."
+          : "No delayed proofs yet — today's queue creates tomorrow's first honest measurement.") +
+      scoreCard("Timed-accuracy score", s.timedPct == null ? "—" : s.timedPct + "%",
+        s.timedN >= 10 ? s.timedN + " answers at or under NextGen pace (1.8 min/question)."
+          : "Answer timed questions (tests, sprint, simulator) to switch this on.") +
+      '<div class="card mt"><h3 style="margin:0 0 .4rem">Weakness forecast — fix these first</h3>' +
+      s.forecast.slice(0, 4).map(function (f) {
+        return '<div class="statrow"><span class="small">' + escH(f.subject) + '</span><span class="small dim num">' +
+          f.mastery + "% mastery" + (f.trend == null ? "" : " · trend " + (f.trend >= 0 ? "+" : "") + f.trend + " pts") +
+          " · " + f.mistakes + " mistakes</span></div>" +
+          '<div class="progress" style="margin:.15rem 0 .5rem"><div style="width:' + f.mastery + '%"></div></div>';
+      }).join("") +
+      '<p class="small dim" style="line-height:1.6;margin:0">Trend compares your last 30 answers per subject with the 60 before. ' +
+      "Falling trend + active mistakes = tomorrow's queue priority.</p></div>" +
+      '<details class="bf-reorg-details"><summary><span>More detail</span><span class="small dim" style="font-weight:500">calibration · mastery map</span></summary>' +
+      '<div class="stack" style="margin-top:.6rem">' +
+      row("bfScreen", "Analytics — mastery map & heat map", "Subject and topic mastery, traps, predictor", "", ' data-screen="analytics"') +
+      row("bfScreen", "Queue Dashboard — calibration & forgetting", "Confidence calibration and recall forecast", "", ' data-screen="repair"') +
+      row("bfG100Go", "Grouped Progress", "Delayed transfer, doctrine mastery, predicted vs actual", "", ' data-group="progress"') +
+      "</div></details>" + nextStepHtml("progress");
+    try { bfAfterRender(); } catch (e) {}
+  }
+  var NG_PLAN = [
+    ["Now – Mar 2027 · Foundation", "Lectures + Quick Tips chunks for all 9 subjects; daily queue habit; flashcards with Remember It! hooks.",
+      ["All 66 lectures opened once", "Quick Tips chunks known in 5+ subjects", "Daily queue most days"]],
+    ["Apr – Sep 2027 · Doctrine drilling", "Lecture tests and fixed tests by subject; Mistakes-Only variants; confusable/flip/trigger drills; NY distinctions.",
+      ["Every subject 200+ timed answers", "Delayed recall above 60%", "Weakest subject identified and shrinking"]],
+    ["Oct 2027 – Feb 2028 · Integrated + writing", "Integrated drafting/counseling sets, performance tasks with file + library, IRAC short/medium, rubric + missing-issue checks.",
+      ["One integrated set most weeks", "One performance task most weeks", "Writing grader missing-issues trending down"]],
+    ["Mar – May 2028 · Full sections", "Full NextGen sections under real timing (3 hours), then repair weeks from each report. Timed accuracy at 1.8 min/question.",
+      ["All 3 sections completed timed", "Weighted section estimate stable or rising", "Pace targets hit without rushing the PT"]],
+    ["Jun 2028 · Taper + delayed proof", "Lighten new material; delayed recall, Quick Tips ladders, audio recap, sleep. No heroic all-nighters.",
+      ["Delayed recall is the headline number", "Sleep-friendly evenings", "Exam logistics confirmed with NY"]],
+    ["Jul 2028 · Exam", "Three 3-hour sections over 1.5 days. Trust the loop: encode, produce, feedback, space, transfer — already done.",
+      ["Arrive rested", "Pace: 1.8 / 24 / 60", "Five-minute warning = finish and submit"]]];
+  function renderPlan() {
+    var app = document.getElementById("app"), x = bfX();
+    if (!x.planChecks || typeof x.planChecks !== "object") x.planChecks = {};
+    window.bfHub = "tools";
+    var months = Math.max(0, Math.round((new Date(2028, 6, 1) - Date.now()) / (30.4 * 86400000)));
+    app.innerHTML =
+      '<div class="backhead"><button type="button" class="backbtn" data-act="bfNGBackGroup" data-group="progress" aria-label="Back">←</button><h1>July 2028 Plan</h1></div>' +
+      '<p class="small dim" style="margin:0;line-height:1.65">≈' + months + " months out. Phases and milestones only — " +
+      "no daily plan, no calendar. The daily queue decides each day; this page decides the season.</p>" +
+      NG_PLAN.map(function (phase, pi) {
+        return '<div class="card mt"><h3 style="margin:0 0 .35rem">' + escH(phase[0]) + "</h3>" +
+          '<p class="small" style="line-height:1.65;margin:0">' + escH(phase[1]) + "</p>" +
+          '<div class="stack" style="margin-top:.6rem;gap:.4rem">' + phase[2].map(function (m, mi) {
+            var key = pi + "|" + mi, on = !!x.planChecks[key];
+            return '<button type="button" class="rowbtn" data-act="bfNGPlanCheck" data-key="' + key +
+              '" aria-pressed="' + on + '"><span class="grow"><span class="t" style="font-weight:500">' +
+              (on ? "☑ " : "☐ ") + escH(m) + "</span></span></button>";
+          }).join("") + "</div></div>";
+      }).join("") + nextStepHtml("progress");
+    try { bfAfterRender(); } catch (e) {}
+  }
+  function startQuickSession(mins) {
+    var title = mins + "-Minute Session";
+    var resumed = (typeof bfMcResumeSession === "function") ? bfMcResumeSession(title) : null;
+    if (resumed) {
+      resumed.simEndsAt = Date.now() + mins * 60000;
+      go(resumed); startQuickTimer(mins); return;
+    }
+    var want = mins === 5 ? 3 : 8, picked = [], seen = {};
+    function take(q) { if (q && !seen[q.id] && picked.length < want) { seen[q.id] = 1; picked.push(q); } }
+    try { bfDueKeys("q:").slice(0, 3).forEach(function (k) { take(QBYID[k.slice(2)]); }); } catch (e) {}
+    var weak = bfWeakSubjects().map(function (r) { return r.subject; });
+    var order = (weak.length ? weak : SUBJECTS).concat(SUBJECTS);
+    var seed = title + "|" + localDateStr() + "|" + Date.now();
+    for (var round = 0; picked.length < want && round < 4; round++) {
+      order.forEach(function (subj) {
+        if (picked.length >= want) return;
+        var pool = seeded(QUESTIONS.filter(function (q) {
+          return q.subject === subj && q.type !== "reveal" && P.mq.indexOf(q.id) < 0;
+        }), seed + subj + round);
+        take(pool[0]);
+      });
+    }
+    if (!picked.length) { bfMsg(title, "No questions available yet."); return; }
+    var sess = newSession("quiz", title, picked, false);
+    sess.simEndsAt = Date.now() + mins * 60000;
+    go(sess); startQuickTimer(mins);
+  }
+  function startQuickTimer(mins) {
+    every(function () {
+      var t = document.getElementById("bf-sim-timer");
+      if (t && S.screen === "quiz" && S.simEndsAt)
+        t.textContent = mins + "-minute session · " +
+          fmtClock(Math.max(0, Math.ceil((S.simEndsAt - Date.now()) / 1000))) + " left";
+    }, 1000);
+  }
+  function audioRecap() {
+    var items = P.mq.slice(0, 5).map(function (id) { return QBYID[id]; }).filter(Boolean);
+    var text;
+    if (items.length) {
+      text = "Audio mistake recap. " + items.map(function (q, i) {
+        var e = nbEntry(q);
+        return "Mistake " + (i + 1) + ". " + q.subject + ". Rule. " + e.rule + " Trap. " + e.trap + " Hook. " + e.hook;
+      }).join(" ");
+    } else {
+      var weak = bfWeakSubjects()[0];
+      var subj = bfQTSubject(weak ? weak.subject : "Civil Procedure");
+      text = "Audio recap. No active mistakes. " + subj.s + " quick tips. " +
+        subj.chunks.slice(0, 3).map(function (c) { return c.t + ". " + c.h + " Trap. " + c.trap; }).join(" ");
+    }
+    speakText(text);
+    S.ngRecapMsg = items.length
+      ? "Playing your top " + items.length + " mistakes — rule, trap, hook. Tap Stop anytime."
+      : "No active mistakes — playing weakest-subject Quick Tips instead.";
+    render();
+  }
+
+  /* ================= Install ================= */
+  function ngClick(act, el) {
+    var sec, comp, st;
+    switch (act) {
+      case "bfNGModes":
+        go({ screen: "bfNGModes", ngMode: el.getAttribute("data-mode"), ngGroup: el.getAttribute("data-group") || "practice" });
+        return true;
+      case "bfNGBackGroup":
+        go({ screen: "bfReorg", reorgGroup: el.getAttribute("data-group") || "today" });
+        return true;
+      case "bfNGFull": go({ screen: "bfNGFull", ngSection: null }); return true;
+      case "bfNGScores": go({ screen: "bfNGScores" }); return true;
+      case "bfNGPlan": go({ screen: "bfNGPlan" }); return true;
+      case "bfNGPlanCheck": {
+        var x = bfX(); if (!x.planChecks) x.planChecks = {};
+        var k = el.getAttribute("data-key");
+        x.planChecks[k] = !x.planChecks[k]; save(); render(); return true;
+      }
+      case "bfQuickSession": startQuickSession(Number(el.getAttribute("data-min")) || 15); return true;
+      case "bfNGRecap": audioRecap(); return true;
+      case "bfNGRecapStop": stopSpeaking(); S.ngRecapMsg = ""; render(); return true;
+      case "bfNGTechnique": {
+        var x2 = bfX(); if (!x2.hooks) x2.hooks = {};
+        var key2 = el.getAttribute("data-subject") + "|" + el.getAttribute("data-i");
+        x2.hooks[key2] = x2.hooks[key2] || {};
+        x2.hooks[key2].technique = el.getAttribute("data-v"); save(); render(); return true;
+      }
+      case "bfNGHookSave": {
+        var x3 = bfX(); if (!x3.hooks) x3.hooks = {};
+        var key3 = el.getAttribute("data-subject") + "|" + el.getAttribute("data-i");
+        x3.hooks[key3] = x3.hooks[key3] || {};
+        var ta = document.querySelector('[data-bind="bfNGHookText"]');
+        if (ta) x3.hooks[key3].text = ta.value;
+        save(); S.ngHookMsg = "Saved — your association rides with this chunk."; render(); return true;
+      }
+      case "bfNGFullHome": {
+        sec = S.ngSection ? ngSection(S.ngSection) : null;
+        if (sec && !sec.submitted) { sec.remainingMs = ngTimeLeft(sec) * 1000; sec.comp = "home"; save(); }
+        go({ screen: "bfNGFull", ngSection: null }); return true;
+      }
+      case "bfNGSection": {
+        var n = Number(el.getAttribute("data-n"));
+        sec = ngSection(n) || ngNewSection(n);
+        if (!sec.submitted) { sec.endsAt = Date.now() + (sec.remainingMs || 3 * 3600 * 1000); sec.comp = "home"; save(); }
+        go({ screen: "bfNGFull", ngSection: n }); return true;
+      }
+      case "bfNGSectionOver": {
+        var n2 = Number(el.getAttribute("data-n"));
+        sec = ngNewSection(n2);
+        go({ screen: "bfNGFull", ngSection: n2 }); return true;
+      }
+      case "bfNGComp":
+        sec = ngSection(S.ngSection); if (!sec) return true;
+        sec.comp = el.getAttribute("data-comp") || "home";
+        sec.confirmSubmit = false; S.ngGraded = null; save(); render(); window.scrollTo(0, 0);
+        return true;
+      case "bfNGConfirmSubmit":
+        sec = ngSection(S.ngSection); if (sec) { sec.confirmSubmit = true; render(); }
+        return true;
+      case "bfNGSubmit": ngSubmit(S.ngSection); render(); window.scrollTo(0, 0); return true;
+      case "bfNGMcqPick": {
+        sec = ngSection(S.ngSection); var q = QBYID[sec.mcqIds[sec.mcqIdx]];
+        var oi = Number(el.getAttribute("data-i")), sel = sec.mcqAns[sec.mcqIdx] || [];
+        if (q && q.type === "multi2of6") {
+          if (sel.indexOf(oi) >= 0) sel = sel.filter(function (v) { return v !== oi; });
+          else if (sel.length < 2) sel.push(oi);
+        } else sel = [oi];
+        sec.mcqAns[sec.mcqIdx] = sel; save(); render(); return true;
+      }
+      case "bfNGMcqNav":
+        sec = ngSection(S.ngSection);
+        sec.mcqIdx = Math.min(39, Math.max(0, sec.mcqIdx + Number(el.getAttribute("data-d"))));
+        if (Number(el.getAttribute("data-d")) > 0 && sec.mcqIdx === 39 &&
+            el.textContent.indexOf("Done") >= 0) sec.comp = "home";
+        save(); render(); window.scrollTo(0, 0); return true;
+      case "bfNGMcqJump":
+        sec = ngSection(S.ngSection);
+        sec.mcqIdx = Number(el.getAttribute("data-i")); save(); render(); window.scrollTo(0, 0); return true;
+      case "bfNGMcqFlag":
+        sec = ngSection(S.ngSection);
+        sec.mcqFlag[sec.mcqIdx] = !sec.mcqFlag[sec.mcqIdx]; save(); render(); return true;
+      case "bfNGTab":
+        sec = ngSection(S.ngSection); comp = el.getAttribute("data-comp");
+        st = comp === "pt" ? sec.pt : sec.sets[comp === "set0" ? 0 : 1];
+        st.tab = el.getAttribute("data-tab"); S.ngSearch = ""; save(); render(); return true;
+      case "bfNGSetPick": {
+        sec = ngSection(S.ngSection); comp = el.getAttribute("data-comp");
+        st = sec.sets[comp === "set0" ? 0 : 1];
+        var set = ngSetsFor(sec.n)[comp === "set0" ? 0 : 1];
+        var qi = Number(el.getAttribute("data-q")), oi2 = Number(el.getAttribute("data-i"));
+        var sel2 = st.picks[qi] || [];
+        if (set.mcq[qi].correct.length === 2) {
+          if (sel2.indexOf(oi2) >= 0) sel2 = sel2.filter(function (v) { return v !== oi2; });
+          else if (sel2.length < 2) sel2.push(oi2);
+        } else sel2 = [oi2];
+        st.picks[qi] = sel2; save(); render(); return true;
+      }
+      case "bfNGCounsel":
+        sec = ngSection(S.ngSection); comp = el.getAttribute("data-comp");
+        st = sec.sets[comp === "set0" ? 0 : 1];
+        st.counsel[Number(el.getAttribute("data-q"))] = Number(el.getAttribute("data-i"));
+        save(); render(); return true;
+      case "bfNGGrade":
+        S.ngGraded = el.getAttribute("data-comp"); render(); return true;
+      default: return false;
+    }
+  }
+  function install() {
+    if (installed) return true;
+    if (typeof window.render !== "function" || typeof window.bfClick !== "function" ||
+        typeof window.go !== "function" || !window.S || !window.P || !window.BF_REORG) return false;
+    var app = document.getElementById("app");
+    if (!app || !app.innerHTML) return false;
+    installed = true;
+    var origRender = window.render, origClick = window.bfClick, origInput = window.bfInput;
+    window.render = function () {
+      if (window.S && S.screen === "home") { renderHomeRadical(); return; }
+      if (window.S && (S.screen === "bfReorg" || S.screen === "hub")) {
+        var id = S.screen === "bfReorg" ? (S.reorgGroup || "today")
+          : ({ learn: "learn", practice: "practice", review: "repair", write: "exam", tools: "progress" }[S.hub] || "today");
+        renderGroup(id); return;
+      }
+      if (window.S && S.screen === "bfNGModes") { renderModes(); return; }
+      if (window.S && S.screen === "bfNGFull") { renderFull(); return; }
+      if (window.S && S.screen === "bfNGScores") { renderScores(); return; }
+      if (window.S && S.screen === "bfNGPlan") { renderPlan(); return; }
+      origRender();
+      try { injectHooks(); } catch (e) {}
+      if (window.S && S.ngRecapMsg && S.screen === "bfNGModes") { /* recap msg rides modes screen */ }
+    };
+    window.bfClick = function (act, el) {
+      if (act === "back" && window.S &&
+          ["bfNGModes", "bfNGFull", "bfNGScores", "bfNGPlan"].indexOf(S.screen) >= 0) {
+        if (S.screen === "bfNGFull" && S.ngSection) {
+          var sec = ngSection(S.ngSection);
+          if (sec && !sec.submitted && sec.comp !== "home") {
+            sec.comp = "home"; save(); render(); return true;
+          }
+          go({ screen: "bfNGFull", ngSection: null }); return true;
+        }
+        go({ screen: "bfReorg", reorgGroup: S.screen === "bfNGModes" ? (S.ngGroup || "practice")
+          : S.screen === "bfNGFull" ? "exam" : "progress" });
+        return true;
+      }
+      if (maybePrompt(act, el)) return true;
+      if (ngClick(act, el)) return true;
+      return origClick(act, el);
+    };
+    if (typeof origInput === "function") {
+      window.bfInput = function (bind, el) {
+        if (bind === "bfNGDraft" || bind === "bfNGNotes") {
+          var sec = ngSection(S.ngSection); if (!sec) return true;
+          var comp = el.getAttribute("data-comp");
+          var st = comp === "pt" ? sec.pt : sec.sets[comp === "set0" ? 0 : 1];
+          if (bind === "bfNGDraft") st.draft = el.value; else st.notes = el.value;
+          save(); return true;
+        }
+        if (bind === "bfNGSearch") {
+          S.ngSearch = el.value;
+          var pos = el.selectionStart; render();
+          var input = document.querySelector('[data-bind="bfNGSearch"]');
+          if (input) { input.focus(); try { input.setSelectionRange(pos, pos); } catch (err) {} }
+          return true;
+        }
+        if (bind === "bfNGHookText") {
+          var x = bfX(); if (!x.hooks) x.hooks = {};
+          var key = el.getAttribute("data-subject") + "|" + el.getAttribute("data-i");
+          x.hooks[key] = x.hooks[key] || {};
+          x.hooks[key].text = el.value; save(); return true;
+        }
+        return origInput(bind, el);
+      };
+    }
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && pending) closePrompt();
+    });
+    window.BF_NG = { version: 1, groups: GROUPS.map(function (g) { return g[0]; }),
+      sets: NG_SETS.length, pts: NG_PTS.length };
+    if (["home", "hub", "bfReorg"].indexOf(S.screen) >= 0) window.render();
+    return true;
+  }
+  if (!install()) {
+    var tries = 0;
+    var timer = window.setInterval(function () {
+      if (install() || ++tries > 300) window.clearInterval(timer);
+    }, 100);
+  }
+})();
+/* BF-NG-END */
