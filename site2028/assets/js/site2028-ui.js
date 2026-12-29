@@ -5429,3 +5429,710 @@ new MutationObserver(function(){
  timer=setTimeout(function(){timer=null;injectCard();fixAnchors()},150);
 }).observe(d.documentElement,{childList:true,subtree:true});
 })();
+
+/* ===== BarForge Proof-1000 — 8-build packaging, WEBSITE ONLY (2026-12-29) =====
+   Real gaps from concept-mastery-1000 audit, ONE appended layer, zero new
+   primary cards/tabs/lists: entry inside the existing Concept mastery view
+   + one plain button in Exam > More. Builds: (1) exposure ledger / protected
+   unseen reserve / variant-family exclusion / fingerprints, (2) delayed
+   gates 1/3/7/14/30/60 with mastery reopen + evidence, (3) timed pace bands,
+   flag/return, answer-change + confident-wrong analytics, (4) per-concept
+   why/diagram/faded/anchor/trap/NY from existing Quick Tips + notebook data
+   (BarForge-created, labelled), (5) item-quality tell/explanation audit
+   flags (no bank rewrite), (6) all-format proof integrated/short/medium/
+   essay/performance/oral, (7) export/import MERGE + offline status,
+   (8) visible-choice governance audit. Own key bf-proof-v1 only; progress,
+   resume Continue/Start Over and Mistakes-Only untouched. Cross-surface
+   exposure safety is ONLY via export/import merge — no live sync exists,
+   and the reserve is enforced inside proof sets (existing daily queues are
+   not rewritten by this layer; breaches are counted and shown). Heuristics
+   and created prompts are labelled; nothing here is official or a pass
+   prediction. */
+(function(){
+if(window.__bfProof1000)return;window.__bfProof1000=true;
+var d=document,DAY=86400000,GATES=[1,3,7,14,30,60];
+var ORDER=['civpro','contracts','torts','busassoc','crim','evidence','conlaw','property','family'];
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');
+ localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function main(){var p=d.querySelector('.bf28');return p?p.querySelector('#bf28main'):null}
+function subjName(k){var lp=window.BF_LECTURE_PARTNERS;
+ return (lp&&lp.subjects[k]&&lp.subjects[k].name)||k}
+function hash(s){var h=2166136261;s=String(s);
+ for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function fp(stem){var n=String(stem||'').toLowerCase().replace(/\d+/g,'#')
+ .replace(/[^a-z# ]+/g,' ').replace(/\s+/g,' ').trim();
+ return hash(n).toString(16)}
+function reserveQid(qid){return hash('reserve:'+qid)%10===0} /* ~10% protected */
+function store(){var s=ls('bf-proof-v1');
+ if(!s||s.v!==1)s={v:1,ledger:{},gates:{},timed:[],formats:{},quality:null,gov:{}};
+ return s}
+function save(s){ls('bf-proof-v1',s)}
+function fmtDate(t){return t?new Date(t).toLocaleDateString():'—'}
+
+/* ---- Build 1: exposure ledger sync from existing progress (read-only) ---- */
+function syncLedger(s){
+ var prog=ls('bf-lecture-progress-v1')||{},added=0;
+ Object.keys(prog).forEach(function(key){
+  var p=key.split(':'),ans=(prog[key]&&prog[key].answers)||{};
+  Object.keys(ans).forEach(function(qn){
+   var qid=p[0]+':'+p[1]+':'+qn;
+   if(!s.ledger[qid]){s.ledger[qid]={first:null,seenAt:Date.now(),
+    src:'progress-import',format:'mc',outcome:ans[qn]?1:0,
+    pool:reserveQid(qid)?'reserve':'practice'};added++}})});
+ var rr=ls('bf-rr-v1')||{};
+ Object.keys(rr.items||{}).forEach(function(ck){
+  var it=rr.items[ck],parts=ck.split(':');
+  (it.seen||[]).forEach(function(qn){
+   var qid=parts[0]+':'+parts[1]+':'+qn;
+   if(!s.ledger[qid]){s.ledger[qid]={first:null,seenAt:Date.now(),
+    src:'queue-import',format:'mc',outcome:null,
+    fam:ck,pool:reserveQid(qid)?'reserve':'practice'};added++}
+   else if(!s.ledger[qid].fam)s.ledger[qid].fam=ck})});
+ return added}
+function ledgerStats(s){
+ var ids=Object.keys(s.ledger),res=0,fams={},cw=0;
+ ids.forEach(function(id){var e=s.ledger[id];
+  if(e.pool==='reserve')res++;
+  if(e.fam)fams[e.fam]=1;
+  if(e.conf==='sure'&&e.outcome===0)cw++});
+ return {exposed:ids.length,reserveBreached:res,families:Object.keys(fams).length,
+  confidentWrong:cw}}
+
+/* ---- Build 2: delayed gates ---- */
+function gateFor(s,ck){if(!s.gates[ck])s.gates[ck]={stage:0,passed:[],
+ evidence:[],formats:{},timedOk:false,reopened:false,nextDue:null};
+ return s.gates[ck]}
+function gateCredit(s,ck,format,ok,timed){
+ var g=gateFor(s,ck),now=Date.now();
+ g.evidence.push({t:now,format:format,ok:!!ok,timed:!!timed});
+ if(g.evidence.length>60)g.evidence=g.evidence.slice(-60);
+ if(ok){g.formats[format]=(g.formats[format]||0)+1;
+  if(timed)g.timedOk=true;
+  var need=GATES[Math.min(g.stage,GATES.length-1)];
+  var lastPass=g.passed.length?g.passed[g.passed.length-1].t:null;
+  var since=lastPass||g.baseline||null;
+  /* first success only starts the clock; a gate passes on a success at or
+     after its delay since baseline/last pass — same-day repeats never
+     advance, and the 1-day gate cannot pass on day zero */
+  if(!since){g.baseline=now;g.nextDue=now+GATES[0]*DAY}
+  else if(now-since>=need*DAY-3600000){
+   g.passed.push({gate:need,t:now,format:format});
+   g.stage=Math.min(g.stage+1,GATES.length);
+   g.reopened=false;
+   g.nextDue=g.stage<GATES.length?now+GATES[g.stage]*DAY:null}}
+ else{ /* delayed lapse reopens mastery, back to the 1-day gate */
+  if(g.stage>0||g.passed.length||g.baseline)g.reopened=true;
+  g.stage=0;g.passed=[];g.baseline=null;g.nextDue=now+DAY}
+ return g}
+function gateStatus(g){
+ var fmts=Object.keys(g.formats||{}).length;
+ if(g.stage>=GATES.length&&fmts>=2&&g.timedOk)return 'MASTERED (delayed+unseen+timed+multi-format)';
+ if(g.reopened)return 'REOPENED — repair, then re-prove';
+ if(!g.evidence.length)return 'no proof evidence yet';
+ return 'gate '+g.stage+'/'+GATES.length+' · '+fmts+' format(s)'
+  +(g.timedOk?' · timed ✓':' · timed ✗')}
+
+/* ---- shared proof runner state ---- */
+var run=null;
+function loadBank(k,cb){
+ if(window.BF28LoadLectureMC)window.BF28LoadLectureMC(k,function(){
+  cb((window.BF_LECTURE_MC||{})[k]||{})});
+ else cb({})}
+function pickProof(k,s,n,cb){
+ loadBank(k,function(bank){
+  var prog=ls('bf-lecture-progress-v1')||{};
+  var exposedFam={};
+  Object.keys(s.ledger).forEach(function(id){
+   if(s.ledger[id].fam)exposedFam[s.ledger[id].fam]=1});
+  var reserve=[],unseen=[],seenFp={};
+  Object.keys(s.ledger).forEach(function(id){
+   if(s.ledger[id].fp)seenFp[s.ledger[id].fp]=1});
+  Object.keys(bank).forEach(function(num){
+   var ans=(prog[k+':'+num]||{}).answers||{};
+   (bank[num]||[]).forEach(function(q,i){
+    var qn=i+1,qid=k+':'+num+':'+qn,fam=k+':'+num+':'+q[4];
+    if(ans[qn]!==undefined||s.ledger[qid])return;
+    if(exposedFam[fam])return;              /* variant-family exclusion */
+    var f=fp(q[0]);if(seenFp[f])return;     /* fingerprint exclusion */
+    var item={qid:qid,k:k,num:+num,qn:qn,q:q,fam:fam,fp:f,
+     pool:reserveQid(qid)?'reserve':'unseen'};
+    (item.pool==='reserve'?reserve:unseen).push(item)})});
+  function shuffle(a){for(var i=a.length-1;i>0;i--){
+   var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+  shuffle(reserve);shuffle(unseen);
+  var picked=reserve.slice(0,n),usedFallback=false;
+  if(picked.length<n){usedFallback=true;
+   picked=picked.concat(unseen.slice(0,n-picked.length))}
+  cb({items:picked,reserveLeft:reserve.length,unseenLeft:unseen.length,
+   fallback:usedFallback})})}
+
+var css='.bf-pf .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}'
++'.bf-pf .fb{background:#ffffff14;border:1px solid #c9a22766;border-radius:14px;padding:14px;margin:12px 0;line-height:1.6}'
++'.bf-pf table{width:100%;border-collapse:collapse;margin:8px 0}.bf-pf td,.bf-pf th{border:1px solid #c9a22766;padding:8px;text-align:left;vertical-align:top}'
++'.bf-pf textarea,.bf-pf select{width:100%;box-sizing:border-box;font-size:16px;border-radius:10px;padding:10px;border:2px solid #c9a227;background:#fff;color:#0a1e3f;margin:4px 0}'
++'.bf-pf textarea{min-height:130px}.bf-pf select{min-height:48px}'
++'.bf-pf [aria-pressed="true"]{background:#c9a227;color:#0a1e3f}'
++'.bf-pf .opt{display:block;width:100%;text-align:left;margin:6px 0}'
++'.bf-pf .warn{color:#ffd95e;font-weight:700}';
+var stEl=d.createElement('style');stEl.textContent=css;d.head.appendChild(stEl);
+
+function head(title,sub){
+ return '<div class="bf-pf"><div class="row">'
+ +'<button data-pf-back="1">← Learn</button>'
+ +'<span class="pill">🛡 Proof — delayed · unseen · timed</span></div>'
+ +'<h2>'+esc(title)+'</h2><p>'+sub+'</p>'
+ +'<div class="row">'+[['set','🎯 Unseen proof set'],['gates','📅 Delayed gates'],
+  ['timed','⏱ Timed calibration'],['depth','🧠 Concept depth'],
+  ['quality','🔎 Item quality'],['formats','✍️ All-format proof'],
+  ['reliability','💾 Export / offline'],['gov','🧭 Choice audit']]
+  .map(function(t){return '<button data-pf-mode="'+t[0]+'">'+t[1]+'</button>'})
+  .join('')+'</div><div id="bf-pf-body"></div></div>'}
+function wireHead(m,mode){
+ m.querySelector('[data-pf-back]').onclick=function(){
+  if(window.BF_NG)window.BF_NG.groupView('learn')};
+ m.querySelectorAll('[data-pf-mode]').forEach(function(b){
+  b.setAttribute('aria-pressed',String(b.dataset.pfMode===mode));
+  b.onclick=function(){proofView(b.dataset.pfMode)}})}
+function subjSelect(id,cur){
+ return '<select id="'+id+'" aria-label="Subject">'+ORDER.map(function(k){
+  return '<option value="'+k+'"'+(k===cur?' selected':'')+'>'
+   +esc(subjName(k))+'</option>'}).join('')+'</select>'}
+
+/* ---- Build 1+3: unseen proof set runner ---- */
+function setView(body){
+ var s=store();syncLedger(s);save(s);var stats=ledgerStats(s);
+ body.innerHTML='<div class="fb"><b>Exposure ledger:</b> '+stats.exposed
+  +' items exposed · '+stats.families+' variant families excluded · '
+  +stats.reserveBreached+' reserve items already consumed outside proof sets'
+  +(stats.reserveBreached?' <span class="warn">(reserve breach — daily queues '
+   +'are not rewritten by this layer; proof sets below still draw only '
+   +'unseen, family-clean items)</span>':'')
+  +'<p>Protected reserve ≈10% of every lecture (deterministic hash), drawn '
+  +'first. An item counts as unseen only if its stem fingerprint and its '
+  +'whole doctrine-variant family are unexposed on this device. Cross-surface '
+  +'(app ↔ website) protection works only through export/import merge below '
+  +'— there is no live sync.</p></div>'
+  +subjSelect('bf-pf-subj','civpro')
+  +'<div class="row"><button id="bf-pf-start">▶ Start 10-question unseen proof set (timed, no feedback until the end)</button></div>'
+  +'<div id="bf-pf-run"></div>';
+ body.querySelector('#bf-pf-start').onclick=function(){
+  var k=body.querySelector('#bf-pf-subj').value;
+  var out=body.querySelector('#bf-pf-run');out.innerHTML='<p>Loading bank…</p>';
+  var s2=store();syncLedger(s2);
+  pickProof(k,s2,10,function(res){
+   if(!res.items.length){out.innerHTML='<p class="warn">No unseen, '
+    +'family-clean items left in '+esc(subjName(k))
+    +' — reserve and unseen pool depleted for this subject. Pick another '
+    +'subject; do not re-prove seen items as mastery.</p>';return}
+   run={items:res.items,idx:0,sel:{},firstSel:{},conf:{},flag:{},
+    changes:0,t0:Date.now(),perQ:{},qStart:Date.now(),done:false,
+    reserveLeft:res.reserveLeft,fallback:res.fallback};
+   save(s2);renderQ(out)})}}
+function renderQ(out){
+ var it=run.items[run.idx],q=it.q,sel=run.sel[it.qid]||[];
+ var elapsed=Math.round((Date.now()-run.t0)/1000);
+ var pace=elapsed/Math.max(1,Object.keys(run.sel).length);
+ var band=pace<=80?'early':pace<=115?'on pace':'danger — flag and move';
+ out.innerHTML='<div class="fb"><p><b>Question '+(run.idx+1)+' of '
+  +run.items.length+'</b> · '+esc(subjName(it.k))+' Lecture '+it.num
+  +' · '+esc(q[4])+' · pool: '+it.pool
+  +(run.fallback?' · <span class="warn">reserve short — unseen fallback used</span>':'')
+  +'<br>⏱ '+Math.floor(elapsed/60)+'m '+('0'+elapsed%60).slice(-2)
+  +'s · pace ~'+Math.round(pace)+'s/q ('+band+'; target ~100s)'
+  +' · flagged: '+Object.keys(run.flag).filter(function(x){return run.flag[x]}).length
+  +'</p><p>'+esc(q[0])+'</p><p><i>Select two.</i></p>'
+  +q[1].map(function(o,i){return '<button class="opt" data-pf-opt="'+i+'" '
+   +'aria-pressed="'+(sel.indexOf(i)>=0)+'">'+'ABCDEF'[i]+'. '+esc(o)+'</button>'}).join('')
+  +'<div class="row"><span>Confidence:</span>'
+  +[['guess','Guessing'],['unsure','Unsure'],['sure','Sure']].map(function(c){
+    return '<button data-pf-conf="'+c[0]+'" aria-pressed="'
+     +String(run.conf[it.qid]===c[0])+'">'+c[1]+'</button>'}).join('')
+  +'<button data-pf-flag="1" aria-pressed="'+String(!!run.flag[it.qid])+'">🚩 Flag / return later</button></div>'
+  +'<div class="row"><button data-pf-prev="1"'+(run.idx?'':' disabled')+'>← Prev</button>'
+  +'<button data-pf-next="1"'+(run.idx<run.items.length-1?'':' disabled')+'>Next →</button>'
+  +'<button data-pf-submit="1">Submit set (feedback after)</button></div>'
+  +'<p>'+run.items.map(function(x,i){return '<button data-pf-jump="'+i+'" '
+   +'aria-pressed="'+String(i===run.idx)+'">'+(i+1)
+   +(run.flag[x.qid]?'🚩':(run.sel[x.qid]&&run.sel[x.qid].length===2?'✓':''))+'</button>'}).join(' ')+'</p></div>';
+ function stamp(){run.perQ[it.qid]=(run.perQ[it.qid]||0)
+  +Math.round((Date.now()-run.qStart)/1000);run.qStart=Date.now()}
+ out.querySelectorAll('[data-pf-opt]').forEach(function(b){
+  b.onclick=function(){var i=+b.dataset.pfOpt,cur=(run.sel[it.qid]||[]).slice();
+   if(!run.firstSel[it.qid]&&cur.length)run.firstSel[it.qid]=cur.slice();
+   var at=cur.indexOf(i);
+   if(at>=0)cur.splice(at,1);
+   else{if(cur.length>=2)cur.shift();cur.push(i)}
+   if(run.firstSel[it.qid]&&cur.join()!==run.firstSel[it.qid].join()
+    &&run.sel[it.qid]&&cur.join()!==run.sel[it.qid].join())run.changes++;
+   run.sel[it.qid]=cur;renderQ(out)}});
+ out.querySelectorAll('[data-pf-conf]').forEach(function(b){
+  b.onclick=function(){run.conf[it.qid]=b.dataset.pfConf;renderQ(out)}});
+ out.querySelector('[data-pf-flag]').onclick=function(){
+  run.flag[it.qid]=!run.flag[it.qid];renderQ(out)};
+ out.querySelectorAll('[data-pf-jump]').forEach(function(b){
+  b.onclick=function(){stamp();run.idx=+b.dataset.pfJump;renderQ(out)}});
+ var pv=out.querySelector('[data-pf-prev]'),nx=out.querySelector('[data-pf-next]');
+ if(pv)pv.onclick=function(){stamp();run.idx--;renderQ(out)};
+ if(nx)nx.onclick=function(){stamp();run.idx++;renderQ(out)};
+ out.querySelector('[data-pf-submit]').onclick=function(){stamp();gradeSet(out)}}
+function gradeSet(out){
+ var s=store(),now=Date.now(),correct=0,rows=[];
+ run.items.forEach(function(it){
+  var q=it.q,sel=(run.sel[it.qid]||[]).slice().sort(),
+   key=(q[2]||[]).slice().sort();
+  var ok=sel.join()===key.join()&&sel.length===2;
+  if(ok)correct++;
+  var conf=run.conf[it.qid]||'unsure',sec=run.perQ[it.qid]||0;
+  var first=(run.firstSel[it.qid]||sel).slice().sort();
+  var changed=first.join()!==sel.join();
+  s.ledger[it.qid]={first:now,seenAt:now,src:'proof-set',format:'mc',
+   outcome:ok?1:0,conf:conf,sec:sec,fam:it.fam,fp:it.fp,pool:it.pool,
+   flagged:!!run.flag[it.qid],changed:changed,
+   changeHelped:changed?(ok&&first.join()!==key.join()):null};
+  s.timed.push({t:now,format:'mc',sec:sec,ok:ok,conf:conf,
+   flagged:!!run.flag[it.qid],changed:changed,
+   changeHelped:s.ledger[it.qid].changeHelped,qid:it.qid});
+  gateCredit(s,it.fam,'mc',ok,sec<=150);
+  rows.push({it:it,ok:ok,sel:sel,key:key,conf:conf,sec:sec})});
+ if(s.timed.length>2000)s.timed=s.timed.slice(-2000);
+ save(s);
+ var cw=rows.filter(function(r){return !r.ok&&r.conf==='sure'});
+ out.innerHTML='<div class="fb"><h3>Proof result: '+correct+' / '
+  +rows.length+' exact</h3><p>Recorded in the exposure ledger — these items '
+  +'and their variant families can never count as unseen again. Answer '
+  +'changes: '+run.changes+'. Confident-wrong: '+cw.length
+  +(cw.length?' — those doctrines reopened their delayed gate and belong '
+   +'in Repair first.':'')+'</p></div>'
+  +rows.map(function(r,i){return '<div class="fb"><b>'+(i+1)+'. '
+   +(r.ok?'✓':'✗')+' '+esc(r.it.q[4])+'</b> · '+r.sec+'s · confidence '
+   +esc(r.conf)+'<p>'+esc(r.it.q[0])+'</p><p>Your picks: '
+   +(r.sel.map(function(x){return 'ABCDEF'[x]}).join(', ')||'none')
+   +' · Correct: '+r.key.map(function(x){return 'ABCDEF'[x]}).join(', ')
+   +'</p><p>'+esc(r.it.q[3]||'')+'</p></div>'}).join('');
+ run=null}
+
+/* ---- Build 2 view ---- */
+function gatesView(body){
+ var s=store();syncLedger(s);
+ var rr=ls('bf-rr-v1')||{},concepts={};
+ Object.keys(rr.items||{}).forEach(function(ck){concepts[ck]=1});
+ Object.keys(s.gates).forEach(function(ck){concepts[ck]=1});
+ var keys=Object.keys(concepts),now=Date.now();
+ var rows=keys.map(function(ck){var g=s.gates[ck]||{stage:0,passed:[],
+   evidence:[],formats:{},timedOk:false};
+  return {ck:ck,g:g,status:gateStatus(g)}});
+ rows.sort(function(a,b){return (a.g.nextDue||9e15)-(b.g.nextDue||9e15)});
+ var due=rows.filter(function(r){return r.g.nextDue&&r.g.nextDue<=now});
+ var mastered=rows.filter(function(r){return r.status.indexOf('MASTERED')===0});
+ var reopened=rows.filter(function(r){return r.g.reopened});
+ save(s);
+ body.innerHTML='<div class="fb"><p>Mastery is earned only by delayed '
+  +'(1/3/7/14/30/60-day), unseen, timed success in at least two formats. '
+  +'Same-day repeats never advance a gate. A delayed miss reopens mastery '
+  +'and resets to the 1-day gate. Evidence counts are shown, not false '
+  +'precision.</p><p><b>'+keys.length+'</b> concepts tracked · <b>'
+  +mastered.length+'</b> mastered by this standard · <b>'+due.length
+  +'</b> gates due now · <b>'+reopened.length+'</b> reopened.</p></div>'
+  +(rows.length?'<table><tr><th>Concept</th><th>Status</th><th>Evidence</th><th>Next gate</th></tr>'
+   +rows.slice(0,60).map(function(r){var p=r.ck.split(':');
+     return '<tr><td>'+esc(subjName(p[0]))+' L'+esc(p[1])+' — '
+      +esc(p.slice(2).join(':'))+'</td><td>'+esc(r.status)+'</td><td>'
+      +(r.g.evidence||[]).length+' attempt(s), '+(r.g.passed||[]).length
+      +' gate pass(es)</td><td>'+(r.g.nextDue?fmtDate(r.g.nextDue)
+       +(r.g.nextDue<=now?' (due)':''):'—')+'</td></tr>'}).join('')
+   +'</table>'+(rows.length>60?'<p>Showing 60 soonest-due of '+rows.length+'.</p>':'')
+   :'<p>No concepts tracked yet — run an unseen proof set or today’s queue.</p>')}
+
+/* ---- Build 3 view ---- */
+function timedView(body){
+ var s=store(),log=s.timed||[];
+ var bands=[['MC select-two',100],['Integrated set',24*60],['Short answer',6*60],
+  ['Medium / IRAC',15*60],['Essay',30*60],['Performance',60*60],['Oral teach-back',3*60]];
+ function stats(fmt){var a=log.filter(function(x){return x.format===fmt});
+  if(!a.length)return null;
+  var ok=a.filter(function(x){return x.ok}).length;
+  var sec=a.reduce(function(x,y){return x+(y.sec||0)},0)/a.length;
+  return {n:a.length,pct:Math.round(100*ok/a.length),sec:Math.round(sec)}}
+ var flagged=log.filter(function(x){return x.flagged});
+ var changed=log.filter(function(x){return x.changed});
+ var helped=changed.filter(function(x){return x.changeHelped}).length;
+ var hurt=changed.filter(function(x){return x.changeHelped===false}).length;
+ var cw=log.filter(function(x){return x.conf==='sure'&&!x.ok});
+ var byConf={};['guess','unsure','sure'].forEach(function(c){
+  var a=log.filter(function(x){return x.conf===c});
+  byConf[c]=a.length?Math.round(100*a.filter(function(x){return x.ok}).length/a.length)+'% of '+a.length:'—'});
+ var fast=log.filter(function(x){return x.format==='mc'&&x.sec<=80});
+ var slow=log.filter(function(x){return x.format==='mc'&&x.sec>150});
+ function acc(a){return a.length?Math.round(100*a.filter(function(x){return x.ok}).length/a.length)+'% of '+a.length:'—'}
+ body.innerHTML='<div class="fb"><p>Pace bands are BarForge heuristics. '
+  +'Early ≤80s · on pace 81–115s · danger &gt;115s per MC — flag, move, '
+  +'return with fresh eyes.</p></div>'
+  +'<table><tr><th>Format</th><th>Target</th><th>Your proof record</th></tr>'
+  +bands.map(function(b){var key=b[0].indexOf('MC')===0?'mc'
+    :b[0].toLowerCase().split(' ')[0];var st=stats(key);
+    return '<tr><th>'+esc(b[0])+'</th><td>'+(b[1]>=120?Math.round(b[1]/60)+' min':b[1]+' sec')
+     +'</td><td>'+(st?st.pct+'% · avg '+st.sec+'s · n='+st.n:'no proof attempts yet')
+     +'</td></tr>'}).join('')+'</table>'
+  +'<div class="fb"><h3>Calibration &amp; decisions (proof sets)</h3>'
+  +'<p>Accuracy by confidence — Guessing: '+byConf.guess+' · Unsure: '
+  +byConf.unsure+' · Sure: '+byConf.sure+'.</p>'
+  +'<p>Confident-wrong: <b>'+cw.length+'</b> (highest-value repair). '
+  +'Flagged items: '+flagged.length+' ('+acc(flagged)+' correct). '
+  +'Answer changes: '+changed.length+' — helped '+helped+', hurt '+hurt+'.</p>'
+  +'<p>MC accuracy fast (≤80s): '+acc(fast)+' · slow (&gt;150s): '+acc(slow)
+  +' — the gap is your time-pressure breaking point.</p></div>'}
+
+/* ---- Build 4: per-concept depth from existing data ---- */
+function anchorName(ref){
+ if(/^Rule/.test(ref))return 'Federal Rules of Civil Procedure';
+ if(/^FRE/.test(ref))return 'Federal Rules of Evidence';
+ if(/^CPLR/.test(ref))return 'NY Civil Practice Law and Rules';
+ if(/^UCC/.test(ref))return 'Uniform Commercial Code';
+ if(/^RPL/.test(ref))return 'NY Real Property Law';
+ if(/^DRL/.test(ref))return 'NY Domestic Relations Law';
+ if(/^BCL/.test(ref))return 'NY Business Corporation Law';
+ if(/^§/.test(ref))return 'U.S. Code section';
+ return 'named in the chunk text'}
+function depthView(body){
+ var cur='civpro';
+ function render(){
+  var qt=(window.BF_QUICKTIPS||{})[cur]||{chunks:[],flows:[],ny:''};
+  var rr=ls('bf-rr-v1')||{},nb=rr.notebook||{};
+  body.innerHTML='<p>Built from your existing Quick Tips chunks/flows and '
+   +'mistake notebook — BarForge-created study scaffolding, not new '
+   +'authored doctrine and not official.</p>'+subjSelect('bf-pf-dsubj',cur)
+   +qt.chunks.map(function(c,ci){
+     var flow=qt.flows[ci%Math.max(1,qt.flows.length)];
+     var text=c[0]+' '+c[1].join(' ');
+     var refs=text.match(/(Rule \d+(?:\([a-z0-9]+\))?|FRE \d+|CPLR \d+|UCC [0-9]+-[0-9]+|RPL [0-9]+(?:-[a-z])?|DRL \d+|BCL \d+|§ ?\d+[a-z]?)/g)||[];
+     var trap=null;Object.keys(nb).forEach(function(id){var e=nb[id];
+      if(!trap&&e.trap&&c[0].toLowerCase().indexOf(
+       String(e.topic||'').toLowerCase().split(' ')[0])>=0)trap=e.trap});
+     var faded=c[1][0]?c[1][0].replace(/\b\d[\d,]*\b/g,'____')
+      .replace(/\b(must|never|always|only|not)\b/gi,'____'):'';
+     return '<div class="fb"><h3>'+esc(c[0])+'</h3>'
+      +'<p><b>Why / rule:</b> '+esc(c[1].join(' · '))+'</p>'
+      +(flow?'<p><b>Diagram ('+esc(flow[0])+'):</b><br>'
+       +flow[1].map(esc).join('<br>↓<br>')+'</p>':'')
+      +(faded?'<p><b>Faded example — fill the blanks from memory:</b> '
+       +esc(faded)+' <button data-pf-reveal="'+ci+'">Reveal</button> '
+       +'<span id="bf-pf-fade-'+ci+'" hidden>'+esc(c[1][0])+'</span></p>':'')
+      +(refs.length?'<p><b>Anchors:</b> '+refs.slice(0,6).map(function(r){
+        return esc(r+' — '+anchorName(r))}).join(' · ')+'</p>':'')
+      +'<p><b>Trap:</b> '+esc(trap||'The tempting wrong answer flips one '
+       +'element or applies the rule where an exception controls — name the '
+       +'controlling fact before choosing. (BarForge-created prompt)')+'</p>'
+      +(qt.ny?'<p><b>NY note:</b> '+esc(qt.ny)+'</p>':'')+'</div>'}).join('');
+  body.querySelector('#bf-pf-dsubj').onchange=function(e){
+   cur=e.target.value;render()};
+  body.querySelectorAll('[data-pf-reveal]').forEach(function(b){
+   b.onclick=function(){var el=body.querySelector('#bf-pf-fade-'
+    +b.dataset.pfReveal);if(el)el.hidden=false}})}
+ render()}
+
+/* ---- Build 5: item-quality audit flags (no bank rewrite) ---- */
+function qualityView(body){
+ var s=store();
+ body.innerHTML='<p>Audits one subject bank for tells and weak explanations. '
+  +'Flags only — the bank is never rewritten here, and flagged items still '
+  +'count as exposed once seen. No independent legal review has validated '
+  +'the full banks.</p>'+subjSelect('bf-pf-qsubj','civpro')
+  +'<div class="row"><button id="bf-pf-qaudit">🔎 Audit this subject</button></div>'
+  +'<div id="bf-pf-qout">'+(s.quality?qualityHtml(s.quality):'')+'</div>';
+ body.querySelector('#bf-pf-qaudit').onclick=function(){
+  var k=body.querySelector('#bf-pf-qsubj').value;
+  var out=body.querySelector('#bf-pf-qout');out.innerHTML='<p>Loading + auditing…</p>';
+  loadBank(k,function(bank){
+   var n=0,longest=0,absol=0,shortExp=0,dup=0,pos=[0,0,0,0,0,0],fps={},flags=[];
+   Object.keys(bank).forEach(function(num){
+    (bank[num]||[]).forEach(function(q,i){
+     n++;var qid=k+':'+num+':'+(i+1),issues=[];
+     var opts=q[1]||[],key=q[2]||[];
+     key.forEach(function(x){if(pos[x]!=null)pos[x]++});
+     var cl=key.reduce(function(a,x){return a+String(opts[x]||'').length},0)
+      /Math.max(1,key.length);
+     var wl=opts.filter(function(_,x){return key.indexOf(x)<0})
+      .reduce(function(a,o){return a+String(o).length},0)
+      /Math.max(1,opts.length-key.length);
+     if(cl>wl*1.35){longest++;issues.push('longest-correct tell')}
+     if(opts.some(function(o,x){return key.indexOf(x)<0
+      &&/\b(always|never|all|none|only|must)\b/i.test(o)})){
+      absol++;issues.push('absolute term in distractor')}
+     if(String(q[3]||'').length<300){shortExp++;
+      issues.push('explanation <300 chars')}
+     var f=fp(q[0]);if(fps[f]){dup++;issues.push('duplicate fingerprint of '+fps[f])}
+     else fps[f]=qid;
+     if(issues.length&&flags.length<40)flags.push({qid:qid,topic:q[4],
+      issues:issues})})});
+   var q={at:Date.now(),subj:k,n:n,longest:longest,absol:absol,
+    shortExp:shortExp,dup:dup,pos:pos,flags:flags};
+   var s2=store();s2.quality=q;save(s2);
+   out.innerHTML=qualityHtml(q)})}}
+function qualityHtml(q){
+ function pct(x){return q.n?Math.round(1000*x/q.n)/10+'%':'—'}
+ return '<div class="fb"><h3>'+esc(subjName(q.subj))+' — '+q.n
+  +' items audited '+fmtDate(q.at)+'</h3>'
+  +'<p>Longest-correct tell: '+q.longest+' ('+pct(q.longest)+') · '
+  +'absolute-term distractors: '+q.absol+' ('+pct(q.absol)+') · '
+  +'explanations &lt;300 chars: '+q.shortExp+' ('+pct(q.shortExp)+') · '
+  +'duplicate fingerprints: '+q.dup+' ('+pct(q.dup)+').</p>'
+  +'<p>Correct-answer positions A–F: '+q.pos.join(' · ')+'.</p>'
+  +q.flags.slice(0,15).map(function(f){return '<p>⚑ '+esc(f.qid)+' — '
+   +esc(f.topic)+': '+esc(f.issues.join('; '))+'</p>'}).join('')
+  +'</div>'}
+
+/* ---- Build 6: all-format proof ---- */
+var FORMATS=[['integrated','Integrated set','One scenario, several doctrines in sequence. List every issue in order, then resolve each. Stop when the next point stops scoring.',24],
+ ['short','Short answer','Rule → controlling fact → conclusion. 60–140 words, closed book.',6],
+ ['medium','Medium answer','Issue list first minute, then IRAC per issue. 220–420 words.',15],
+ ['essay','Essay / IRAC','Full IRAC per issue, counter-argument, NY flag last. Conclusion per issue.',30],
+ ['performance','Performance task','Plan first (task, rules, math), then draft the memo/clauses/advice. Leave 5 minutes to re-read the task.',60],
+ ['oral','Oral teach-back','Say the rule, the trigger facts, the trap and one flip-one-fact variant out loud, as if teaching. Then type what you said (or self-grade).',3]];
+function formatsView(body){
+ var s=store();
+ body.innerHTML='<p>BarForge-created prompts from your Quick Tips — not '
+  +'official tasks. Self-graded against the rubric; evidence feeds the '
+  +'delayed gates. For the full simulator use Exam (integrated / '
+  +'performance / 3-hour section already live there).</p>'
+  +'<div class="row">'+FORMATS.map(function(f){
+    var rec=s.formats[f[0]]||{};
+    return '<button data-pf-fmt="'+f[0]+'">'+f[1]+' · '+f[3]+' min'
+     +(rec.n?' · done ×'+rec.n:'')+'</button>'}).join('')+'</div>'
+  +'<div class="row"><button data-pf-sim="iqs">Open existing Integrated set (Exam)</button>'
+  +'<button data-pf-sim="pt">Open existing Performance task (Exam)</button>'
+  +'<button data-pf-sim="full">Open existing Full NextGen section (Exam)</button></div>'
+  +'<div id="bf-pf-fout"></div>';
+ body.querySelectorAll('[data-pf-sim]').forEach(function(b){
+  b.onclick=function(){if(window.BF_NG&&window.BF_NG.simStart)
+   window.BF_NG.simStart(b.dataset.pfSim)}});
+ body.querySelectorAll('[data-pf-fmt]').forEach(function(b){
+  b.onclick=function(){formatRun(body,b.dataset.pfFmt)}})}
+function formatRun(body,fmtId){
+ var f=FORMATS.filter(function(x){return x[0]===fmtId})[0];
+ var k=ORDER[Math.floor(Math.random()*ORDER.length)];
+ var qt=(window.BF_QUICKTIPS||{})[k]||{chunks:[],flows:[],ny:''};
+ var chunk=qt.chunks[Math.floor(Math.random()*Math.max(1,qt.chunks.length))]
+  ||['Doctrine',[]];
+ var flow=qt.flows[Math.floor(Math.random()*Math.max(1,qt.flows.length))];
+ var out=body.querySelector('#bf-pf-fout'),t0=Date.now();
+ out.innerHTML='<div class="fb"><h3>'+esc(f[1])+' — '+esc(subjName(k))
+  +': '+esc(chunk[0])+'</h3><p>'+esc(f[2])+'</p>'
+  +'<p>Target '+f[3]+' min · timer running. Closed book: no chunk, no '
+  +'outline until you submit.</p>'
+  +(fmtId==='oral'?'<div class="row"><button id="bf-pf-speak">🔊 Hear the prompt</button></div>':'')
+  +'<textarea id="bf-pf-ftext" placeholder="Write here… (oral: type what you said)"></textarea>'
+  +'<div class="row"><button id="bf-pf-fsubmit">Submit + reveal rubric</button></div>'
+  +'<div id="bf-pf-fgrade"></div></div>';
+ var sp=out.querySelector('#bf-pf-speak');
+ if(sp)sp.onclick=function(){try{
+  var u=new SpeechSynthesisUtterance('Teach back: '+chunk[0]+'. '
+   +'State the rule, trigger facts, trap, and one changed fact.');
+  speechSynthesis.cancel();setTimeout(function(){speechSynthesis.speak(u)},60);
+ }catch(e){}};
+ out.querySelector('#bf-pf-fsubmit').onclick=function(){
+  var sec=Math.round((Date.now()-t0)/1000);
+  var words=(out.querySelector('#bf-pf-ftext').value.trim().match(/\S+/g)||[]).length;
+  var g=out.querySelector('#bf-pf-fgrade');
+  g.innerHTML='<p><b>Rubric / model points:</b> '+esc(chunk[1].join(' · '))
+   +(flow?'<br><b>Flow:</b> '+flow[1].map(esc).join(' → '):'')
+   +(qt.ny?'<br><b>NY:</b> '+esc(qt.ny):'')
+   +'<br>Time '+Math.floor(sec/60)+'m '+('0'+sec%60).slice(-2)+'s · '
+   +words+' words. Grade honestly:</p>'
+   +'<div class="row">'+[['1','✓ Got it'],['0.5','◐ Partial'],['0','✗ Missed']]
+     .map(function(x){return '<button data-pf-grade="'+x[0]+'">'+x[1]+'</button>'}).join('')
+   +'</div><p id="bf-pf-fdone"></p>';
+  g.querySelectorAll('[data-pf-grade]').forEach(function(b){
+   b.onclick=function(){
+    var earned=parseFloat(b.dataset.pfGrade),s=store();
+    var rec=s.formats[fmtId]||{n:0,last:null,earned:0};
+    rec.n++;rec.last=Date.now();rec.earned+=earned;s.formats[fmtId]=rec;
+    s.timed.push({t:Date.now(),format:fmtId,sec:sec,ok:earned===1,
+     conf:'unsure',flagged:false,changed:false});
+    gateCredit(s,k+':0:'+chunk[0],fmtId,earned===1,sec<=f[3]*60*1.25);
+    save(s);
+    g.querySelector('#bf-pf-fdone').textContent=
+     'Recorded as '+f[1]+' proof evidence for '+chunk[0]
+     +' (delayed gates updated). '+(earned<1
+      ?'Missed/partial reopens that concept — repair before re-proving.':'');
+   }});
+ }}
+
+
+/* ---- Build 7: reliability — export/import merge + offline ---- */
+function exportPayload(s){
+ var data={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+  if(k&&k.indexOf('bf-')===0)data[k]=localStorage.getItem(k)}
+ return JSON.stringify({app:'barforge-website-proof',v:1,t:Date.now(),
+  proof:s,data:data})}
+function mergeProof(cur,inc){
+ if(!inc||typeof inc!=='object')return cur;
+ Object.keys(inc.ledger||{}).forEach(function(id){
+  var a=cur.ledger[id],b=inc.ledger[id];
+  if(!a)cur.ledger[id]=b;
+  else{ /* earliest exposure wins; never un-see an item */
+   if(b.first&&(!a.first||b.first<a.first))a.first=b.first;
+   if(b.fam&&!a.fam)a.fam=b.fam;if(b.fp&&!a.fp)a.fp=b.fp}});
+ Object.keys(inc.gates||{}).forEach(function(ck){
+  var a=gateFor(cur,ck),b=inc.gates[ck];
+  a.stage=Math.max(a.stage,b.stage||0);
+  var seen={};a.evidence.concat(b.evidence||[]).forEach(function(e){
+   seen[e.t+':'+e.format]=e});
+  a.evidence=Object.keys(seen).map(function(x){return seen[x]})
+   .sort(function(x,y){return x.t-y.t}).slice(-60);
+  Object.keys(b.formats||{}).forEach(function(f){
+   a.formats[f]=Math.max(a.formats[f]||0,b.formats[f])});
+  a.timedOk=a.timedOk||!!b.timedOk;
+  if((b.passed||[]).length>(a.passed||[]).length)a.passed=b.passed;
+  a.nextDue=a.nextDue&&b.nextDue?Math.min(a.nextDue,b.nextDue)
+   :(a.nextDue||b.nextDue||null)});
+ var tSeen={};cur.timed.concat(inc.timed||[]).forEach(function(x){
+  tSeen[x.t+':'+x.format+':'+(x.qid||'')]=x});
+ cur.timed=Object.keys(tSeen).map(function(x){return tSeen[x]})
+  .sort(function(x,y){return x.t-y.t}).slice(-2000);
+ Object.keys(inc.formats||{}).forEach(function(f){
+  var a=cur.formats[f]||{n:0,earned:0},b=inc.formats[f];
+  cur.formats[f]={n:Math.max(a.n,b.n||0),
+   earned:Math.max(a.earned||0,b.earned||0),
+   last:Math.max(a.last||0,b.last||0)||null}});
+ return cur}
+function reliabilityView(body){
+ var s=store();syncLedger(s);save(s);
+ var sw=('serviceWorker' in navigator);
+ body.innerHTML='<div class="fb"><p><b>Offline:</b> '
+  +(navigator.onLine?'online now':'OFFLINE now')+' · service worker '
+  +(sw?(navigator.serviceWorker.controller?'controlling this page (shell cached)'
+    :'supported, not yet controlling — reopen once online')
+   :'unavailable in this browser')
+  +' · videos/podcast streams still need a connection. Offline cold launch '
+  +'on your iPhone is unconfirmed until you test it.</p>'
+  +'<p><b>Cross-surface honesty:</b> app and website do not sync live. '
+  +'Exposure/gate safety across surfaces happens only when you export here '
+  +'and import there (merge, never replace). Import below merges proof '
+  +'data; other progress keys are restored only if absent on this device, '
+  +'so a merge cannot clobber newer local progress.</p></div>'
+  +'<div class="row"><button id="bf-pf-export">⬇ Export proof + progress (JSON)</button>'
+  +'<button id="bf-pf-copy">Copy export</button></div>'
+  +'<textarea id="bf-pf-io" placeholder="Paste an export here to merge-import…"></textarea>'
+  +'<div class="row"><button id="bf-pf-import">Merge-import (keeps earliest exposure, furthest gate)</button></div>'
+  +'<p id="bf-pf-iomsg"></p>';
+ var msg=body.querySelector('#bf-pf-iomsg');
+ body.querySelector('#bf-pf-export').onclick=function(){
+  var blob=new Blob([exportPayload(store())],{type:'application/json'});
+  var a=d.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='barforge-proof-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();msg.textContent='Exported. Import it on the other surface to merge exposure ledgers.'};
+ body.querySelector('#bf-pf-copy').onclick=function(){
+  var ta=body.querySelector('#bf-pf-io');ta.value=exportPayload(store());
+  ta.select();try{document.execCommand('copy')}catch(e){}
+  msg.textContent='Export copied into the box.'};
+ body.querySelector('#bf-pf-import').onclick=function(){
+  try{var parsed=JSON.parse(body.querySelector('#bf-pf-io').value);
+   var cur=store();syncLedger(cur);
+   var before=Object.keys(cur.ledger).length;
+   mergeProof(cur,parsed.proof||null);
+   var restored=0;
+   Object.keys(parsed.data||{}).forEach(function(k){
+    if(k.indexOf('bf-')===0&&k!=='bf-proof-v1'
+     &&localStorage.getItem(k)==null
+     &&typeof parsed.data[k]==='string'){
+     localStorage.setItem(k,parsed.data[k]);restored++}});
+   save(cur);
+   msg.textContent='Merged: ledger '+before+' → '
+    +Object.keys(cur.ledger).length+' exposed items; '+restored
+    +' absent progress key(s) restored; nothing local overwritten.';
+  }catch(e){msg.textContent='Import failed — that was not a BarForge proof export.'}}}
+
+/* ---- Build 8: governance — visible-choice audit ---- */
+function govView(body){
+ var s=store(),gov=s.gov||{};
+ var groups=['today','learn','practice','repair','exam','progress'];
+ body.innerHTML='<div class="fb"><p>Rule: zero new primary cards/tabs/lists; '
+  +'home/nav unchanged; proof lives inside the existing Concept mastery '
+  +'card and Exam &gt; More. Counts below are measured live as you visit '
+  +'each group (this layer records them; it adds no primary card).</p>'
+  +'<p>Home groups recorded: <b>'+(gov.home!=null?gov.home+' (limit 6)':'visit Home to measure')
+  +'</b></p></div>'
+  +'<table><tr><th>Group</th><th>Primary cards</th><th>More cards</th><th>Verdict</th></tr>'
+  +groups.map(function(g){var r=gov[g];
+    return '<tr><td>'+g+'</td><td>'+(r?r.primary:'not visited yet')
+     +'</td><td>'+(r?r.more:'—')+'</td><td>'
+     +(r?(r.primary<=4?'✓ within limit':'⚠ over 4 primary'):'—')+'</td></tr>'}).join('')
+  +'</table><div class="fb"><p>Resume integrity: Continue / Start Over '
+  +'prompt API '+(window.BF_NG&&window.BF_NG.promptResume?'present ✓':'not found ⚠')
+  +' · Mistakes-Only never-repeat and exact resume are owned by the '
+  +'existing layers and untouched here (own key bf-proof-v1 only). '
+  +'Seeded-partial entry tests run in the headless audit before publish.</p></div>'}
+function recordGov(){
+ var m=main();if(!m)return;
+ var home=m.querySelectorAll('.bf-ng-home [data-ng-group]').length;
+ var pill=m.querySelector('.bf-ng .pill');
+ var s=null;
+ if(home){s=store();if(s.gov.home!==home){s.gov.home=home;save(s)}return}
+ if(!pill)return;
+ var label=pill.textContent.toLowerCase();
+ var groups=['today','learn','practice','repair','exam','progress'];
+ for(var i=0;i<groups.length;i++){
+  if(label.indexOf(groups[i])<0)continue;
+  var grid=m.querySelector('.bf-ng-grid');
+  if(!grid||grid.closest('details'))return;
+  var primary=grid.querySelectorAll('.bf-ng-card').length;
+  var moreEl=m.querySelector('details.bf-ng-more .bf-ng-grid');
+  var more=moreEl?moreEl.querySelectorAll('.bf-ng-card').length:0;
+  s=store();var prev=s.gov[groups[i]];
+  if(!prev||prev.primary!==primary||prev.more!==more){
+   s.gov[groups[i]]={primary:primary,more:more};save(s)}
+  return}}
+
+/* ---- view router + injection (no new primary cards) ---- */
+function proofView(mode){
+ var m=main();if(!m)return;mode=mode||'set';
+ var titles={set:['Unseen proof set','Delayed, unseen, timed — or it does not count as mastery.'],
+  gates:['Delayed gates','1/3/7/14/30/60-day proof with evidence counts.'],
+  timed:['Timed calibration','Pace bands, flag/return, answer-change and confident-wrong analytics.'],
+  depth:['Concept depth','Why, diagram, faded example, anchor, trap, NY — from existing data, labelled created.'],
+  quality:['Item quality','Tell and explanation audit flags. No bank rewrite.'],
+  formats:['All-format proof','Integrated, short, medium, essay, performance, oral.'],
+  reliability:['Export / offline','Merge-safe portability and honest offline status.'],
+  gov:['Choice audit','Visible-choice governance, measured live.']};
+ var t=titles[mode]||titles.set;
+ m.innerHTML=head(t[0],t[1]);wireHead(m,mode);
+ var body=m.querySelector('#bf-pf-body');
+ ({set:setView,gates:gatesView,timed:timedView,depth:depthView,
+   quality:qualityView,formats:formatsView,reliability:reliabilityView,
+   gov:govView}[mode]||setView)(body);
+ var p=d.querySelector('.bf28');if(p)p.scrollTop=0}
+window.BF_PROOF1000={open:proofView,store:store,syncLedger:syncLedger,
+ mergeProof:mergeProof,gateCredit:gateCredit,fp:fp,reserveQid:reserveQid};
+
+function inject(){
+ var m=main();if(!m)return;recordGov();
+ /* inside existing Concept mastery view */
+ var cm=m.querySelector('.bf-cm');
+ if(cm&&!cm.querySelector('[data-pf-entry]')){
+  var sec=d.createElement('div');sec.className='bf-pf';
+  sec.innerHTML='<div class="fb"><b>🛡 Proof — delayed · unseen · timed</b>'
+   +'<p>Exposure ledger, protected reserve, delayed gates, timed '
+   +'calibration, concept depth, item quality, all-format proof, '
+   +'merge export, choice audit.</p>'
+   +'<button data-pf-entry="1">Open proof modes</button></div>';
+  cm.insertBefore(sec,cm.children[2]||null);
+  sec.querySelector('[data-pf-entry]').onclick=function(){proofView('set')}}
+ /* one plain button inside Exam > More (not a card) */
+ var pill=m.querySelector('.bf-ng .pill');
+ if(pill&&pill.textContent.indexOf('Exam')>=0){
+  var more=m.querySelector('details.bf-ng-more');
+  if(more&&!more.querySelector('[data-pf-exam]')){
+   var b=d.createElement('button');b.setAttribute('data-pf-exam','1');
+   b.textContent='🛡 Proof modes — unseen set · gates · formats';
+   b.onclick=function(){proofView('set')};
+   more.appendChild(b)}}}
+var timer=null;
+new MutationObserver(function(){
+ if(timer)return;
+ timer=setTimeout(function(){timer=null;inject()},180);
+}).observe(d.documentElement,{childList:true,subtree:true});
+/* keep the ledger current as answers land elsewhere on this device */
+setInterval(function(){try{var s=store();
+ if(syncLedger(s))save(s)}catch(e){}},25000);
+})();
