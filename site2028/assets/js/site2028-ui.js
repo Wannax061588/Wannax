@@ -5172,3 +5172,260 @@ window.addEventListener('click',function(e){
  promptResume(info,proceed,function(){info.startOver();proceed()});
 },true);
 })();
+
+/* ===== BarForge Concept Mastery — gap-fill only (website, 2026-12-29) =====
+   Audit vs Gio's concept-mastery list: gist/why/elements/trigger/non-example/
+   flip/confusable/contrast/flowchart/timeline/diagram/blank-outline/teach-back/
+   cloze/mnemonic/Remember-It/palace/chunk-ladders/worked/completion/independent/
+   feedback/controlling/distractor/root-cause/mistake->flashcard-outline-
+   blackletter/spaced/interleave/blocked/adaptive/prereq/mastery/weakness/
+   confident-wrong/calibration/forgetting/due/gain/mastered-suppression/delayed-
+   timed transfer/checklist/exception/burden/remedy/defense/NY-fed/quicktips/
+   one-screen/audio/voice/listen/search/today/15-5/evening-sleep/continue-
+   startover/mistakes-only/no-repeat/simulator/integrated/performance/grader-
+   missing-model/IRAC/short-medium/research/drafting/counseling/readiness/
+   forecasts/combined-cards/offline/export/natural-voice/zero-decision are
+   already live (Study System + Retrieval-Repair + NextGen + voice layers).
+   Genuine partial gaps filled here, ONE combined card in Learn > More, modes
+   inside: (1) subject x lecture mastery heatmap (only misses-per-day existed),
+   (2) speed targets per format + personal pace timer (only ~100s MC existed),
+   (3) notebook search (global search covered tips/lectures/podcasts, not the
+   mistake notebook), (4) rule/statute anchors always number + NAME (anchor
+   lines showed bare numbers). Read-only over progress/notebook; own key
+   bf-cm-v1 for pace log only. Essentials/progress/resume untouched. */
+(function(){
+var d=document;
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function main(){var p=d.querySelector('.bf28');return p?p.querySelector('#bf28main'):null}
+var ORDER=['civpro','contracts','torts','busassoc','crim','evidence','conlaw','property','family'];
+var NAMES={
+'Rule 4':'Summons / service of process','Rule 8':'General rules of pleading',
+'Rule 11':'Signing pleadings — sanctions','Rule 12':'Defenses and objections (motion to dismiss)',
+'Rule 13':'Counterclaim and crossclaim','Rule 14':'Third-party practice (impleader)',
+'Rule 15':'Amended and supplemental pleadings','Rule 19':'Required joinder of parties',
+'Rule 20':'Permissive joinder of parties','Rule 23':'Class actions',
+'Rule 26':'Duty to disclose — discovery scope','Rule 33':'Interrogatories',
+'Rule 34':'Production of documents / ESI','Rule 36':'Requests for admission',
+'Rule 37':'Failure to make disclosures — discovery sanctions','Rule 41':'Dismissal of actions',
+'Rule 54':'Judgment and costs','Rule 56':'Summary judgment','Rule 59':'New trial',
+'Rule 60':'Relief from a judgment or order','Rule 65':'Injunctions and restraining orders',
+'FRE 401':'Test for relevant evidence','FRE 402':'General admissibility of relevant evidence',
+'FRE 403':'Excluding relevant evidence — prejudice balancing','FRE 404':'Character evidence',
+'FRE 406':'Habit / routine practice','FRE 407':'Subsequent remedial measures',
+'FRE 408':'Compromise offers and negotiations','FRE 409':'Offers to pay medical expenses',
+'FRE 410':'Pleas and plea discussions','FRE 411':'Liability insurance',
+'FRE 602':'Personal knowledge (need for)','FRE 607':'Who may impeach a witness',
+'FRE 608':'Witness character for truthfulness','FRE 609':'Impeachment by criminal conviction',
+'FRE 613':'Witness prior statements','FRE 701':'Opinion testimony by lay witnesses',
+'FRE 702':'Testimony by expert witnesses','FRE 703':'Bases of an expert opinion',
+'FRE 801':'Hearsay definitions and exclusions','FRE 802':'The rule against hearsay',
+'FRE 803':'Hearsay exceptions — availability immaterial',
+'FRE 804':'Hearsay exceptions — declarant unavailable',
+'FRE 901':'Authenticating or identifying evidence','FRE 1002':'Best evidence — requirement of the original',
+'UCC 2-207':'Battle of the forms','UCC 2-314':'Implied warranty of merchantability',
+'UCC 2-601':'Buyer rights on nonconforming goods (perfect tender)',
+'RPL 235-b':'Warranty of habitability (NY)','DRL 236':'Equitable distribution (NY)',
+'BCL 717':'Director duty of care (NY)','BCL 720':'Action against directors/officers (NY)',
+'§ 1331':'Federal-question jurisdiction','§ 1332':'Diversity jurisdiction',
+'§ 1367':'Supplemental jurisdiction','§ 1441':'Removal of civil actions',
+'§ 1983':'Civil action for deprivation of rights'};
+function nameOf(ref){var r=String(ref).replace(/\s+/g,' ').replace('§','§ ').trim();
+ if(NAMES[r])return NAMES[r];
+ var base=r.replace(/\([a-z0-9]+\)$/,'').trim();if(NAMES[base])return NAMES[base];
+ if(/^CPLR/.test(r))return 'NY Civil Practice Law and Rules';
+ if(/^UCC/.test(r))return 'Uniform Commercial Code';
+ if(/^FRE/.test(r))return 'Federal Rules of Evidence';
+ if(/^Rule/.test(r))return 'Federal Rules of Civil Procedure';
+ if(/^RPL/.test(r))return 'NY Real Property Law';
+ if(/^DRL/.test(r))return 'NY Domestic Relations Law';
+ if(/^BCL/.test(r))return 'NY Business Corporation Law';
+ return 'name in the chunk text'}
+function withName(ref){return ref+' — '+nameOf(ref)}
+
+var css='.bf-cm .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}'
++'.bf-cm input[type=search]{width:100%;box-sizing:border-box;min-height:48px;font-size:16px;border-radius:10px;padding:10px;border:2px solid #c9a227;background:#fff;color:#0a1e3f;margin:4px 0}'
++'.bf-cm .fb{background:#ffffff14;border:1px solid #c9a22766;border-radius:14px;padding:14px;margin:12px 0;line-height:1.6}'
++'.bf-cm table{width:100%;border-collapse:collapse;margin:8px 0}.bf-cm td,.bf-cm th{border:1px solid #c9a22766;padding:8px;text-align:left;vertical-align:top}'
++'.bf-cm .heat{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 10px}'
++'.bf-cm .cell{min-width:44px;min-height:44px;border-radius:8px;border:1px solid #c9a22766;color:#0a1e3f;font-weight:700;padding:2px}'
++'.bf-cm .c0{background:#e8e4d8}.bf-cm .c1{background:#f3b8b8}.bf-cm .c2{background:#f6d38a}'
++'.bf-cm .c3{background:#bfe3b4}.bf-cm .c4{background:#5da85d;color:#fff}.bf-cm .cp{background:#efe9d6}'
++'.bf-cm [aria-pressed="true"]{background:#c9a227;color:#0a1e3f}';
+var st=d.createElement('style');st.textContent=css;d.head.appendChild(st);
+
+/* ---- mode 1: mastery heatmap (read-only over lecture progress) ---- */
+function heatHtml(){
+ var lp=window.BF_LECTURE_PARTNERS,prog=ls('bf-lecture-progress-v1')||{},weak=[];
+ if(!lp)return '<p>Lecture data still loading — reopen in a moment.</p>';
+ var html='<p>One cell per lecture. Colour = score once at least 5 answered; '
+  +'pale = started, grey = untouched. Tap a cell to open that lecture '
+  +'(the lecture picker shows Continue where you left off).</p>'
+  +'<p><span class="cell c1" style="display:inline-block">&lt;50%</span> '
+  +'<span class="cell c2" style="display:inline-block">50–69%</span> '
+  +'<span class="cell c3" style="display:inline-block">70–89%</span> '
+  +'<span class="cell c4" style="display:inline-block">90%+</span> '
+  +'<span class="cell cp" style="display:inline-block">started</span> '
+  +'<span class="cell c0" style="display:inline-block">new</span></p>';
+ ORDER.forEach(function(k){var v=lp.subjects[k];if(!v)return;
+  html+='<h3>'+esc(v.name)+'</h3><div class="heat">';
+  v.chapters.forEach(function(c){var a=(prog[k+':'+c.num]||{}).answers||{};
+   var qs=Object.keys(a),n=qs.length,sc=qs.reduce(function(x,q){return x+a[q]},0);
+   var pct=n?Math.round(100*sc/n):null,cls='c0';
+   if(n&&n<5)cls='cp';else if(pct!=null)cls=pct<50?'c1':pct<70?'c2':pct<90?'c3':'c4';
+   if(n>=5&&pct<70)weak.push({k:k,num:c.num,topic:c.topic,pct:pct,name:v.name});
+   html+='<button class="cell '+cls+'" data-cm-lec="'+k+':'+c.num+'" '
+    +'title="'+esc(v.name+' Lecture '+c.num+' — '+c.topic+(pct==null?'':' · '+pct+'% of '+n))+'">'
+    +c.num+(pct!=null&&n>=5?'<br>'+pct+'%':'')+'</button>'});
+  html+='</div>'});
+ weak.sort(function(a,b){return a.pct-b.pct});
+ html+='<div class="fb"><h3>Repair first (weakest lectures)</h3>'
+  +(weak.length?weak.slice(0,3).map(function(w){return '<p>• '+esc(w.name)
+    +' Lecture '+w.num+' — '+esc(w.topic)+' ('+w.pct+'%)</p>'}).join('')
+   :'<p>No lecture under 70% with 5+ answers yet. The daily queue still '
+    +'ranks by gain/minute — this map is the picture, the queue is the plan.</p>')
+  +'</div>';
+ return html}
+
+/* ---- mode 2: speed targets per format + personal pace ---- */
+function speedHtml(){
+ var pace=ls('bf-cm-v1')||{},rd=null;
+ try{if(window.BF_NG&&window.BF_NG.readiness)rd=window.BF_NG.readiness()}catch(e){}
+ var rows=[['MC (select two)','~100 sec / question','Read the call of the question first; if stuck past 2 min, mark confidence Guess and move — one question never eats two.'],
+  ['Issue-spotting speed','5 min · list only','One line per issue, no analysis. Breadth beats depth here.'],
+  ['Short answer','6 min · 60–140 words','Rule → controlling fact → conclusion. Three to five sentences.'],
+  ['Medium answer','15 min · 220–420 words','Issue list first minute, then IRAC per issue, NY flag last.'],
+  ['IRAC builder','15 min · 200–420 words','Separate IRAC per issue; conclusion per issue, not one global ending.'],
+  ['Research / drafting / counseling','12–15 min','Plan or clauses first, prose second. Checklists in Skills drills.'],
+  ['Performance task','30 min memo · 60 min full','Rule and math before application; leave 5 min to re-read the task.'],
+  ['Integrated set','24 min','MC and writing slices share one scenario — facts you already read are free.']];
+ return '<p>Targets are BarForge study guidance (heuristics), not official '
+  +'timing. Speed comes from trigger recognition, not faster reading.</p>'
+  +(rd&&rd.avgSec?'<div class="fb"><b>Your MC pace so far:</b> ~'
+    +Math.round(rd.avgSec)+' sec/question (target ~100).</div>':'')
+  +'<table><tr><th>Format</th><th>Target</th><th>How</th></tr>'
+  +rows.map(function(r){return '<tr><th>'+esc(r[0])+'</th><td>'+esc(r[1])
+    +'</td><td>'+esc(r[2])+'</td></tr>'}).join('')+'</table>'
+  +'<div class="fb"><h3>Pace timer</h3><p>Pick a format in Practice/Exam, '
+  +'run this beside it, stop when done — last pace is remembered here.</p>'
+  +'<div class="row"><button id="bf-cm-tstart">▶ Start timer</button>'
+  +'<button id="bf-cm-tstop">⏹ Stop + save</button>'
+  +'<span id="bf-cm-tout">'+(pace.lastPace?'Last saved pace: '
+    +esc(pace.lastPace):'No pace saved yet.')+'</span></div></div>'}
+
+/* ---- mode 3: notebook search (global search never covered it) ---- */
+function notebookHtml(q){
+ var rr=ls('bf-rr-v1')||{},nb=rr.notebook||{},keys=Object.keys(nb);
+ if(!keys.length)return '<p>No notebook entries yet. Every missed question '
+  +'auto-saves here as flashcard + outline node + black-letter sentence — '
+  +'run today’s queue and this fills itself.</p>';
+ q=(q||'').toLowerCase().trim();
+ var hits=keys.map(function(k){return nb[k]}).filter(function(e){
+  if(!q)return true;
+  var hay=[e.topic,e.blackLetter,e.trap,(e.flashcard||{}).front,
+   (e.flashcard||{}).back,(e.outline||[]).join(' ')].join(' ').toLowerCase();
+  return hay.indexOf(q)>=0});
+ return '<p>'+hits.length+' of '+keys.length+' notebook entries'
+  +(q?' match “'+esc(q)+'”':'')+'.</p>'
+  +hits.slice(0,30).map(function(e){return '<div class="fb"><b>'
+   +esc(e.topic||'Doctrine')+'</b>'
+   +(e.blackLetter?'<p>Black-letter: '+esc(e.blackLetter)+'</p>':'')
+   +(e.trap?'<p>Trap: '+esc(e.trap)+'</p>':'')
+   +((e.outline&&e.outline.length)?'<p>Outline: '
+     +esc(e.outline.join(' → '))+'</p>':'')+'</div>'}).join('')
+  +(hits.length>30?'<p>Showing first 30 — narrow the search.</p>':'')}
+
+/* ---- mode 4: anchors, always number + name ---- */
+function anchorsHtml(q){
+ var qt=window.BF_QUICKTIPS||{},seen={},rows=[];
+ ORDER.forEach(function(k){var s=qt[k];if(!s)return;
+  var text=s.chunks.concat(s.flows).map(function(c){
+   return c[0]+' '+c[1].join(' ')}).join(' ')+' '+(s.ny||'');
+  var refs=text.match(/(Rule \d+(?:\([a-z0-9]+\))?|FRE \d+(?:\(\d+\))?|CPLR \d+|UCC [0-9]+-[0-9]+|RPL [0-9]+(?:-[a-z])?|DRL \d+|BCL \d+|§ ?\d+[a-z]?(?:\([a-z]\))?)/g)||[];
+  refs.forEach(function(r){var key=r.replace(/\s+/g,' ');
+   if(!seen[key]){seen[key]=1;rows.push({ref:key,subj:s.name})}})});
+ q=(q||'').toLowerCase().trim();
+ var hits=rows.filter(function(r){return !q
+  ||(r.ref+' '+nameOf(r.ref)+' '+r.subj).toLowerCase().indexOf(q)>=0});
+ hits.sort(function(a,b){return a.ref<b.ref?-1:1});
+ return '<p>Every rule/statute anchor found in Quick Tips, number always '
+  +'with its name. '+hits.length+' anchors.</p>'
+  +hits.slice(0,60).map(function(r){return '<p>⚓ <b>'+esc(withName(r.ref))
+   +'</b> · '+esc(r.subj)+'</p>'}).join('')
+  +(hits.length>60?'<p>Showing first 60 — search to narrow.</p>':'')}
+
+function conceptView(mode){
+ var m=main();if(!m)return;mode=mode||'heat';
+ var tabs=[['heat','🗺 Mastery heatmap'],['speed','⏱ Speed targets'],
+  ['notebook','📓 Notebook search'],['anchors','⚓ Anchors: number + name']];
+ m.innerHTML='<div class="bf-cm"><div class="row">'
+  +'<button data-cm-home="1">← Learn</button>'
+  +'<span class="pill">🎯 Concept mastery</span></div>'
+  +'<p>Only the gaps: everything else already lives in Today / Learn / '
+  +'Practice / Repair / Exam / Progress. Pick a mode.</p>'
+  +'<div class="row">'+tabs.map(function(t){return '<button data-cm-mode="'
+   +t[0]+'" aria-pressed="'+(mode===t[0])+'">'+t[1]+'</button>'}).join('')
+  +'</div>'
+  +((mode==='notebook'||mode==='anchors')
+    ?'<input type="search" id="bf-cm-q" placeholder="Search…" aria-label="Search">':'')
+  +'<div id="bf-cm-body"></div></div>';
+ var body=m.querySelector('#bf-cm-body');
+ function render(q){body.innerHTML=mode==='heat'?heatHtml()
+   :mode==='speed'?speedHtml():mode==='notebook'?notebookHtml(q)
+   :anchorsHtml(q);wireBody()}
+ function wireBody(){
+  body.querySelectorAll('[data-cm-lec]').forEach(function(b){
+   b.onclick=function(){var p=b.dataset.cmLec.split(':');
+    if(window.BF28LectureQuiz)window.BF28LectureQuiz(p[0],+p[1])}});
+  var ts=body.querySelector('#bf-cm-tstart'),tp=body.querySelector('#bf-cm-tstop');
+  if(ts&&tp){var t0=null;
+   ts.onclick=function(){t0=Date.now();
+    body.querySelector('#bf-cm-tout').textContent='Timing…'};
+   tp.onclick=function(){if(!t0)return;
+    var sec=Math.round((Date.now()-t0)/1000);
+    var label=Math.floor(sec/60)+'m '+('0'+sec%60).slice(-2)+'s';
+    var s=ls('bf-cm-v1')||{};s.lastPace=label+' ('+new Date().toLocaleDateString()+')';
+    ls('bf-cm-v1',s);t0=null;
+    body.querySelector('#bf-cm-tout').textContent='Saved pace: '+s.lastPace}}}
+ render('');
+ var inp=m.querySelector('#bf-cm-q');
+ if(inp)inp.addEventListener('input',function(){render(inp.value)});
+ m.querySelectorAll('[data-cm-mode]').forEach(function(b){
+  b.onclick=function(){conceptView(b.dataset.cmMode)}});
+ m.querySelector('[data-cm-home]').onclick=function(){
+  if(window.BF_NG)window.BF_NG.groupView('learn')};
+ var p=d.querySelector('.bf28');if(p)p.scrollTop=0}
+window.BF_CONCEPT_MASTERY={open:conceptView};
+
+/* ---- one combined card, Learn > More only (few choices, more hiding) ---- */
+function injectCard(){
+ var m=main();if(!m)return;
+ var pill=m.querySelector('.bf-ng .pill');
+ if(!pill||pill.textContent.indexOf('Learn')<0)return;
+ var more=m.querySelector('details.bf-ng-more .bf-ng-grid');
+ if(!more||more.querySelector('[data-cm-card]'))return;
+ var b=d.createElement('button');b.className='bf-ng-card';
+ b.setAttribute('data-cm-card','1');
+ b.innerHTML='<b>🎯 Concept mastery</b><span>Heatmap · speed targets · '
+  +'notebook search · anchors with names</span>';
+ b.onclick=function(){conceptView('heat')};
+ more.appendChild(b)}
+
+/* ---- anchor lines anywhere: bare number -> number + name ---- */
+function fixAnchors(){
+ var m=main();if(!m)return;
+ m.querySelectorAll('p').forEach(function(p){
+  if(p.dataset.cmFixed)return;
+  var t=p.textContent;
+  if(t.indexOf('anchor:')<0)return;
+  var ref=t.split('anchor:')[1].trim();
+  if(!/^(Rule|FRE|CPLR|UCC|RPL|DRL|BCL|§)/.test(ref))return;
+  if(ref.indexOf('—')>=0){p.dataset.cmFixed='1';return}
+  p.textContent=t.replace(ref,withName(ref));p.dataset.cmFixed='1'})}
+
+var timer=null;
+new MutationObserver(function(){
+ if(timer)return;
+ timer=setTimeout(function(){timer=null;injectCard();fixAnchors()},150);
+}).observe(d.documentElement,{childList:true,subtree:true});
+})();
