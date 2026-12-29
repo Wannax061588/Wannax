@@ -3449,3 +3449,1446 @@ window.BF_LEC100_DATA="#lec-01|Civil Procedure|Part I — Choosing a Proper Cour
   }
 })();
 /* BF-CM-END */
+
+/* BF-PROOF-START =====================================================
+   BarForge APP Proof Integrity (Dec 29, 2026) — append-only layer in
+   bf-init.js, after BF-CM. Implements the REAL gaps from the
+   concept-mastery 1000 report in its 8-build packaging, as ONE layer:
+   1 proof integrity: local exposure ledger (seeded from history /
+     mistakes / served sets / SRS / simulator), protected unseen
+     reserve (~10% designated by id hash; proof picker draws only
+     reserve + unseen + variant-family-unseen + unflagged), variant-
+     family exclusion (lecture core key, else subject+topic+correct-
+     statement fingerprint), stem/option/explanation fingerprints.
+     Honest limit: there is no server, so cross-surface (app/website/
+     other device) exposure is shared ONLY via export/import merge —
+     a reserve item consumed in ordinary practice is recorded in the
+     ledger and stops counting as unseen, so proof never claims false
+     unseen; ordinary pickers are not blocked from serving reserve.
+   2 delayed gates 1/3/7/14/30/60 days per concept, mastery reopen
+     on a failed gate, evidence counts + uncertainty (no prediction).
+   3 timed calibration: per-format pace bands (early/on-pace/danger),
+     flag-and-return, answer-change and confident-wrong analytics.
+   4 per-concept depth for all 66 concepts generated from existing
+     chunk data (why / diagram flow / faded example / anchor / trap /
+     NY note matched from the existing 143 distinctions where one
+     matches; unmatched NY is stated, not invented). BarForge-created.
+   5 item-quality audit tooling: explanation-length, longest-correct
+     and absolute-term tells, duplicate fingerprints, answer-position
+     distribution, flag list (flagged items excluded from proof).
+     Banks are NOT rewritten.
+   6 all-format proof set inside the existing Exam More + Concept
+     Mastery More (zero new primary cards/tabs/lists; home stays 8,
+     groups stay 7): integrated MC + flip, short, medium/IRAC,
+     official essay, BarForge-created performance, oral teach-back;
+     no feedback until submit; exact resume Continue/Start Over.
+   7 reliability: proof-code export/import merge + full-progress
+     merge now carries P.x.proof/P.x.cm/hooks; offline/storage status
+     shown honestly — no service worker can be registered from this
+     layer on the progress link (the shell controls that), so offline
+     cold launch on this link is NOT claimed.
+   8 governance: visible-choice / duplicate audit panel + predefined
+     success metrics + delayed-outcome evidence summary.
+   New state only under P.x.proof. LS_KEY barforge-standalone-v1,
+   counts, fixed tests, exact resume, Continue/Start Over and
+   Mistakes-Only never-repeat are untouched. Keyword coverage,
+   pace and calibration figures are labelled heuristics; created
+   prompts are BarForge-created, never official.
+   ================================================================ */
+(function () {
+  "use strict";
+  var installed = false, timer = null, statsCache = null, statsCacheKey = "";
+  var INTERVALS = [1, 3, 7, 14, 30, 60];
+  var FORMATS = [
+    ["integrated", "Integrated MC + flip", 240],
+    ["short", "Short answer", 300],
+    ["medium", "Medium / IRAC", 600],
+    ["essay", "Essay (official)", 1200],
+    ["performance", "Performance task", 1200],
+    ["oral", "Oral teach-back", 180]
+  ];
+  var POOL = { practice: 0, repair: 1, proof: 2, seeded: 3 };
+  var POOL_NAME = ["practice", "repair", "proof", "seeded-history"];
+
+  function escH(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function proofState() {
+    var x = bfX();
+    if (!x.proof || typeof x.proof !== "object") x.proof = {};
+    var p = x.proof;
+    if (!p.ledger) p.ledger = {};
+    if (!p.fam) p.fam = {};
+    if (!p.events) p.events = [];
+    if (!p.gates) p.gates = {};
+    if (!p.reports) p.reports = [];
+    if (!p.quality) p.quality = { flags: {}, last: null };
+    if (!p.quality.flags) p.quality.flags = {};
+    if (!p.depth) p.depth = {};
+    if (!p.rel) p.rel = {};
+    return p;
+  }
+  function cm() { var x = bfX(); if (!x.cm) x.cm = { concepts: {}, served: {}, cal: [] }; return x.cm; }
+  function hash32(s) {
+    var h = 2166136261; s = String(s);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0);
+  }
+  function hash01(s) { return hash32(s) / 4294967296; }
+  function norm(s) {
+    return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  function datePlus(days, from) {
+    if (typeof bfRRDatePlus === "function") return bfRRDatePlus(days, from);
+    var d = from ? new Date(from + "T12:00:00") : new Date();
+    d.setDate(d.getDate() + days); return localDateStr(d);
+  }
+  function daysBetween(a, b) {
+    if (typeof bfRRDaysBetween === "function") return bfRRDaysBetween(a, b);
+    return Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000);
+  }
+  function coverage(text, target) {
+    if (typeof bfG100Coverage === "function") return bfG100Coverage(text, target);
+    return { pct: 0, missing: [] };
+  }
+
+  /* ---------- 1. fingerprints, variant families, reserve ---------- */
+  var famCache = {};
+  function fingerprints(q) {
+    var stem = norm(q.stem).replace(/\b\d+\b/g, "#");
+    var opts = (q.options || []).map(norm).sort().join("||");
+    var expl = norm(typeof bfExpl === "function" ? bfExpl(q) : q.explanation);
+    return { stem: hash32(stem).toString(36), opt: hash32(opts).toString(36),
+      expl: hash32(expl).toString(36) };
+  }
+  function famOf(q) {
+    if (famCache[q.id]) return famCache[q.id];
+    var fam = null;
+    try { var core = typeof bfCoreKey === "function" ? bfCoreKey(q) : null; if (core) fam = "core:" + core; } catch (e) {}
+    if (!fam) {
+      var topic = "";
+      try { topic = bfTopicOf(q).topic || ""; } catch (e) { topic = q.setLabel || ""; }
+      var correctText = (q.correct || []).map(function (i) { return norm((q.options || [])[i]); })
+        .sort().join("||");
+      fam = "fam:" + hash32(q.subject + "|" + norm(topic) + "|" + correctText).toString(36);
+    }
+    famCache[q.id] = fam;
+    return fam;
+  }
+  function isReserve(q) { return hash01("bf-reserve-v1|" + q.id) < 0.10; }
+  function logExposure(id, pool, ok, conf, sec, q) {
+    if (!id) return;
+    var p = proofState(), today = localDateStr();
+    var fam = q ? famOf(q) : (p.ledger[id] && p.ledger[id][7]) || "";
+    var e = p.ledger[id];
+    if (!e) p.ledger[id] = [today, today, 1, POOL[pool] != null ? POOL[pool] : 0,
+      ok == null ? -1 : ok ? 1 : 0, conf || "", sec == null ? null : Math.round(sec), fam];
+    else {
+      e[1] = today; e[2] = (e[2] || 0) + 1;
+      if (pool === "proof") e[3] = POOL.proof;
+      if (ok != null) e[4] = ok ? 1 : 0;
+      if (conf) e[5] = conf;
+      if (sec != null) e[6] = Math.round(sec);
+      if (fam) e[7] = fam;
+    }
+    if (fam && !p.fam[fam]) p.fam[fam] = today;
+    statsCache = null;
+  }
+  function seedLedger() {
+    var p = proofState();
+    if (p.seeded) return;
+    p.seeded = 1;
+    var x = bfX(), today = localDateStr();
+    function seed(id, date, ok, conf, sec) {
+      if (!id || p.ledger[id]) return;
+      var q = window.QBYID && QBYID[id];
+      var fam = q ? famOf(q) : "";
+      p.ledger[id] = [date || today, date || today, 1, POOL.seeded,
+        ok == null ? -1 : ok ? 1 : 0, conf || "", sec == null ? null : Math.round(sec), fam];
+      if (fam && !p.fam[fam]) p.fam[fam] = date || today;
+    }
+    (x.hist || []).forEach(function (h) {
+      seed(h.id, h.ts ? localDateStr(new Date(h.ts)) : today, h.ok, h.conf, h.sec);
+    });
+    (P.mq || []).concat(P.notebook || []).forEach(function (id) { seed(id, today, false); });
+    var c = cm();
+    Object.keys(c.served || {}).forEach(function (id) { seed(id, c.served[id]); });
+    try {
+      var rr = bfRRState();
+      Object.keys(rr.served || {}).forEach(function (id) { seed(id, rr.served[id]); });
+    } catch (e) {}
+    try {
+      if (typeof bfG100State === "function") {
+        var g = bfG100State();
+        Object.keys(g.served || {}).forEach(function (id) { seed(id, g.served[id]); });
+      }
+    } catch (e) {}
+    Object.keys(x.mistakeServed || {}).forEach(function (id) { seed(id, today); });
+    Object.keys(x.srs || {}).forEach(function (k) { if (k.indexOf("q:") === 0) seed(k.slice(2), today); });
+    try {
+      var ng = x.ng || {};
+      Object.keys(ng.sections || {}).forEach(function (n) {
+        var sec = ng.sections[n];
+        (sec.mcqIds || []).forEach(function (id, i) {
+          if (sec.mcqAns && (sec.mcqAns[i] || []).length) seed(id, today);
+        });
+      });
+    } catch (e) {}
+    Object.keys(x.essayDrafts || {}).forEach(function (id) { seed("essay:" + id, today); });
+    statsCache = null;
+    save();
+  }
+  function reserveStats() {
+    var p = proofState();
+    var key = Object.keys(p.ledger).length + "|" + Object.keys(p.fam).length + "|" +
+      Object.keys(p.quality.flags).length;
+    if (statsCache && statsCacheKey === key) return statsCache;
+    var reserve = 0, reserveUnseen = 0, unseen = 0, flagged = 0;
+    QUESTIONS.forEach(function (q) {
+      var isR = isReserve(q);
+      if (isR) reserve++;
+      if (p.quality.flags[q.id]) { flagged++; return; }
+      var seen = !!p.ledger[q.id] || !!p.fam[famOf(q)];
+      if (!seen) { unseen++; if (isR) reserveUnseen++; }
+    });
+    statsCache = { reserve: reserve, reserveUnseen: reserveUnseen, unseen: unseen,
+      ledger: Object.keys(p.ledger).length, families: Object.keys(p.fam).length,
+      flagged: flagged, total: QUESTIONS.length,
+      depleted: reserveUnseen < 500 };
+    statsCacheKey = key;
+    return statsCache;
+  }
+  function pickProofMc(subj, chunk) {
+    var p = proofState();
+    var terms = (chunk.t + " " + chunk.h).toLowerCase().split(/[^a-z]+/)
+      .filter(function (w) { return w.length >= 5; });
+    var tiers = [
+      ["reserve-unseen", function (q) { return isReserve(q) && !p.ledger[q.id] && !p.fam[famOf(q)]; }],
+      ["unseen", function (q) { return !p.ledger[q.id] && !p.fam[famOf(q)]; }],
+      ["family-seen", function (q) { return !p.ledger[q.id]; }],
+      ["seen-last-resort", function () { return true; }]
+    ];
+    for (var t = 0; t < tiers.length; t++) {
+      var pool = QUESTIONS.filter(function (q) {
+        return q.subject === subj && q.type !== "reveal" && !p.quality.flags[q.id] &&
+          (P.mq || []).indexOf(q.id) < 0 && tiers[t][1](q);
+      });
+      if (!pool.length) continue;
+      var scored = pool.map(function (q) {
+        var text = "";
+        try { text = bfTopicOf(q).topic.toLowerCase(); } catch (e) {}
+        text += " " + q.stem.toLowerCase().slice(0, 400);
+        var score = 0;
+        terms.forEach(function (w) { if (text.indexOf(w) >= 0) score++; });
+        return { q: q, score: score, h: hash01(q.id + "|" + localDateStr()) };
+      }).sort(function (a, b) { return (b.score - a.score) || (a.h - b.h); });
+      var top = scored.slice(0, 10);
+      var pick = top[Math.floor(hash01(subj + chunk.t + Date.now()) * top.length)].q;
+      return { q: pick, tier: tiers[t][0], fingerprints: fingerprints(pick), family: famOf(pick) };
+    }
+    return null;
+  }
+  function pickProofEssay(subj) {
+    var p = proofState();
+    var pool = ESSAYS.filter(function (e) { return e.subject === subj && !p.ledger["essay:" + e.id]; });
+    var tier = "unseen";
+    if (!pool.length) { pool = ESSAYS.filter(function (e) { return !p.ledger["essay:" + e.id]; }); }
+    if (!pool.length) { pool = ESSAYS.filter(function (e) { return e.subject === subj; }); tier = "seen-last-resort"; }
+    if (!pool.length) pool = ESSAYS.slice();
+    var pick = pool[Math.floor(hash01("essay|" + subj + "|" + Date.now()) * pool.length)];
+    return { essay: pick, tier: tier };
+  }
+
+  /* ---------- 2. delayed gates + evidence ---------- */
+  function gateRec(subj, ci) {
+    var p = proofState(), k = subj + "|" + ci;
+    if (!p.gates[k]) {
+      var rec = (cm().concepts || {})[k] || {};
+      p.gates[k] = { anchor: rec.lastLearnedOn || rec.last || null, passed: {},
+        evidence: [], reopened: 0, lastGate: null };
+    }
+    return p.gates[k];
+  }
+  function gateInfo(subj, ci) {
+    var g = gateRec(subj, ci), today = localDateStr();
+    var rec = (cm().concepts || {})[subj + "|" + ci] || {};
+    if (!g.anchor && (rec.lastLearnedOn || rec.last)) g.anchor = rec.lastLearnedOn || rec.last;
+    var next = null;
+    for (var i = 0; i < INTERVALS.length; i++) {
+      if (!g.passed[INTERVALS[i]]) { next = INTERVALS[i]; break; }
+    }
+    var due = (g.anchor && next != null) ? datePlus(next, g.anchor) : null;
+    var isDue = !!(due && due <= today && g.lastGate !== today && (rec.stage || 0) >= 2);
+    var ev = g.evidence || [];
+    return { gate: g, next: next, due: due, isDue: isDue, anchor: g.anchor,
+      evidenceN: ev.length,
+      delayedN: ev.filter(function (e) { return e.interval >= 1; }).length,
+      unseenN: ev.filter(function (e) { return e.unseen; }).length,
+      timedN: ev.filter(function (e) { return e.timed; }).length,
+      multiN: ev.filter(function (e) { return (e.formats || 0) >= 3; }).length,
+      passedN: Object.keys(g.passed).length };
+  }
+  function gatesDueList() {
+    var out = [];
+    SUBJECTS.forEach(function (subj) {
+      bfQTSubject(subj).chunks.forEach(function (chunk, ci) {
+        var info = gateInfo(subj, ci);
+        if (info.isDue) out.push({ subj: subj, ci: ci, chunk: chunk, info: info });
+      });
+    });
+    return out.sort(function (a, b) { return a.info.due < b.info.due ? -1 : 1; });
+  }
+  function evidenceTotals() {
+    var p = proofState(), ev = 0, delayed = 0, unseen = 0, timed = 0, multi = 0, reopened = 0;
+    Object.keys(p.gates).forEach(function (k) {
+      var g = p.gates[k];
+      reopened += g.reopened || 0;
+      (g.evidence || []).forEach(function (e) {
+        ev++; if (e.interval >= 1) delayed++; if (e.unseen) unseen++;
+        if (e.timed) timed++; if ((e.formats || 0) >= 3) multi++;
+      });
+    });
+    return { evidence: ev, delayed: delayed, unseen: unseen, timed: timed,
+      multi: multi, reopened: reopened, reports: p.reports.length };
+  }
+  function pickProofConcept() {
+    var due = gatesDueList();
+    if (due.length) return { subj: due[0].subj, ci: due[0].ci, chunk: due[0].chunk, why: "delayed gate due" };
+    try {
+      if (window.BF_CM && BF_CM.pick) {
+        var k = BF_CM.pick();
+        if (k) {
+          var parts = k.split("|"), subj = parts[0], ci = +parts[1];
+          return { subj: subj, ci: ci, chunk: bfQTSubject(subj).chunks[ci], why: "highest gain / due" };
+        }
+      }
+    } catch (e) {}
+    return { subj: "Torts", ci: 0, chunk: bfQTSubject("Torts").chunks[0], why: "fallback" };
+  }
+
+  /* ---------- 3. pace + calibration analytics ---------- */
+  function budgetOf(format) {
+    for (var i = 0; i < FORMATS.length; i++) if (FORMATS[i][0] === format) return FORMATS[i][2];
+    return 108;
+  }
+  function paceBand(format, sec) {
+    var b = budgetOf(format), ratio = b ? sec / b : 0;
+    if (ratio < 0.6) return { band: "early", label: "Early — use the time to eliminate / outline" };
+    if (ratio <= 1) return { band: "on-pace", label: "On pace" };
+    return { band: "danger", label: "Danger — flag it, move on, return with fresh eyes" };
+  }
+  function calibration() {
+    var p = proofState(), byConf = { low: [0, 0], med: [0, 0], high: [0, 0] };
+    var confWrong = 0, changes = 0, changeHelp = 0, changeHurt = 0, flagged = 0, flagRight = 0;
+    var paceIn = [0, 0], paceOut = [0, 0];
+    function add(conf, ok) {
+      if (byConf[conf]) { byConf[conf][0]++; if (ok) byConf[conf][1]++; }
+      if (conf === "high" && !ok) confWrong++;
+    }
+    p.events.forEach(function (e) {
+      add(e.conf, e.ok);
+      if (e.changes > 0) { changes++; if (!e.firstOk && e.ok) changeHelp++; if (e.firstOk && !e.ok) changeHurt++; }
+      if (e.flagged) { flagged++; if (e.ok) flagRight++; }
+      if (e.sec != null && e.format) {
+        var bucket = e.sec <= budgetOf(e.format) ? paceIn : paceOut;
+        bucket[0]++; if (e.ok) bucket[1]++;
+      }
+    });
+    (cm().cal || []).forEach(function (e) { add(e.conf, e.ok); });
+    (bfX().hist || []).forEach(function (h) { if (h.conf) add(h.conf, h.ok); });
+    return { byConf: byConf, confWrong: confWrong, changes: changes,
+      changeHelp: changeHelp, changeHurt: changeHurt, flagged: flagged,
+      flagRight: flagRight, paceIn: paceIn, paceOut: paceOut, events: p.events.length };
+  }
+
+  /* ---------- 4. per-concept depth from existing chunk data ---------- */
+  function nyMatch(subj, chunk) {
+    var all = (typeof bfSub === "function" && bfSub().nyDistinctions) || [];
+    var terms = (chunk.t + " " + chunk.h + " " + chunk.items.join(" ")).toLowerCase()
+      .split(/[^a-z]+/).filter(function (w) { return w.length >= 6; });
+    var best = null, bestScore = 0;
+    all.forEach(function (d) {
+      if (d.subject !== subj) return;
+      var hay = (d.title + " " + (d.example || "") + " " + d.nyRule).toLowerCase(), score = 0;
+      terms.forEach(function (w) { if (hay.indexOf(w) >= 0) score++; });
+      if (score > bestScore) { bestScore = score; best = d; }
+    });
+    return bestScore >= 3 ? best : null;
+  }
+  function anchorOf(chunk) {
+    var text = chunk.items.join(" ");
+    var m = text.match(/([A-Z][A-Za-z.]+ v\. [A-Z][A-Za-z.]+|Rule \d+ — [^;,.]+|CPLR \d+ — [^;,.]+|FRE \d+[^;,.]*|UCC [^;,.]+|Article \d+ — [^;,.]+)/);
+    return m ? m[1] : null;
+  }
+  function depthFor(subj, ci) {
+    var chunk = bfQTSubject(subj).chunks[ci];
+    var whySubj = "";
+    try { whySubj = (typeof BF_G100_WHY !== "undefined" && BF_G100_WHY[subj]) || ""; } catch (e) {}
+    var why = whySubj + " For “" + chunk.t + "” specifically: " + chunk.h +
+      " The boundary that decides cases is the trap — " + chunk.trap;
+    var steps = chunk.items.map(function (it) {
+      var head = it.split(/[:;—]/)[0].trim();
+      return head.length > 90 ? head.slice(0, 90) + "…" : head;
+    });
+    var faded = chunk.items.map(function (it, i) {
+      if (i === 0) return { label: "Worked step 1 (shown)", text: it, blank: false };
+      if (i === chunk.items.length - 1) return { label: "Last step (you supply it)", text: "", blank: true };
+      var words = it.split(/\s+/);
+      var cloze = words.map(function (w, j) {
+        return (w.length >= 7 && j % 4 === 2) ? "____" : w;
+      }).join(" ");
+      return { label: "Faded step " + (i + 1) + " (fill the blanks)", text: cloze, blank: false };
+    });
+    var ny = nyMatch(subj, chunk);
+    return { chunk: chunk, why: why, steps: steps, faded: faded,
+      anchor: anchorOf(chunk), trap: chunk.trap, ny: ny,
+      nyNote: ny ? ("New York: " + ny.nyRule + " Federal / general: " + ny.federalOrGeneral +
+          " Trap: " + (ny.trap || ""))
+        : "No New York distinction in the existing 143 matched this concept closely enough — nothing invented here; use the Federal vs NY drill in Concept Mastery for NY discrimination." };
+  }
+  function depthCoverage() {
+    var total = 0, nyMatched = 0, anchored = 0;
+    SUBJECTS.forEach(function (subj) {
+      bfQTSubject(subj).chunks.forEach(function (_, ci) {
+        var d = depthFor(subj, ci); total++;
+        if (d.ny) nyMatched++;
+        if (d.anchor) anchored++;
+      });
+    });
+    return { total: total, nyMatched: nyMatched, anchored: anchored };
+  }
+
+  /* ---------- 5. item-quality audit tooling (banks not rewritten) ---------- */
+  function qualityAudit() {
+    var explShort100 = 0, explShort300 = 0, longest = 0, absolute = 0, tell = 0, missing = 0;
+    var stemSeen = {}, optSeen = {}, dupStem = 0, dupOpt = 0, pos = {};
+    var sample = [];
+    QUESTIONS.forEach(function (q) {
+      var expl = typeof bfExpl === "function" ? bfExpl(q) : (q.explanation || "");
+      var reasons = [];
+      if (!expl) { missing++; reasons.push("no explanation"); }
+      else if (expl.length < 100) { explShort100++; reasons.push("explanation <100 chars"); }
+      else if (expl.length < 300) { explShort300++; reasons.push("explanation <300 chars"); }
+      var lens = q.options.map(function (o) { return o.length; });
+      var mx = Math.max.apply(null, lens);
+      var sorted = lens.slice().sort(function (a, b) { return b - a; });
+      var correctLongest = (q.correct || []).some(function (i) { return lens[i] === mx; });
+      if (correctLongest) longest++;
+      if (correctLongest && sorted[1] && mx > sorted[1] * 1.6) { tell++; reasons.push("correct option far longer than others (length tell)"); }
+      if ((q.correct || []).some(function (i) { return /\b(always|never)\b/i.test(q.options[i] || ""); })) {
+        absolute++; reasons.push("absolute term in correct option");
+      }
+      var fp = fingerprints(q);
+      if (stemSeen[fp.stem]) dupStem++; else stemSeen[fp.stem] = 1;
+      if (optSeen[fp.opt]) dupOpt++; else optSeen[fp.opt] = 1;
+      (q.correct || []).forEach(function (i) { pos[i] = (pos[i] || 0) + 1; });
+      if (reasons.length >= 2 && sample.length < 30) {
+        sample.push({ id: q.id, subject: q.subject, reasons: reasons.join("; ") });
+      }
+    });
+    var result = { at: localDateStr(), total: QUESTIONS.length, missing: missing,
+      explShort100: explShort100, explShort300: explShort300,
+      longestCorrect: longest, longestPct: Math.round(1000 * longest / QUESTIONS.length) / 10,
+      absoluteCorrect: absolute, lengthTell: tell, dupStem: dupStem, dupOpt: dupOpt,
+      positions: pos, sample: sample };
+    proofState().quality.last = result;
+    save();
+    return result;
+  }
+
+  /* ---------- 7. export / import merge + reliability ---------- */
+  function mergeProofData(inc) {
+    if (!inc || typeof inc !== "object") return { ledger: 0, gates: 0 };
+    var p = proofState(), addedL = 0, addedG = 0;
+    Object.keys(inc.ledger || {}).forEach(function (id) {
+      var a = p.ledger[id], b = inc.ledger[id];
+      if (!Array.isArray(b)) return;
+      if (!a) { p.ledger[id] = b.slice(); addedL++; }
+      else {
+        if (b[0] && b[0] < a[0]) a[0] = b[0];
+        if (b[1] && b[1] > a[1]) a[1] = b[1];
+        a[2] = Math.max(a[2] || 0, b[2] || 0);
+        if (b[3] === POOL.proof) a[3] = POOL.proof;
+        if (a[4] === -1 && b[4] !== -1) a[4] = b[4];
+        if (!a[5] && b[5]) a[5] = b[5];
+        if (a[6] == null && b[6] != null) a[6] = b[6];
+        if (!a[7] && b[7]) a[7] = b[7];
+      }
+      var fam = (p.ledger[id] || [])[7];
+      if (fam && !p.fam[fam]) p.fam[fam] = (p.ledger[id] || [])[0] || localDateStr();
+    });
+    Object.keys(inc.fam || {}).forEach(function (f) {
+      if (!p.fam[f] || inc.fam[f] < p.fam[f]) p.fam[f] = inc.fam[f];
+    });
+    Object.keys(inc.gates || {}).forEach(function (k) {
+      var a = p.gates[k], b = inc.gates[k];
+      if (!a) { p.gates[k] = b; addedG++; return; }
+      if (!a.anchor || (b.anchor && b.anchor < a.anchor)) a.anchor = b.anchor;
+      Object.keys(b.passed || {}).forEach(function (i) { if (!a.passed[i]) a.passed[i] = b.passed[i]; });
+      var seenEv = {};
+      (a.evidence || []).forEach(function (e) { seenEv[e.at + "|" + e.interval + "|" + e.ok] = 1; });
+      (b.evidence || []).forEach(function (e) {
+        if (!seenEv[e.at + "|" + e.interval + "|" + e.ok]) a.evidence.push(e);
+      });
+      a.reopened = Math.max(a.reopened || 0, b.reopened || 0);
+      if (!a.lastGate || (b.lastGate && b.lastGate > a.lastGate)) a.lastGate = b.lastGate;
+    });
+    var seenEv2 = {};
+    p.events.forEach(function (e) { seenEv2[e.ts + "|" + e.format + "|" + e.concept] = 1; });
+    (inc.events || []).forEach(function (e) {
+      if (!seenEv2[e.ts + "|" + e.format + "|" + e.concept]) p.events.push(e);
+    });
+    p.events = p.events.slice(-800);
+    var seenRep = {};
+    p.reports.forEach(function (r) { seenRep[r.at + "|" + r.concept] = 1; });
+    (inc.reports || []).forEach(function (r) {
+      if (!seenRep[r.at + "|" + r.concept]) p.reports.push(r);
+    });
+    p.reports = p.reports.slice(-30);
+    Object.keys((inc.quality || {}).flags || {}).forEach(function (id) {
+      if (!p.quality.flags[id]) p.quality.flags[id] = inc.quality.flags[id];
+    });
+    if (!p.run && inc.run && !inc.run.done) p.run = inc.run;
+    p.seeded = 1;
+    statsCache = null;
+    return { ledger: addedL, gates: addedG };
+  }
+  function exportProofCode() {
+    var payload = { app: "barforge-proof", v: 1, exportedAt: new Date().toISOString(),
+      proof: proofState() };
+    return "BFPROOF1:" + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  }
+  function importProofCode(text) {
+    var t = String(text || "").trim();
+    if (!t) return null;
+    try {
+      var obj;
+      if (t.indexOf("BFPROOF1:") === 0) obj = JSON.parse(decodeURIComponent(escape(atob(t.slice(9).replace(/\s+/g, "")))));
+      else if (t.indexOf("BFPROGRESS1:") === 0) {
+        obj = JSON.parse(decodeURIComponent(escape(atob(t.slice(12).replace(/\s+/g, "")))));
+        obj = obj && obj.progress && obj.progress.x ? obj.progress.x.proof : null;
+        if (!obj) return null;
+        return mergeProofData(obj);
+      } else obj = JSON.parse(t);
+      if (obj && obj.proof) obj = obj.proof;
+      return mergeProofData(obj);
+    } catch (e) { return null; }
+  }
+
+  /* ---------- 6. all-format proof set ---------- */
+  function newRun() {
+    var pick = pickProofConcept();
+    var mc = pickProofMc(pick.subj, pick.chunk);
+    var ess = pickProofEssay(pick.subj);
+    var info = gateInfo(pick.subj, pick.ci);
+    var run = {
+      subj: pick.subj, ci: pick.ci, why: pick.why, step: 1, done: false,
+      startedOn: localDateStr(), gateInterval: info.isDue ? info.next : null,
+      mcId: mc ? mc.q.id : null, mcTier: mc ? mc.tier : "none",
+      mcFamily: mc ? mc.family : "", mcFp: mc ? mc.fingerprints : null,
+      essayId: ess.essay ? ess.essay.id : null, essayTier: ess.tier,
+      picks: [], firstPicks: null, changes: 0, flags: {}, conf: {}, drafts: {},
+      secs: {}, stepStartedAt: Date.now(), elapsedBase: 0, recorded: false,
+      report: null
+    };
+    proofState().run = run;
+    save();
+    return run;
+  }
+  function run() { return proofState().run || null; }
+  function stepSec(r) {
+    return Math.round((r.elapsedBase || 0) +
+      (r.stepStartedAt ? (Date.now() - r.stepStartedAt) / 1000 : 0));
+  }
+  function bankStepTime(r) {
+    var format = FORMATS[r.step - 1][0];
+    r.secs[format] = (r.secs[format] || 0) + stepSec(r);
+    r.elapsedBase = 0; r.stepStartedAt = Date.now();
+  }
+  function gotoStep(r, step) {
+    bankStepTime(r);
+    r.step = Math.max(1, Math.min(FORMATS.length, step));
+    r.stepStartedAt = Date.now(); r.elapsedBase = 0;
+    save(); render(); window.scrollTo(0, 0);
+  }
+  function submitRun() {
+    var r = run();
+    if (!r || r.done) return;
+    bankStepTime(r);
+    var chunk = bfQTSubject(r.subj).chunks[r.ci];
+    var depth = depthFor(r.subj, r.ci);
+    var q = r.mcId ? QBYID[r.mcId] : null;
+    var essay = ESSAYS.filter(function (e) { return e.id === r.essayId; })[0] || ESSAYS[0];
+    var mcOk = !!(q && r.picks.length === q.correct.length &&
+      q.correct.every(function (i) { return r.picks.indexOf(i) >= 0; }));
+    var firstOk = !!(q && r.firstPicks && r.firstPicks.length === q.correct.length &&
+      q.correct.every(function (i) { return r.firstPicks.indexOf(i) >= 0; }));
+    var targets = {
+      integrated: chunk.trap + " " + chunk.h,
+      short: chunk.t + " " + chunk.h + " " + chunk.items.join(" "),
+      medium: chunk.t + " " + chunk.items.join(" ") + " " + chunk.trap + " " + depth.why,
+      essay: (essay.asked || []).join(" ") + " " + String(essay.a1 || "").slice(0, 2500),
+      performance: chunk.items.join(" ") + " " + chunk.trap + " " + depth.nyNote,
+      oral: chunk.t + " " + chunk.h + " " + chunk.items.join(" ") + " " + chunk.trap
+    };
+    var rows = FORMATS.map(function (f) {
+      var format = f[0];
+      var cov = format === "integrated"
+        ? coverage(r.drafts.integrated || "", targets.integrated)
+        : coverage(r.drafts[format] || "", targets[format]);
+      var ok = format === "integrated" ? (mcOk && cov.pct >= 40)
+        : format === "essay" ? cov.pct >= 40 : cov.pct >= 50;
+      return { format: format, label: f[1], ok: ok, cov: cov.pct, missing: cov.missing,
+        sec: r.secs[format] || 0, budget: f[2], pace: paceBand(format, r.secs[format] || 0).band,
+        conf: r.conf[format] || null, flagged: !!r.flags[format] };
+    });
+    var formatsOk = rows.filter(function (x) { return x.ok; }).length;
+    var within = rows.filter(function (x) { return x.sec <= x.budget; }).length;
+    var unseen = r.mcTier === "reserve-unseen" || r.mcTier === "unseen";
+    var timed = within >= 4;
+    var pass = mcOk && formatsOk >= 4;
+    var today = localDateStr(), conceptKey = r.subj + "|" + r.ci;
+    /* record MC once through the normal path: mistake -> card/outline/
+       black-letter + Mistakes-Only variant, exactly as everywhere else */
+    if (q && !r.recorded) {
+      r.recorded = true;
+      try { S.selected = r.picks.slice(); S.conf = r.conf.integrated || null; } catch (e) {}
+      recordAnswer(q, mcOk, false);
+    }
+    if (q) logExposure(q.id, "proof", mcOk, r.conf.integrated, r.secs.integrated, q);
+    if (essay) logExposure("essay:" + essay.id, "proof", rows[3].ok, r.conf.essay, r.secs.essay, null);
+    var p = proofState();
+    rows.forEach(function (row) {
+      p.events.push({ ts: Date.now(), kind: "proof", format: row.format, ok: row.ok,
+        conf: row.conf, sec: row.sec, flagged: row.flagged, concept: conceptKey,
+        unseen: unseen, timed: row.sec <= row.budget,
+        changes: row.format === "integrated" ? r.changes : 0,
+        firstOk: row.format === "integrated" ? firstOk : null });
+    });
+    if (p.events.length > 800) p.events = p.events.slice(-800);
+    /* delayed gate + mastery reopen / confirm */
+    var info = gateInfo(r.subj, r.ci), g = info.gate;
+    if (!g.anchor) g.anchor = today;
+    var interval = r.gateInterval != null ? r.gateInterval
+      : Math.max(0, daysBetween(g.anchor, today));
+    g.evidence.push({ at: today, interval: interval, ok: pass, formats: formatsOk,
+      unseen: unseen, timed: timed, tier: r.mcTier });
+    var rec = (cm().concepts || {})[conceptKey];
+    if (!rec) { cm().concepts[conceptKey] = rec = { stage: 0, reps: 0, lapses: 0 }; }
+    var gateResult = "evidence recorded (no gate was due)";
+    if (r.gateInterval != null) {
+      g.lastGate = today;
+      if (pass) {
+        g.passed[r.gateInterval] = today;
+        gateResult = r.gateInterval + "-day gate PASSED";
+        if (unseen && timed && formatsOk >= 4) {
+          rec.stage = 4; rec.reps = (rec.reps || 0) + 1;
+          var nextInfo = gateInfo(r.subj, r.ci);
+          rec.due = nextInfo.due || datePlus(30);
+        }
+      } else {
+        g.reopened = (g.reopened || 0) + 1;
+        gateResult = r.gateInterval + "-day gate FAILED — mastery reopened, routed to repair";
+        rec.stage = Math.min(rec.stage || 0, 2) || 2;
+        rec.lapses = (rec.lapses || 0) + 1;
+        rec.due = datePlus(1);
+        if (typeof bfG100ScheduleChunk === "function") {
+          try { bfG100ScheduleChunk(r.subj, r.ci, false); } catch (e) {}
+        }
+      }
+    } else if (pass && unseen && timed && formatsOk >= 5 && (rec.stage || 0) >= 3) {
+      rec.stage = 4; rec.due = rec.due || datePlus(7);
+    }
+    rec.last = today;
+    var report = { at: today, concept: conceptKey, title: chunk.t, pass: pass,
+      formatsOk: formatsOk, rows: rows, mcOk: mcOk, firstOk: firstOk,
+      changes: r.changes, tier: r.mcTier, essayTier: r.essayTier,
+      unseen: unseen, timed: timed, gate: gateResult,
+      evidence: gateInfo(r.subj, r.ci) };
+    delete report.evidence.gate;
+    p.reports.push({ at: today, concept: conceptKey, pass: pass, formatsOk: formatsOk,
+      tier: r.mcTier, gate: gateResult });
+    if (p.reports.length > 30) p.reports = p.reports.slice(-30);
+    r.done = true; r.report = report;
+    if (typeof bfTouchActivity === "function") bfTouchActivity();
+    save(); render(); window.scrollTo(0, 0);
+  }
+
+  /* ---------- rendering helpers ---------- */
+  function row(act, title, sub, badge, extra) {
+    return bfRow(act, title, sub, badge == null ? "" : badge, extra || "");
+  }
+  function head(title) {
+    return '<div class="backhead"><button type="button" class="backbtn" data-act="bfProofBack" aria-label="Back">←</button><h1>' +
+      escH(title) + "</h1></div>";
+  }
+  function confRow(format, current) {
+    return '<p class="small dim" style="margin:.6rem 0 .3rem">Confidence (before any feedback):</p>' +
+      '<div class="grid3">' + [["low", "Low"], ["med", "Medium"], ["high", "High"]].map(function (c) {
+        return '<button type="button" class="ghostbtn" data-act="bfProofConf" data-format="' + format +
+          '" data-conf="' + c[0] + '" aria-pressed="' + (current === c[0]) + '"' +
+          (current === c[0] ? ' style="outline:2px solid #c9a227"' : "") + ">" + c[1] + "</button>";
+      }).join("") + "</div>";
+  }
+  function pct(n, d) { return d ? Math.round(100 * n / d) + "% (" + n + "/" + d + ")" : "no evidence yet"; }
+
+  function renderHome() {
+    var app = document.getElementById("app");
+    var st = reserveStats(), due = gatesDueList(), ev = evidenceTotals(), cal = calibration();
+    var r = run();
+    var html = head("Proof & Evidence") +
+      '<p class="small dim" style="margin:0 0 .8rem;line-height:1.55">Delayed, unseen, timed, ' +
+      "multi-format proof — the honest measurement. No feedback until you submit. " +
+      "Coverage/pace/calibration are heuristics, not score predictions.</p>" +
+      '<div class="card"><p class="small" style="margin:0;line-height:1.7">' +
+      "<strong class=\"gold\">Unseen reserve:</strong> " + st.reserveUnseen.toLocaleString("en-US") +
+      " of " + st.reserve.toLocaleString("en-US") + " designated reserve items still unseen " +
+      "(family-unseen, unflagged) · ledger " + st.ledger.toLocaleString("en-US") + " exposures · " +
+      st.families.toLocaleString("en-US") + " variant families seen" +
+      (st.depleted ? '<br><strong class="gold">⚠️ Reserve running low</strong> — proof will fall back to unseen non-reserve items and say so.' : "") +
+      "<br><strong class=\"gold\">Evidence:</strong> " + ev.evidence + " gate evidences (" +
+      ev.delayed + " delayed · " + ev.unseen + " unseen · " + ev.timed + " timed · " +
+      ev.multi + " multi-format) · " + due.length + " delayed gates due · " +
+      cal.confWrong + " confident-wrong logged" +
+      "<br><span class=\"dim\">Cross-surface note: no server — app/website/device exposure " +
+      "is shared only by export/import merge (Reliability, under More).</span></p></div>" +
+      '<div class="stack mt">';
+    if (r && !r.done) {
+      var chunk = bfQTSubject(r.subj).chunks[r.ci];
+      html += row("bfProofContinue", "Continue proof set — " + chunk.t,
+        r.subj + " · Step " + r.step + " of 6 (" + FORMATS[r.step - 1][1] + ") · resumes exactly", "Step " + r.step) +
+        row("bfProofStartOver", "Start Over — new proof set",
+          "Clears only this set; ledger, gates and progress stay", "");
+    } else {
+      var pick = pickProofConcept();
+      html += row("bfProofStart", "Start all-format proof set — " + pick.chunk.t,
+        pick.subj + " · " + pick.why + " · integrated → short → medium → essay → performance → oral", due.length ? due.length + " due" : "");
+    }
+    html += row("bfProofGates", "Delayed gates & evidence",
+        "1/3/7/14/30/60-day checks, mastery reopen, calibration, pace, answer changes", due.length ? due.length + " due" : "") +
+      row("bfProofDepthHome", "Concept depth — 66 concepts",
+        "Why · diagram flow · faded example · anchor · trap · NY note (BarForge-created)", "") +
+      row("bfProofQuality", "Item quality audit",
+        "Explanation length, length/absolute tells, duplicate fingerprints, flags — banks not rewritten", "") +
+      "</div>" +
+      '<details class="bf-reorg-details"><summary><span>More</span>' +
+      '<span class="small dim" style="font-weight:500">reliability · governance · back</span></summary>' +
+      '<div class="stack" style="margin-top:.6rem">' +
+      row("bfProofReliability", "Reliability — merge & offline status",
+        "Proof-code export/import merge, storage, honest offline limits", "") +
+      row("bfProofGovernance", "Governance — visible-choice audit",
+        "Choice counts, duplicates, predefined success metrics", "") +
+      row("bfCMHome", "Concept Mastery", "Concept session, map, rule speed, Federal vs NY", "") +
+      row("bfReorgGroup", "Exam", "Simulator, writing, performance, timed MCQ", "", ' data-group="exam"') +
+      "</div></details>";
+    app.innerHTML = html;
+    try { bfAfterRender(); } catch (e) {}
+  }
+
+  function renderRun() {
+    var app = document.getElementById("app");
+    var r = run();
+    if (!r) { renderHome(); return; }
+    if (r.done && r.report) { renderReport(r); return; }
+    var chunk = bfQTSubject(r.subj).chunks[r.ci];
+    var format = FORMATS[r.step - 1][0], budget = FORMATS[r.step - 1][2];
+    var sec = (r.secs[format] || 0) + stepSec(r);
+    var band = paceBand(format, sec);
+    var flaggedSteps = FORMATS.filter(function (f) { return r.flags[f[0]]; })
+      .map(function (f) { return f[1]; });
+    var html = head("Proof set") +
+      '<p class="small dim" style="margin:0 0 .6rem">' + FORMATS.map(function (f, i) {
+        return (i + 1 === r.step ? '<strong class="gold">' : "") + (i + 1) + " " + f[1] +
+          (r.flags[f[0]] ? " ⚑" : "") + (i + 1 === r.step ? "</strong>" : "");
+      }).join(" → ") + "</p>" +
+      '<div class="card"><p style="margin:0;line-height:1.5"><span class="badge">' +
+      escH(r.mcTier) + '</span> <strong>' + esc(chunk.t) + "</strong></p>" +
+      '<p class="small dim" style="margin:.35rem 0 0;line-height:1.6">' + escH(r.subj) +
+      (r.gateInterval != null ? " · " + r.gateInterval + "-day delayed gate" : " · evidence set (no gate due)") +
+      ' · pace budget ' + fmtClock(budget) + ' · <span id="bf-proof-clock">' + fmtClock(sec) +
+      '</span> · <span id="bf-proof-band">' + escH(band.label) + "</span></p>" +
+      '<p class="small dim" style="margin:.35rem 0 0;line-height:1.6">No feedback until submit. ' +
+      "Flag anything over budget and return before submitting.</p></div>" +
+      '<div class="card mt">';
+    if (format === "integrated") {
+      var q = r.mcId ? QBYID[r.mcId] : null;
+      html += "<h3 style=\"margin:.2rem 0 .4rem\">1 · Integrated MC + flip-one-fact</h3>";
+      if (q) {
+        html += '<p class="small" style="line-height:1.65;margin:0">' + esc(q.stem) + "</p>" +
+          '<div class="stack mt" style="gap:.4rem">' + q.options.map(function (o, i) {
+            var picked = r.picks.indexOf(i) >= 0;
+            return '<button type="button" class="rowbtn" data-act="bfProofPick" data-i="' + i +
+              '" aria-pressed="' + picked + '"' + (picked ? ' style="outline:2px solid #c9a227"' : "") +
+              '><span class="grow"><span class="t" style="font-weight:500"><strong class="gold">' +
+              LETTERS[i] + ".</strong> " + esc(o) + "</span></span></button>";
+          }).join("") + "</div>" +
+          '<p class="small dim mt" style="line-height:1.6">Answer changes so far: ' + r.changes +
+          " (tracked — first complete answer vs final).</p>";
+      }
+      html += '<label class="lbl small mt" for="bf-proof-draft">Flip-one-fact: if the controlling fact flipped (the trap side), what changes and why?</label>' +
+        '<textarea id="bf-proof-draft" class="field" rows="3" data-bind="bfProofDraft" data-format="integrated" placeholder="If instead… then… because…">' +
+        escH(r.drafts.integrated || "") + "</textarea>";
+    } else if (format === "short") {
+      html += "<h3 style=\"margin:.2rem 0 .4rem\">2 · Short answer — closed book</h3>" +
+        '<p class="small" style="line-height:1.65;margin:0">State the rule for <strong>' + esc(chunk.t) +
+        "</strong> and apply it to a boundary case you invent. Elements first, then the trap.</p>" +
+        draftBox(r, "short", 5, "Rule, elements, application, boundary…");
+    } else if (format === "medium") {
+      html += "<h3 style=\"margin:.2rem 0 .4rem\">3 · Medium / IRAC</h3>" +
+        '<p class="small" style="line-height:1.65;margin:0">Issue → Rule → Application → Counter-argument → Conclusion for <strong>' +
+        esc(chunk.t) + "</strong>, including why the rule exists and the strongest opposing argument.</p>" +
+        draftBox(r, "medium", 8, "Whether… The rule is… Here… However… Therefore…");
+    } else if (format === "essay") {
+      var essay = ESSAYS.filter(function (e) { return e.id === r.essayId; })[0] || ESSAYS[0];
+      html += "<h3 style=\"margin:.2rem 0 .4rem\">4 · Essay — official MEE (" + escH(r.essayTier) + ")</h3>" +
+        '<p class="small dim" style="line-height:1.6;margin:0">' + esc(essay.exam) + " · " +
+        esc(essay.subject) + " · training pace " + fmtClock(budget) + " (official timing is longer).</p>" +
+        '<p class="small mt" style="line-height:1.65;white-space:pre-wrap">' + esc(essay.text) + "</p>" +
+        '<p class="small" style="line-height:1.65"><strong class="gold">Questions asked:</strong><br>' +
+        (essay.asked || []).map(function (a, i) { return (i + 1) + ". " + esc(a); }).join("<br>") + "</p>" +
+        draftBox(r, "essay", 10, "Timed essay — issue-spot first, then IRAC each question…");
+    } else if (format === "performance") {
+      var depth = depthFor(r.subj, r.ci);
+      html += "<h3 style=\"margin:.2rem 0 .4rem\">5 · Performance task (BarForge-created)</h3>" +
+        '<p class="small" style="line-height:1.65;margin:0"><strong>File:</strong> a client matter turns on <strong>' +
+        esc(chunk.t) + "</strong>. Draft a short client memo: what to do, the risks, costs/timeline/next steps, " +
+        "and what you cannot guarantee. <strong>Library</strong> (existing chunk text):</p>" +
+        '<div class="stack mt" style="gap:.4rem">' + chunk.items.map(function (it, i) {
+          return '<p class="small" style="margin:0;line-height:1.6;padding:.45rem .6rem;border:1px solid rgba(201,162,39,.25);border-radius:.6rem"><strong class="gold">Library ' +
+            (i + 1) + ".</strong> " + esc(it) + "</p>";
+        }).join("") +
+        '<p class="small" style="margin:0;line-height:1.6;padding:.45rem .6rem;border:1px solid rgba(201,162,39,.25);border-radius:.6rem"><strong class="gold">Trap.</strong> ' +
+        esc(chunk.trap) + "</p>" +
+        '<p class="small" style="margin:0;line-height:1.6;padding:.45rem .6rem;border:1px solid rgba(201,162,39,.25);border-radius:.6rem"><strong class="gold">NY note.</strong> ' +
+        esc(depth.nyNote) + "</p></div>" +
+        draftBox(r, "performance", 9, "Dear client… Recommendation… Risks… Next steps…");
+    } else {
+      html += "<h3 style=\"margin:.2rem 0 .4rem\">6 · Oral teach-back</h3>" +
+        '<p class="small" style="line-height:1.65;margin:0">Teach <strong>' + esc(chunk.t) +
+        "</strong> cold, out loud: gist, every element, the boundary, the trap. Type or use voice " +
+        "(recognition depends on the browser).</p>" +
+        draftBox(r, "oral", 5, "Teach it in your own words…") +
+        '<button type="button" class="ghostbtn full mt" data-act="bfProofVoice">🎤 Say it</button>';
+    }
+    html += confRow(format, r.conf[format]) + "</div>" +
+      '<div class="grid2 mt">' +
+      '<button type="button" class="ghostbtn" data-act="bfProofFlag" aria-pressed="' + !!r.flags[format] + '">' +
+      (r.flags[format] ? "⚑ Flagged — tap to unflag" : "⚑ Flag & return later") + "</button>" +
+      (r.step > 1
+        ? '<button type="button" class="ghostbtn" data-act="bfProofPrev">← Previous format</button>'
+        : '<button type="button" class="ghostbtn" data-act="bfProofHome">Pause — resume later</button>') +
+      "</div>";
+    if (flaggedSteps.length && r.step === FORMATS.length) {
+      html += '<p class="small gold mt" role="status">Flagged for return: ' + escH(flaggedSteps.join(", ")) +
+        ' — revisit before submitting.</p>' +
+        '<button type="button" class="ghostbtn full mt" data-act="bfProofReturnFlagged">Return to first flagged</button>';
+    }
+    html += r.step < FORMATS.length
+      ? '<button type="button" class="goldbtn full mt" data-act="bfProofNext">Next format →</button>'
+      : '<button type="button" class="goldbtn full mt" data-act="bfProofSubmit">Submit proof set — reveal feedback</button>';
+    app.innerHTML = html;
+    try { bfAfterRender(); } catch (e) {}
+    startClock();
+  }
+  function draftBox(r, format, rows, placeholder) {
+    return '<textarea class="field mt" rows="' + rows + '" data-bind="bfProofDraft" data-format="' +
+      format + '" placeholder="' + escH(placeholder) + '">' + escH(r.drafts[format] || "") + "</textarea>" +
+      '<p class="small dim" style="margin:.3rem 0 0">' +
+      String(r.drafts[format] || "").trim().split(/\s+/).filter(Boolean).length + " words · saved as you type</p>";
+  }
+  function startClock() {
+    stopClock();
+    timer = window.setInterval(function () {
+      var r = run();
+      if (!r || r.done || !window.S || S.screen !== "bfProof") { stopClock(); return; }
+      var format = FORMATS[r.step - 1][0];
+      var sec = (r.secs[format] || 0) + stepSec(r);
+      var el = document.getElementById("bf-proof-clock");
+      var bandEl = document.getElementById("bf-proof-band");
+      if (!el) { stopClock(); return; }
+      el.textContent = fmtClock(sec);
+      if (bandEl) bandEl.textContent = paceBand(format, sec).label;
+    }, 1000);
+  }
+  function stopClock() { if (timer) { window.clearInterval(timer); timer = null; } }
+  function pauseRun() {
+    var r = run();
+    if (r && !r.done && r.stepStartedAt) {
+      r.elapsedBase = (r.elapsedBase || 0) + (Date.now() - r.stepStartedAt) / 1000;
+      r.stepStartedAt = null;
+      save();
+    }
+    stopClock();
+  }
+
+  function renderReport(r) {
+    var app = document.getElementById("app");
+    var rep = r.report, q = r.mcId ? QBYID[r.mcId] : null;
+    var html = head("Proof report") +
+      '<div class="card"><p class="small" style="margin:0;line-height:1.7">' +
+      "<strong class=\"gold\">" + esc(rep.title) + "</strong> (" + escH(r.subj) + ") — " +
+      (rep.pass ? "proof PASSED" : "proof not yet passed") + " · " + rep.formatsOk + "/6 formats · " +
+      "MC tier " + escH(rep.tier) + " · essay " + escH(rep.essayTier) + "<br>" +
+      escH(rep.gate) + "<br>Evidence for this concept now: " + rep.evidence.evidenceN +
+      " total (" + rep.evidence.delayedN + " delayed · " + rep.evidence.unseenN + " unseen · " +
+      rep.evidence.timedN + " timed · " + rep.evidence.multiN + " multi-format) · gates passed " +
+      rep.evidence.passedN + "/6" +
+      (rep.evidence.next != null ? " · next gate " + rep.evidence.next + "-day" +
+        (rep.evidence.due ? " due " + rep.evidence.due : "") : " · all gates passed") +
+      "<br><span class=\"dim\">Evidence counts, not a pass prediction. Keyword coverage is a heuristic — judge substance.</span></p></div>" +
+      '<div class="stack mt" style="gap:.4rem">' + rep.rows.map(function (row) {
+        return '<p class="small" style="margin:0;line-height:1.65;padding:.5rem .6rem;border:1px solid rgba(201,162,39,.25);border-radius:.6rem">' +
+          (row.ok ? "✓ " : "○ ") + "<strong>" + escH(row.label) + "</strong> · coverage ≈" + row.cov +
+          "% · " + fmtClock(row.sec) + " / " + fmtClock(row.budget) + " (" + escH(row.pace) + ")" +
+          (row.conf ? " · confidence " + escH(row.conf) : "") + (row.flagged ? " · ⚑ flagged" : "") +
+          (row.missing && row.missing.length ? "<br><span class=\"dim\">Missing terms: " +
+            escH(row.missing.join(", ")) + "</span>" : "") + "</p>";
+      }).join("") + "</div>" +
+      '<p class="small mt" style="line-height:1.65">Answer changes: ' + rep.changes +
+      " · first complete MC answer " + (rep.firstOk ? "right" : "wrong") + " → final " +
+      (rep.mcOk ? "right" : "wrong") +
+      (rep.changes && rep.firstOk && !rep.mcOk ? " — changing hurt here; note why before you change next time." :
+       rep.changes && !rep.firstOk && rep.mcOk ? " — changing helped here." : ".") + "</p>";
+    if (q) {
+      html += '<details class="bf-reorg-details"><summary><span>MC explanation</span></summary>' +
+        '<p class="small" style="line-height:1.65">' + esc(typeof bfExpl === "function" ? bfExpl(q) : q.explanation) +
+        "</p></details>";
+    }
+    html += '<div class="stack mt">' +
+      row("bfProofDepthConcept", "Concept depth — " + rep.title, "Why, diagram, faded example, anchor, trap, NY", "",
+        ' data-subject="' + escH(r.subj) + '" data-i="' + r.ci + '"') +
+      row("bfProofGates", "Delayed gates & evidence", "Next due dates and calibration", "") +
+      row("bfProofHome", "Done — back to Proof & Evidence", "Report, ledger and gates saved", "") +
+      "</div>";
+    app.innerHTML = html;
+    try { bfAfterRender(); } catch (e) {}
+  }
+
+  function renderGates() {
+    var app = document.getElementById("app");
+    var due = gatesDueList(), ev = evidenceTotals(), cal = calibration();
+    var html = head("Delayed gates & evidence") +
+      '<p class="small dim" style="margin:0 0 .8rem;line-height:1.55">Mastery must survive ' +
+      "1/3/7/14/30/60-day gates on different facts. A failed gate reopens mastery and routes " +
+      "the concept to repair. Same-day repetition never satisfies a gate.</p>" +
+      '<div class="card"><p class="small" style="margin:0;line-height:1.7">' +
+      "<strong class=\"gold\">Due now:</strong> " + due.length + " gates" +
+      (due.length ? " — first: " + esc(due[0].chunk.t) + " (" + due[0].info.next + "-day, due " + due[0].info.due + ")" : "") +
+      "<br><strong class=\"gold\">Evidence:</strong> " + ev.evidence + " total · " + ev.delayed +
+      " delayed · " + ev.unseen + " unseen · " + ev.timed + " timed · " + ev.multi +
+      " multi-format · mastery reopened " + ev.reopened + "×" +
+      "<br><strong class=\"gold\">Calibration</strong> (confidence → accuracy): low " +
+      pct(cal.byConf.low[1], cal.byConf.low[0]) + " · medium " + pct(cal.byConf.med[1], cal.byConf.med[0]) +
+      " · high " + pct(cal.byConf.high[1], cal.byConf.high[0]) +
+      " · confident-wrong " + cal.confWrong +
+      "<br><strong class=\"gold\">Pace:</strong> within budget " + pct(cal.paceIn[1], cal.paceIn[0]) +
+      " vs over budget " + pct(cal.paceOut[1], cal.paceOut[0]) +
+      " · flagged " + cal.flagged + " (" + cal.flagRight + " right after return)" +
+      "<br><strong class=\"gold\">Answer changes:</strong> " + cal.changes + " sets changed · helped " +
+      cal.changeHelp + " · hurt " + cal.changeHurt +
+      "<br><span class=\"dim\">Counts are evidence, not predictions; small n means wide uncertainty.</span></p></div>";
+    SUBJECTS.forEach(function (subj) {
+      var chunks = bfQTSubject(subj).chunks;
+      var dueN = chunks.filter(function (_, ci) { return gateInfo(subj, ci).isDue; }).length;
+      html += '<details class="bf-reorg-details"><summary><span>' + escH(subj) + "</span>" +
+        '<span class="small dim" style="font-weight:500">' + chunks.length + " concepts" +
+        (dueN ? " · " + dueN + " gates due" : "") + "</span></summary>" +
+        '<div class="stack" style="margin-top:.6rem;gap:.4rem">' + chunks.map(function (chunk, ci) {
+          var info = gateInfo(subj, ci);
+          var rec = (cm().concepts || {})[subj + "|" + ci] || {};
+          return row("bfProofDepthConcept", chunk.t,
+            "stage " + (rec.stage || 0) + "/4 · gates passed " + info.passedN + "/6" +
+            (info.next != null ? " · next " + info.next + "-day" + (info.due ? " due " + info.due : " (learn it first)") : " · all gates passed") +
+            " · evidence " + info.evidenceN + " (" + info.delayedN + " delayed, " + info.unseenN +
+            " unseen, " + info.timedN + " timed)",
+            info.isDue ? "due" : "", ' data-subject="' + escH(subj) + '" data-i="' + ci + '"');
+        }).join("") + "</div></details>";
+    });
+    app.innerHTML = html;
+    try { bfAfterRender(); } catch (e) {}
+  }
+
+  function renderDepthHome() {
+    var app = document.getElementById("app");
+    var cov = depthCoverage();
+    var html = head("Concept depth — 66") +
+      '<p class="small dim" style="margin:0 0 .8rem;line-height:1.55">Why, diagram flow, faded ' +
+      "example, anchor, trap and NY note for every concept, generated from existing chunk data " +
+      "(BarForge-created synthesis, not official). NY note matched from the existing 143 " +
+      "distinctions for " + cov.nyMatched + "/" + cov.total + " concepts; case/rule anchor found in " +
+      "chunk text for " + cov.anchored + "/" + cov.total + " — unmatched items say so, nothing invented.</p>";
+    SUBJECTS.forEach(function (subj) {
+      var chunks = bfQTSubject(subj).chunks;
+      html += '<details class="bf-reorg-details"><summary><span>' + escH(subj) + "</span>" +
+        '<span class="small dim" style="font-weight:500">' + chunks.length + " concepts</span></summary>" +
+        '<div class="stack" style="margin-top:.6rem;gap:.4rem">' + chunks.map(function (chunk, ci) {
+          return row("bfProofDepthConcept", chunk.t, chunk.h, "",
+            ' data-subject="' + escH(subj) + '" data-i="' + ci + '"');
+        }).join("") + "</div></details>";
+    });
+    app.innerHTML = html;
+    try { bfAfterRender(); } catch (e) {}
+  }
+
+  function renderDepthConcept(subj, ci) {
+    var app = document.getElementById("app");
+    var d = depthFor(subj, ci), chunk = d.chunk;
+    var p = proofState(), key = subj + "|" + ci;
+    p.depth[key] = localDateStr();
+    var fadedState = (S.proofFaded && S.proofFadedKey === key) ? S.proofFaded : null;
+    var html = head(chunk.t) +
+      '<p class="small dim" style="margin:0 0 .8rem;line-height:1.55">' + escH(subj) +
+      " · BarForge-created depth from existing chunk data — not official.</p>" +
+      '<div class="card"><p class="small" style="margin:0;line-height:1.65"><strong class="gold">Gist:</strong> ' +
+      esc(chunk.h) + "</p>" +
+      '<p class="small" style="line-height:1.65"><strong class="gold">Why this rule exists:</strong> ' +
+      esc(d.why) + "</p>" +
+      '<p class="small" style="line-height:1.65"><strong class="gold">Trap:</strong> ' + esc(d.trap) + "</p>" +
+      '<p class="small" style="line-height:1.65"><strong class="gold">Anchor:</strong> ' +
+      (d.anchor ? esc(d.anchor) : "no case/rule anchor in the existing chunk text — anchor on the trap instead: " + esc(d.trap)) +
+      "</p>" +
+      '<p class="small" style="line-height:1.65"><strong class="gold">NY note:</strong> ' + esc(d.nyNote) + "</p></div>" +
+      '<div class="card mt"><h3 style="margin:.2rem 0 .4rem">Diagram — decision flow</h3>' +
+      '<p class="small" style="line-height:1.8;margin:0">' +
+      d.steps.map(function (s, i) {
+        return "<strong class=\"gold\">" + (i + 1) + ".</strong> " + esc(s);
+      }).join("<br>↓<br>") +
+      "<br>↓<br><strong class=\"gold\">Boundary check:</strong> " + esc(d.trap) + "</p></div>" +
+      '<div class="card mt"><h3 style="margin:.2rem 0 .4rem">Faded worked example</h3>' +
+      d.faded.map(function (f) {
+        return '<p class="small" style="line-height:1.65;margin:.4rem 0"><strong class="gold">' +
+          escH(f.label) + ":</strong> " + (f.blank ? "— supply it below —" : esc(f.text)) + "</p>";
+      }).join("") +
+      '<textarea class="field mt" rows="3" data-bind="bfProofFaded" placeholder="Supply the faded / last steps from memory…">' +
+      escH(fadedState ? fadedState.draft : "") + "</textarea>" +
+      '<button type="button" class="goldbtn full mt" data-act="bfProofFadedCheck" data-subject="' +
+      escH(subj) + '" data-i="' + ci + '">Reveal full steps & score</button>' +
+      (fadedState && fadedState.revealed
+        ? '<p class="small mt" role="status" style="line-height:1.65">Coverage ≈ <strong class="gold">' +
+          fadedState.pct + "%</strong>" +
+          (fadedState.missing.length ? " · missing: " + escH(fadedState.missing.join(", ")) : " · full coverage") +
+          " (keyword heuristic).</p>" +
+          chunk.items.map(function (it, i) {
+            return '<p class="small" style="line-height:1.65;margin:.3rem 0"><strong class="gold">' +
+              (i + 1) + ".</strong> " + esc(it) + "</p>";
+          }).join("")
+        : "") +
+      "</div>" +
+      '<div class="stack mt">' +
+      row("bfCMConcept", "Full concept session — " + chunk.t, "Grasp → elements → boundary → timed transfer → teach-back", "",
+        ' data-subject="' + escH(subj) + '" data-i="' + ci + '"') +
+      row("bfProofHome", "Proof & Evidence", "Unseen reserve, delayed gates, all-format set", "") +
+      "</div>";
+    app.innerHTML = html;
+    save();
+    try { bfAfterRender(); } catch (e) {}
+  }
+
+  function renderQuality() {
+    var app = document.getElementById("app");
+    var p = proofState(), last = p.quality.last;
+    var flagN = Object.keys(p.quality.flags).length;
+    var html = head("Item quality audit") +
+      '<p class="small dim" style="margin:0 0 .8rem;line-height:1.55">Tooling only — banks are ' +
+      "not rewritten. Flagged items are excluded from proof sets. Legal accuracy still needs " +
+      "independent sampling; created material stays labelled BarForge-created.</p>" +
+      '<button type="button" class="goldbtn full" data-act="bfProofQualityRun">Run audit over ' +
+      QUESTIONS.length.toLocaleString("en-US") + " MC</button>";
+    if (S.proofQualityRunning) {
+      html += '<p class="small gold mt" role="status">Auditing… fingerprints for every item.</p>';
+    } else if (last) {
+      html += '<div class="card mt"><p class="small" style="margin:0;line-height:1.7">' +
+        "<strong class=\"gold\">Last audit " + escH(last.at) + ":</strong> " +
+        last.total.toLocaleString("en-US") + " MC · explanations missing " + last.missing +
+        " · &lt;100 chars " + last.explShort100 + " · &lt;300 chars " + last.explShort300 +
+        "<br>Longest option is correct in " + last.longestPct + "% (" +
+        last.longestCorrect.toLocaleString("en-US") + ") · correct option far longer (length tell) " +
+        last.lengthTell.toLocaleString("en-US") + " · absolute term in correct option " +
+        last.absoluteCorrect.toLocaleString("en-US") +
+        "<br>Duplicate stem fingerprints " + last.dupStem.toLocaleString("en-US") +
+        " · duplicate option-set fingerprints " + last.dupOpt.toLocaleString("en-US") +
+        "<br>Correct-answer positions: " + Object.keys(last.positions).sort().map(function (i) {
+          return LETTERS[i] + " " + last.positions[i].toLocaleString("en-US");
+        }).join(" · ") +
+        "<br>Flagged by you: " + flagN + " (excluded from proof)</p></div>" +
+        '<p class="small dim mt" style="line-height:1.6">Sample of items with 2+ quality signals — tap to flag/unflag for proof exclusion:</p>' +
+        '<div class="stack" style="gap:.4rem">' + (last.sample || []).map(function (s) {
+          var flagged = !!p.quality.flags[s.id];
+          return row("bfProofQualityFlag", (flagged ? "⚑ " : "") + s.subject + " · " + s.id,
+            s.reasons, flagged ? "flagged" : "", ' data-id="' + escH(s.id) + '"');
+        }).join("") + "</div>";
+    } else {
+      html += '<p class="small dim mt" style="line-height:1.6">No audit run yet on this device. ' +
+        "Flagged so far: " + flagN + ".</p>";
+    }
+    app.innerHTML = html;
+    try { bfAfterRender(); } catch (e) {}
+  }
+
+  function renderReliability() {
+    var app = document.getElementById("app");
+    var p = proofState(), st = reserveStats();
+    var backupAt = bfX().backupAt || null;
+    var hasBackup = false;
+    try { hasBackup = !!window.localStorage.getItem(LS_KEY + "-backup"); } catch (e) {}
+    var sw = ("serviceWorker" in navigator)
+      ? (navigator.serviceWorker.controller ? "a service worker controls this page" : "no service worker controls this page")
+      : "service workers unsupported here";
+    var html = head("Reliability — merge & offline") +
+      '<div class="card"><p class="small" style="margin:0;line-height:1.7">' +
+      "<strong class=\"gold\">Online:</strong> " + (navigator.onLine ? "yes" : "no — working from what is already loaded") +
+      "<br><strong class=\"gold\">Offline cold launch:</strong> NOT claimed on this progress link. " +
+      "No service worker can be registered from this layer — the host shell controls registration (" +
+      escH(sw) + "). If the shell has not cached the app, a cold offline open can fail; " +
+      "do not swap home-screen icons to chase offline, progress lives per link." +
+      "<br><strong class=\"gold\">On-device backup:</strong> " +
+      (hasBackup ? "present" + (backupAt ? " (last " + escH(backupAt) + ")" : "") : "not found yet") +
+      " · ledger " + st.ledger.toLocaleString("en-US") + " exposures · gates for " +
+      Object.keys(p.gates).length + " concepts" +
+      '<br><strong class="gold">Storage:</strong> <span id="bf-proof-storage">checking…</span></p></div>' +
+      '<h2 style="font-size:1.125rem;margin-top:1.2rem">Proof-code merge (cross-surface)</h2>' +
+      '<p class="small dim" style="line-height:1.6">There is no server. To share exposure/gates ' +
+      "with the website or another device: copy this code there and merge it, or paste a code " +
+      "from there here. Merge unions the ledger (earliest first-seen wins), families, gates, " +
+      "evidence and flags — it never replaces progress. A full BFPROGRESS1 code also works here, " +
+      "and the normal progress Import (merge) now carries proof + concept state too.</p>" +
+      '<label class="lbl" for="bf-proof-export">Your proof code</label>' +
+      '<textarea id="bf-proof-export" class="field" rows="4" readonly>' + escH(exportProofCode()) + "</textarea>" +
+      '<label class="lbl mt" for="bf-proof-import">Paste a proof / progress code to merge</label>' +
+      '<textarea id="bf-proof-import" class="field" rows="4" data-bind="bfProofImport" placeholder="BFPROOF1:… or BFPROGRESS1:…">' +
+      escH(S.proofImport || "") + "</textarea>" +
+      '<button type="button" class="goldbtn full mt" data-act="bfProofImportMerge">Merge code (union, never replace)</button>' +
+      (S.proofImportMsg ? '<p class="small mt" role="status" style="line-height:1.65">' + escH(S.proofImportMsg) + "</p>" : "") +
+      '<div class="stack mt">' +
+      row("transfer", "Export / Import full progress", "BFPROGRESS1 code or file between links and devices", "") +
+      row("bfProofHome", "Back to Proof & Evidence", "", "") +
+      "</div>";
+    app.innerHTML = html;
+    try { bfAfterRender(); } catch (e) {}
+    if (navigator.storage && navigator.storage.estimate) {
+      navigator.storage.estimate().then(function (est) {
+        var el = document.getElementById("bf-proof-storage");
+        if (el && est) {
+          el.textContent = Math.round((est.usage || 0) / 1048576 * 10) / 10 + " MB used" +
+            (est.quota ? " of ≈" + Math.round(est.quota / 1048576) + " MB quota" : "");
+        }
+      }).catch(function () {});
+    }
+  }
+
+  function renderGovernance() {
+    var app = document.getElementById("app");
+    var ev = evidenceTotals(), st = reserveStats();
+    var btns = Array.prototype.slice.call(app.querySelectorAll("button[data-act],summary"));
+    var titles = btns.map(function (e) { return (e.innerText || "").replace(/\s+/g, " ").trim().slice(0, 60); });
+    var dup = titles.filter(function (t, i) { return t && titles.indexOf(t) !== i; });
+    var html = head("Governance — visible-choice audit") +
+      '<div class="card"><p class="small" style="margin:0;line-height:1.7">' +
+      "<strong class=\"gold\">Anti-bloat contract:</strong> home 8 visible · groups 7 visible · " +
+      "zero new primary cards/tabs/lists from this build. Proof lives inside Exam More + " +
+      "Concept Mastery More only.<br>" +
+      "<strong class=\"gold\">This screen:</strong> " + btns.length + " buttons/summaries · " +
+      "duplicate titles: " + (dup.length ? escH(dup.join(" · ")) : "none") + "<br>" +
+      "<strong class=\"gold\">Predefined success metrics:</strong> delayed-gate pass rate, " +
+      "unseen+timed+multi-format evidence counts, confident-wrong count trending down, " +
+      "reserve depletion rate — judged on delayed outcomes, not same-day familiarity.<br>" +
+      "<strong class=\"gold\">Delayed outcomes so far:</strong> " + ev.evidence + " evidences (" +
+      ev.delayed + " delayed · " + ev.unseen + " unseen · " + ev.timed + " timed · " + ev.multi +
+      " multi-format) · mastery reopened " + ev.reopened + "× · reserve unseen " +
+      st.reserveUnseen.toLocaleString("en-US") + "<br>" +
+      "<span class=\"dim\">Live vs staged vs unconfirmed-on-device are reported separately at " +
+      "publish; heuristics and BarForge-created material stay labelled. Seeded-partial entry " +
+      "tests + mobile screenshots gate every publish.</span></p></div>" +
+      '<div class="stack mt">' +
+      row("bfProofHome", "Back to Proof & Evidence", "", "") +
+      row("bfReorgGroup", "Progress", "Readiness, analytics, plan, backup", "", ' data-group="progress"') +
+      "</div>";
+    app.innerHTML = html;
+    try { bfAfterRender(); } catch (e) {}
+  }
+
+  function renderProof() {
+    var mode = (window.S && S.proofMode) || "home";
+    if (mode === "run") renderRun();
+    else if (mode === "gates") renderGates();
+    else if (mode === "depthHome") renderDepthHome();
+    else if (mode === "depth") renderDepthConcept(S.proofSubj || "Torts", S.proofCi || 0);
+    else if (mode === "quality") renderQuality();
+    else if (mode === "reliability") renderReliability();
+    else if (mode === "governance") renderGovernance();
+    else renderHome();
+  }
+  function goProof(mode, extra) {
+    pauseRun();
+    var s = { screen: "bfProof", proofMode: mode };
+    if (extra) Object.keys(extra).forEach(function (k) { s[k] = extra[k]; });
+    go(s);
+    if (mode === "run") {
+      var r = run();
+      if (r && !r.done && !r.stepStartedAt) { r.stepStartedAt = Date.now(); save(); }
+    }
+  }
+
+  /* ---------- entry injection: inside existing More only ---------- */
+  function injectEntry() {
+    if (!window.S) return;
+    var isExam = S.screen === "bfReorg" && (S.reorgGroup || "") === "exam";
+    var isConceptHome = S.screen === "bfCM" && (S.cmMode || "home") === "home";
+    if (!isExam && !isConceptHome) return;
+    var app = document.getElementById("app");
+    if (!app || app.querySelector('[data-act="bfProofHome"]')) return;
+    var details = app.querySelector("details.bf-reorg-details");
+    if (!details) return;
+    var stack = details.querySelector(".stack");
+    if (!stack) return;
+    var due = 0;
+    try { due = gatesDueList().length; } catch (e) {}
+    var wrap = document.createElement("div");
+    wrap.innerHTML = row("bfProofHome", "Proof & Evidence — unseen reserve & delayed gates",
+      "All-format proof set, 1/3/7/14/30/60-day gates, concept depth, item-quality audit",
+      due ? due + " due" : "");
+    stack.insertBefore(wrap.firstChild, stack.firstChild);
+  }
+
+  function proofClick(act, el) {
+    var r = run();
+    function rerender() { save(); render(); }
+    switch (act) {
+      case "bfProofHome": goProof("home"); return true;
+      case "bfProofBack": {
+        pauseRun();
+        var mode = (window.S && S.proofMode) || "home";
+        if (mode !== "home") goProof("home");
+        else go({ screen: "bfReorg", reorgGroup: "exam" });
+        return true;
+      }
+      case "bfProofStart":
+        if (r && !r.done) { goProof("run"); return true; }
+        newRun(); goProof("run"); return true;
+      case "bfProofContinue": goProof("run"); return true;
+      case "bfProofStartOver":
+        proofState().run = null; save(); newRun(); goProof("run"); return true;
+      case "bfProofGates": goProof("gates"); return true;
+      case "bfProofDepthHome": goProof("depthHome"); return true;
+      case "bfProofDepthConcept":
+        goProof("depth", { proofSubj: el.getAttribute("data-subject"),
+          proofCi: +el.getAttribute("data-i"), proofFaded: null, proofFadedKey: null });
+        return true;
+      case "bfProofQuality": goProof("quality"); return true;
+      case "bfProofReliability": goProof("reliability"); return true;
+      case "bfProofGovernance": goProof("governance"); return true;
+      case "bfProofPick": {
+        if (!r || r.done) return true;
+        var q = QBYID[r.mcId], i = +el.getAttribute("data-i");
+        var at = r.picks.indexOf(i);
+        if (at >= 0) r.picks.splice(at, 1);
+        else {
+          if (!q || q.type !== "multi2of6") r.picks = [];
+          r.picks.push(i);
+        }
+        if (q && r.picks.length === q.correct.length) {
+          if (!r.firstPicks) r.firstPicks = r.picks.slice();
+          else if (r.firstPicks.slice().sort().join(",") !== r.picks.slice().sort().join(",")) r.changes++;
+        } else if (r.firstPicks && r.picks.length) r.changes++;
+        rerender(); return true;
+      }
+      case "bfProofConf":
+        if (r) r.conf[el.getAttribute("data-format")] = el.getAttribute("data-conf");
+        rerender(); return true;
+      case "bfProofFlag": {
+        if (!r) return true;
+        var f = FORMATS[r.step - 1][0];
+        r.flags[f] = !r.flags[f];
+        rerender(); return true;
+      }
+      case "bfProofNext": if (r) gotoStep(r, r.step + 1); return true;
+      case "bfProofPrev": if (r) gotoStep(r, r.step - 1); return true;
+      case "bfProofReturnFlagged": {
+        if (!r) return true;
+        for (var s = 0; s < FORMATS.length; s++) {
+          if (r.flags[FORMATS[s][0]]) { gotoStep(r, s + 1); break; }
+        }
+        return true;
+      }
+      case "bfProofSubmit": submitRun(); return true;
+      case "bfProofVoice": {
+        if (typeof srSupported === "function" && !srSupported()) {
+          if (r) r.drafts.oral = ((r.drafts.oral || "") +
+            " [Voice recognition is not available in this browser — type it instead.]").trim();
+          rerender(); return true;
+        }
+        listenOnce(function (t) {
+          if (!t || !r) return;
+          r.drafts.oral = ((r.drafts.oral || "") + " " + t).trim();
+          save();
+          if (window.S && S.screen === "bfProof") render();
+        });
+        return true;
+      }
+      case "bfProofFadedCheck": {
+        var subj = el.getAttribute("data-subject"), ci = +el.getAttribute("data-i");
+        var chunk = bfQTSubject(subj).chunks[ci];
+        var draft = (S.proofFaded && S.proofFaded.draft) || "";
+        var cov = coverage(draft, chunk.items.join(" "));
+        S.proofFaded = { draft: draft, revealed: true, pct: cov.pct, missing: cov.missing };
+        S.proofFadedKey = subj + "|" + ci;
+        render(); return true;
+      }
+      case "bfProofQualityRun":
+        S.proofQualityRunning = true; render();
+        window.setTimeout(function () {
+          try { qualityAudit(); } catch (e) {}
+          S.proofQualityRunning = false;
+          if (window.S && S.screen === "bfProof") render();
+        }, 30);
+        return true;
+      case "bfProofQualityFlag": {
+        var p = proofState(), id = el.getAttribute("data-id");
+        if (p.quality.flags[id]) delete p.quality.flags[id];
+        else p.quality.flags[id] = "flagged " + localDateStr();
+        statsCache = null;
+        rerender(); return true;
+      }
+      case "bfProofImportMerge": {
+        var res = importProofCode(S.proofImport || "");
+        S.proofImportMsg = res
+          ? "Merged: +" + res.ledger + " ledger exposures, +" + res.gates +
+            " concept gates. Union only — nothing replaced. Reserve unseen now " +
+            reserveStats().reserveUnseen.toLocaleString("en-US") + "."
+          : "That code did not parse as BFPROOF1 / BFPROGRESS1 — nothing changed.";
+        if (res) S.proofImport = "";
+        save(); render(); return true;
+      }
+      default: return false;
+    }
+  }
+
+  function install() {
+    if (installed) return true;
+    if (typeof window.render !== "function" || typeof window.bfClick !== "function" ||
+        typeof window.go !== "function" || !window.S || !window.P ||
+        !window.BF_CM || typeof window.bfQTSubject !== "function" ||
+        typeof window.recordAnswer !== "function") return false;
+    var app = document.getElementById("app");
+    if (!app || !app.innerHTML) return false;
+    installed = true;
+    try { seedLedger(); } catch (e) {}
+    var origRender = window.render, origClick = window.bfClick, origInput = window.bfInput;
+    window.render = function () {
+      if (window.S && S.screen === "bfProof") { renderProof(); return; }
+      origRender();
+      try { injectEntry(); } catch (e) {}
+    };
+    window.bfClick = function (act, el) {
+      if (act === "back" && window.S && S.screen === "bfProof") {
+        return proofClick("bfProofBack", el);
+      }
+      if (act && act.indexOf("bfProof") === 0) {
+        try { if (proofClick(act, el)) return true; } catch (e) {}
+      }
+      return origClick(act, el);
+    };
+    if (typeof origInput === "function") {
+      window.bfInput = function (bind, el) {
+        if (bind === "bfProofDraft") {
+          var r = run();
+          if (r) { r.drafts[el.getAttribute("data-format")] = el.value; save(); }
+          return true;
+        }
+        if (bind === "bfProofImport") { S.proofImport = el.value; return true; }
+        if (bind === "bfProofFaded") {
+          S.proofFaded = S.proofFaded || {};
+          S.proofFaded.draft = el.value;
+          return true;
+        }
+        return origInput(bind, el);
+      };
+    }
+    /* exposure ledger: every recorded answer, pool-tagged */
+    var origRecord = window.recordAnswer;
+    window.recordAnswer = function (q, correct, mistakesMode) {
+      var r = run();
+      var isProof = !!(r && !r.done && q && r.mcId === q.id && window.S && S.screen === "bfProof");
+      var isRepair = !!(mistakesMode || (window.S && S.mistakeMap && q && S.mistakeMap[q.id]));
+      var out = origRecord(q, correct, mistakesMode);
+      try {
+        if (q) logExposure(q.id, isProof ? "proof" : isRepair ? "repair" : "practice",
+          correct, (window.S && S.conf) || null, null, q);
+        save();
+      } catch (e) {}
+      return out;
+    };
+    /* full-progress merge now carries proof + concept + hooks state
+       (export already serialises all of P; merge used to drop them) */
+    if (typeof window.mergeProgress === "function") {
+      var origMerge = window.mergeProgress;
+      window.mergeProgress = function (inc) {
+        var out = origMerge(inc);
+        try {
+          var ix = (inc && inc.x) || {};
+          if (ix.proof) mergeProofData(ix.proof);
+          if (ix.cm) {
+            var c = cm();
+            Object.keys(ix.cm.served || {}).forEach(function (id) {
+              if (!c.served[id]) c.served[id] = ix.cm.served[id];
+            });
+            Object.keys(ix.cm.concepts || {}).forEach(function (k) {
+              var a = c.concepts[k], b = ix.cm.concepts[k];
+              if (!a) c.concepts[k] = b;
+              else {
+                if ((b.stage || 0) > (a.stage || 0)) a.stage = b.stage;
+                if (!a.due || (b.due && b.due < a.due)) a.due = b.due;
+                if (!a.lastLearnedOn || (b.lastLearnedOn && b.lastLearnedOn < a.lastLearnedOn)) {
+                  a.lastLearnedOn = b.lastLearnedOn;
+                }
+                a.reps = Math.max(a.reps || 0, b.reps || 0);
+                a.lapses = Math.max(a.lapses || 0, b.lapses || 0);
+              }
+            });
+            var seenCal = {};
+            (c.cal || []).forEach(function (e) { seenCal[e.ts + "|" + e.key] = 1; });
+            (ix.cm.cal || []).forEach(function (e) {
+              if (!seenCal[e.ts + "|" + e.key]) c.cal.push(e);
+            });
+            c.cal = c.cal.slice(-500);
+            if (!c.session && ix.cm.session && !ix.cm.session.done) c.session = ix.cm.session;
+          }
+          if (ix.hooks) {
+            var x = bfX();
+            if (!x.hooks) x.hooks = {};
+            Object.keys(ix.hooks).forEach(function (k) { if (!x.hooks[k]) x.hooks[k] = ix.hooks[k]; });
+          }
+          if (ix.ng && ix.ng.sections) {
+            var x2 = bfX();
+            if (!x2.ng) x2.ng = { sections: {}, attempts: {} };
+            Object.keys(ix.ng.sections).forEach(function (n) {
+              if (!x2.ng.sections[n]) x2.ng.sections[n] = ix.ng.sections[n];
+            });
+          }
+          seedLedger();
+          save();
+        } catch (e) {}
+        return out;
+      };
+    }
+    window.BF_PROOF = { version: 1,
+      reserveStats: reserveStats, depthCoverage: depthCoverage,
+      qualityAudit: qualityAudit, gatesDue: function () { return gatesDueList().length; },
+      evidence: evidenceTotals, calibration: calibration,
+      ledgerCount: function () { return Object.keys(proofState().ledger).length; },
+      exportCode: exportProofCode, importCode: importProofCode,
+      fingerprints: function (id) { return QBYID[id] ? fingerprints(QBYID[id]) : null; },
+      family: function (id) { return QBYID[id] ? famOf(QBYID[id]) : null; },
+      isReserve: function (id) { return QBYID[id] ? isReserve(QBYID[id]) : null; } };
+    try { injectEntry(); } catch (e) {}
+    return true;
+  }
+  if (!install()) {
+    var tries = 0;
+    var poll = window.setInterval(function () {
+      if (install() || ++tries > 300) window.clearInterval(poll);
+    }, 100);
+  }
+})();
+/* BF-PROOF-END */
