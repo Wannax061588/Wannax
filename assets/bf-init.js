@@ -2313,3 +2313,1139 @@ window.BF_LEC100_DATA="#lec-01|Civil Procedure|Part I — Choosing a Proper Cour
   }
 })();
 /* BF-RV-END */
+
+/* BF-CM-START ========================================================
+   BarForge APP Concept Mastery (Dec 29, 2026) — append-only layer in
+   bf-init.js, after BF-NG + BF-RV. Audit of Gio's concept-mastery 100:
+   most already live Dec 27-28 (grouped-100 / retrieval-repair / Quick
+   Tips / voice / reorg / full NextGen / resume prompt). This layer
+   fills ONLY the real concept gaps, in ONE combined card:
+   - Learn primary: Quick Tips row becomes "Concept Mastery" combined
+     card (Quick Tips inside its More) — visible count unchanged
+     (home 8, groups 7), essentials/progress/resume untouched.
+   - Zero-decision concept session over the 66 Quick Tips chunks:
+     grasp gist produce-before-reveal + confidence/calibration,
+     blank element checklist (self-ticked, missing shown), boundary
+     flip/non-example tied to the concept, timed independent hypo
+     with element-application checklist + why-wrong autopsy (recorded
+     once via recordAnswer, so mistake->card/outline/black-letter and
+     Mistakes-Only keep working), teach-back + Remember It! hook /
+     palace association saved. Stage advances to Mastered ONLY on a
+     delayed (later-day) + timed (<=108s) transfer pass; mastered
+     suppressed until due; due/forgetting/gain-per-minute, high-yield
+     first, low-yield-strong suppression, prerequisite foundation
+     boost, interleaving (avoid last subject unless due).
+   - Concept map: 66-concept stage heatmap by subject with due,
+     forgetting forecast and next highest-gain concept.
+   - Rule speed: 60-second timed element recall (was missing).
+   - Federal vs NY: side-by-side discrimination drill over the 143
+     NY distinctions (was toggle/list only).
+   New state only under P.x.cm (+ hook text mirrored to P.x.hooks).
+   LS_KEY barforge-standalone-v1, counts, fixed tests, exact resume,
+   Continue/Start Over and Mistakes-Only are untouched. Coverage,
+   gain and forgetting figures are labelled heuristics; boundary and
+   NY items are BarForge-created from existing chunk/distinction
+   text, never official. Offline cold launch still depends on the
+   host shell (no service worker can be registered from this layer).
+   ================================================================ */
+(function () {
+  "use strict";
+  var installed = false, timer = null;
+  var STAGES = ["Unseen", "Learning", "Retrievable", "Transfer", "Mastered"];
+  var STAGE_COLORS = ["rgba(255,255,255,.18)", "#f59e0b", "#38bdf8", "#a78bfa", "#34d399"];
+
+  function escH(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function cmState() {
+    var x = bfX();
+    if (!x.cm || typeof x.cm !== "object") x.cm = {};
+    var c = x.cm;
+    if (!c.concepts) c.concepts = {};
+    if (!c.served) c.served = {};
+    if (!c.cal) c.cal = [];
+    if (!c.ny) c.ny = { served: {}, due: {}, right: 0, total: 0 };
+    if (!c.speed) c.speed = { best: {}, runs: 0 };
+    return c;
+  }
+  function keyOf(subj, ci) { return subj + "|" + ci; }
+  function conceptRec(subj, ci) {
+    var c = cmState(), k = keyOf(subj, ci);
+    if (!c.concepts[k]) c.concepts[k] = { stage: 0, reps: 0, lapses: 0 };
+    return c.concepts[k];
+  }
+  function peekRec(subj, ci) {
+    return cmState().concepts[keyOf(subj, ci)] || { stage: 0, reps: 0, lapses: 0 };
+  }
+  function hash(s) {
+    var h = 2166136261; s = String(s);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0) / 4294967296;
+  }
+  function datePlus(days) {
+    if (typeof bfRRDatePlus === "function") return bfRRDatePlus(days);
+    var d = new Date(); d.setDate(d.getDate() + days);
+    return d.toISOString().slice(0, 10);
+  }
+  function daysBetween(a, b) {
+    if (typeof bfRRDaysBetween === "function") return bfRRDaysBetween(a, b);
+    return Math.round((new Date(b) - new Date(a)) / 86400000);
+  }
+  function subjectWeak(subj) {
+    var s = (P.stats || {})[subj] || { answered: 0, correct: 0 };
+    var acc = s.answered ? s.correct / s.answered : null;
+    var mistakes = (P.mq || []).filter(function (id) {
+      return window.QBYID && QBYID[id] && QBYID[id].subject === subj;
+    }).length;
+    return { acc: acc, mistakes: mistakes, answered: s.answered };
+  }
+  function prereqOf(subj, ci) {
+    try {
+      var m = (typeof BF_RR_PREREQ !== "undefined" && BF_RR_PREREQ[subj]) || {};
+      var p = m[ci];
+      return (p == null || p === ci) ? null : p;
+    } catch (e) { return null; }
+  }
+  function rrDue(subj, ci) {
+    try {
+      var r = bfRRState(), k = bfRRChunkKey(subj, ci);
+      return r.due && r.due[k] ? r.due[k].due : null;
+    } catch (e) { return null; }
+  }
+  function confWrongBoost(subj, ci) {
+    var k = keyOf(subj, ci), n = 0;
+    cmState().cal.forEach(function (e) { if (e.key === k && e.conf === "high" && !e.ok) n++; });
+    return Math.min(3, n) * 20;
+  }
+  function gainOf(subj, ci) {
+    var rec = peekRec(subj, ci), today = localDateStr();
+    var due = rec.due || rrDue(subj, ci);
+    var overdue = due ? daysBetween(due, today) : null;
+    var weak = subjectWeak(subj);
+    var weight = (typeof BF_RR_WEIGHT !== "undefined" && BF_RR_WEIGHT[subj]) || 0.1;
+    var score = weight * 100;
+    if (due && overdue >= 0) score += 100 + Math.min(60, overdue * 6);
+    score += [40, 50, 30, 25, 0][rec.stage || 0];
+    score += weak.acc == null ? 12 : (1 - weak.acc) * 40;
+    score += Math.min(30, weak.mistakes * 4);
+    score += confWrongBoost(subj, ci);
+    var pre = prereqOf(subj, ci);
+    if (pre != null && (peekRec(subj, pre).stage || 0) < 2 && !(due && overdue >= 0)) score -= 30;
+    /* foundation boost: this chunk is a prerequisite for a later chunk */
+    try {
+      var m = (typeof BF_RR_PREREQ !== "undefined" && BF_RR_PREREQ[subj]) || {};
+      Object.keys(m).forEach(function (k) { if (m[k] === ci) score += 8; });
+    } catch (e) {}
+    var last = cmState().lastSubject;
+    if (last === subj && !(due && overdue >= 0)) score -= 18; /* interleave */
+    return { score: Math.round(score), due: due, overdue: overdue, weight: weight,
+      gainPerMin: Math.max(1, Math.round(score / 6)) };
+  }
+  function isSuppressed(subj, ci) {
+    var rec = peekRec(subj, ci), today = localDateStr();
+    var due = rec.due || rrDue(subj, ci);
+    if (due && due <= today) return false;
+    if ((rec.stage || 0) >= 4) return true; /* mastered suppressed until due */
+    /* low-yield + already strong: suppress fresh picks */
+    var weights = SUBJECTS.map(function (s) {
+      return (typeof BF_RR_WEIGHT !== "undefined" && BF_RR_WEIGHT[s]) || 0.1;
+    }).slice().sort(function (a, b) { return a - b; });
+    var w = (typeof BF_RR_WEIGHT !== "undefined" && BF_RR_WEIGHT[subj]) || 0.1;
+    var weak = subjectWeak(subj);
+    if (w <= weights[2] && weak.acc != null && weak.acc >= 0.8 && (rec.stage || 0) >= 2) return true;
+    return false;
+  }
+  function pickConcept(excludeKey) {
+    var best = null;
+    SUBJECTS.forEach(function (subj) {
+      var chunks = bfQTSubject(subj).chunks;
+      chunks.forEach(function (chunk, ci) {
+        if (keyOf(subj, ci) === excludeKey) return;
+        if (isSuppressed(subj, ci)) return;
+        var g = gainOf(subj, ci);
+        var jitter = hash(localDateStr() + "|" + subj + "|" + ci) * 4;
+        if (!best || g.score + jitter > best.g.score + best.jitter) {
+          best = { subj: subj, ci: ci, chunk: chunk, g: g, jitter: jitter };
+        }
+      });
+    });
+    if (!best) { /* everything mastered/suppressed: earliest due wins */
+      SUBJECTS.forEach(function (subj) {
+        bfQTSubject(subj).chunks.forEach(function (chunk, ci) {
+          var rec = peekRec(subj, ci);
+          if (!best || (rec.due || "9999") < (best.rec.due || "9999")) {
+            best = { subj: subj, ci: ci, chunk: chunk, g: gainOf(subj, ci), jitter: 0, rec: rec };
+          }
+        });
+      });
+    }
+    return best;
+  }
+  function coverage(text, target) {
+    if (typeof bfG100Coverage === "function") return bfG100Coverage(text, target);
+    return { pct: 0, missing: [] };
+  }
+  function hookFor(subj, chunk) {
+    var best = null, bestScore = 0;
+    var terms = (chunk.t + " " + chunk.h).toLowerCase().split(/[^a-z]+/)
+      .filter(function (w) { return w.length >= 5; });
+    (window.CARDS || []).forEach(function (c) {
+      if (c.subject !== subj) return;
+      var hay = (c.topic + " " + c.front).toLowerCase(), score = 0;
+      terms.forEach(function (t) { if (hay.indexOf(t) >= 0) score++; });
+      if (score > bestScore && /Memory hook:/.test(c.back || "")) { bestScore = score; best = c; }
+    });
+    if (best && bestScore >= 2) {
+      return best.back.split("Memory hook:")[1].trim().split("\n")[0];
+    }
+    return "Picture \u201C" + chunk.t + "\u201D as one oversized scene on your palace route: " +
+      chunk.h + " The trap is the door that looks right and is not: " + chunk.trap;
+  }
+  function anchorLine(chunk) {
+    var text = chunk.items.join(" ");
+    var m = text.match(/([A-Z][A-Za-z.]+ v\. [A-Z][A-Za-z.]+|Rule \d+ \u2014 [^;,.]+|CPLR \d+ \u2014 [^;,.]+|FRE \d+[^;,.]*|UCC [^;,.]+|Article \d+ \u2014 [^;,.]+)/);
+    return m ? m[1] : null;
+  }
+  function whyLine(subj) {
+    try { return (typeof BF_G100_WHY !== "undefined" && BF_G100_WHY[subj]) || ""; }
+    catch (e) { return ""; }
+  }
+  function logCal(key, conf, ok, kind) {
+    if (!conf) return;
+    var c = cmState();
+    c.cal.push({ key: key, conf: conf, ok: !!ok, kind: kind, ts: Date.now() });
+    if (c.cal.length > 500) c.cal = c.cal.slice(-500);
+  }
+  function schedule(subj, ci, ok, stage) {
+    var rec = conceptRec(subj, ci), today = localDateStr();
+    rec.last = today;
+    if (!ok) { rec.lapses = (rec.lapses || 0) + 1; rec.due = datePlus(1); }
+    else if (stage >= 4) { rec.reps = (rec.reps || 0) + 1; rec.due = datePlus(rec.reps >= 3 ? 30 : rec.reps === 2 ? 14 : 7); }
+    else if (stage === 3) rec.due = datePlus(1); /* awaiting delayed transfer */
+    else if (stage === 2) rec.due = datePlus(3);
+    else rec.due = datePlus(1);
+    if (typeof bfG100ScheduleChunk === "function") {
+      try { bfG100ScheduleChunk(subj, ci, ok); } catch (e) {}
+    }
+    return rec;
+  }
+  function forgetPct(rec) {
+    if (!rec.last) return null;
+    var interval = rec.due ? Math.max(1, daysBetween(rec.last, rec.due)) : 3;
+    var elapsed = Math.max(0, daysBetween(rec.last, localDateStr()));
+    return Math.round(100 * Math.exp(-elapsed / (interval * 1.6)));
+  }
+
+  /* ---------- session construction ---------- */
+  function boundaryItem(subj, ci, chunk) {
+    var flipPairs = [["always", "never"], ["before", "after"], ["plaintiff", "defendant"],
+      ["buyer", "seller"], ["landlord", "tenant"], ["grantor", "grantee"],
+      ["admissible", "inadmissible"], ["required", "not required"], ["written", "oral"],
+      ["federal", "state"], ["valid", "invalid"], ["liable", "not liable"],
+      ["automatic", "elective"], ["majority", "minority"]];
+    var useFlip = hash(subj + ci + localDateStr() + "b") < 0.5;
+    if (useFlip) {
+      for (var i = 0; i < chunk.items.length; i++) {
+        for (var j = 0; j < flipPairs.length; j++) {
+          var re = new RegExp("\\b" + flipPairs[j][0] + "\\b", "i");
+          if (re.test(chunk.items[i])) {
+            var flipped = chunk.items[i].replace(re, flipPairs[j][1]);
+            var opts = chunk.items.filter(function (_, x) { return x !== i; }).slice(0, 3);
+            if (opts.length >= 2) {
+              var all = opts.concat([flipped]);
+              var order = all.map(function (o, x) { return { o: o, h: hash(subj + ci + o) }; })
+                .sort(function (a, b) { return a.h - b.h; }).map(function (x) { return x.o; });
+              return { kind: "flip", options: order, answer: order.indexOf(flipped),
+                prompt: "Boundary check \u2014 one statement has a flipped fact and is now WRONG. Which one?",
+                expl: "Flipping \u201C" + flipPairs[j][0] + "\u201D to \u201C" + flipPairs[j][1] +
+                  "\u201D breaks it. Correct: " + chunk.items[i] };
+            }
+          }
+        }
+      }
+    }
+    var others = SUBJECTS.filter(function (s) { return s !== subj; });
+    var foreignSubj = others[Math.floor(hash(subj + ci + "f") * others.length)];
+    var foreignChunks = bfQTSubject(foreignSubj).chunks;
+    var foreign = foreignChunks[Math.floor(hash(subj + ci + "fc") * foreignChunks.length)];
+    var trueOpts = chunk.items.slice(0, 3);
+    var all2 = trueOpts.concat([foreign.items[0]]);
+    var order2 = all2.map(function (o) { return { o: o, h: hash(subj + ci + o) }; })
+      .sort(function (a, b) { return a.h - b.h; }).map(function (x) { return x.o; });
+    return { kind: "nonexample", options: order2, answer: order2.indexOf(foreign.items[0]),
+      prompt: "Boundary check \u2014 which one does NOT belong to \u201C" + chunk.t + "\u201D?",
+      expl: "That line belongs to " + foreignSubj + " (\u201C" + foreign.t + "\u201D). " +
+        "Everything else is an element of this concept." };
+  }
+  function freshHypo(subj, ci, chunk) {
+    var c = cmState();
+    var terms = (chunk.t + " " + chunk.h).toLowerCase().split(/[^a-z]+/)
+      .filter(function (w) { return w.length >= 5; });
+    var pool = QUESTIONS.filter(function (q) {
+      return q.subject === subj && q.type !== "reveal" && !c.served[q.id] &&
+        (P.mq || []).indexOf(q.id) < 0;
+    });
+    if (!pool.length) pool = QUESTIONS.filter(function (q) {
+      return q.subject === subj && q.type !== "reveal" && (P.mq || []).indexOf(q.id) < 0;
+    });
+    var scored = pool.map(function (q) {
+      var text = ((typeof bfTopicOf === "function" ? bfTopicOf(q).topic : "") + " " + q.stem).toLowerCase();
+      var score = 0;
+      terms.forEach(function (t) { if (text.indexOf(t) >= 0) score++; });
+      return { q: q, score: score, h: hash(q.id + localDateStr()) };
+    }).sort(function (a, b) { return (b.score - a.score) || (a.h - b.h); });
+    var top = scored.slice(0, 12);
+    if (!top.length) return null;
+    var pick = top[Math.floor(hash(subj + ci + Date.now()) * top.length)].q;
+    c.served[pick.id] = localDateStr();
+    if (typeof bfG100State === "function") {
+      try { bfG100State().served[pick.id] = localDateStr(); } catch (e) {}
+    }
+    return pick;
+  }
+  function newSession(subj, ci) {
+    var chunk = bfQTSubject(subj).chunks[ci];
+    var rec = conceptRec(subj, ci);
+    var hypo = freshHypo(subj, ci, chunk);
+    var sess = {
+      subj: subj, ci: ci, step: 1, startedOn: localDateStr(),
+      stageBefore: rec.stage || 0,
+      graspDraft: "", graspConf: null, graspRevealed: false, graspPct: null,
+      elemDraft: "", elemRevealed: false, elemTicks: {},
+      boundary: boundaryItem(subj, ci, chunk), boundaryPick: null,
+      boundaryConf: null, boundaryPhase: "answer", boundaryOk: null,
+      hypoId: hypo ? hypo.id : null, hypoPicked: [], hypoConf: null,
+      hypoPhase: "answer", hypoOk: null, hypoRecorded: false,
+      hypoChecklist: {}, hypoStartedAt: null, hypoElapsedBase: 0, hypoSecs: null,
+      teachDraft: "", teachResult: null, hookDraft: "", grade: null,
+      rootCause: null, done: false
+    };
+    cmState().session = sess;
+    cmState().lastSubject = subj;
+    save();
+    return sess;
+  }
+  function session() { return cmState().session || null; }
+
+  /* ---------- rendering helpers ---------- */
+  function row(act, title, sub, badge, extra) {
+    return bfRow(act, title, sub, badge == null ? "" : badge, extra || "");
+  }
+  function head(title, backAct, backExtra) {
+    return '<div class="backhead"><button type="button" class="backbtn" data-act="' + backAct + '"' +
+      (backExtra || "") + ' aria-label="Back">\u2190</button><h1>' + escH(title) + "</h1></div>";
+  }
+  function nextStep(group, label, sub) {
+    return '<button type="button" class="rowbtn" data-act="bfReorgGroup" data-group="' + group +
+      '" style="width:100%;margin-top:.9rem"><span class="grow"><span class="t">' + escH(label) +
+      '</span><span class="s">' + escH(sub) + '</span></span><span class="chev" aria-hidden="true">\u203a</span></button>';
+  }
+  function confRow(act, current) {
+    return '<p class="small dim" style="margin:.6rem 0 .3rem">Confidence before reveal:</p>' +
+      '<div class="grid3">' + [["low", "Low"], ["med", "Medium"], ["high", "High"]].map(function (c) {
+        return '<button type="button" class="ghostbtn" data-act="' + act + '" data-conf="' + c[0] +
+          '" aria-pressed="' + (current === c[0]) + '"' +
+          (current === c[0] ? ' style="outline:2px solid #c9a227"' : "") + ">" + c[1] + "</button>";
+      }).join("") + "</div>";
+  }
+  function stageBadge(rec) {
+    var st = rec.stage || 0;
+    return '<span class="badge" style="border-color:' + STAGE_COLORS[st] + '">' + STAGES[st] + "</span>";
+  }
+  function dueLine(subj, ci) {
+    var rec = peekRec(subj, ci), g = gainOf(subj, ci), today = localDateStr();
+    var parts = [];
+    if (g.due) parts.push(g.due <= today ? "due now" : "due " + g.due);
+    var fp = forgetPct(rec);
+    if (fp != null) parts.push("recall \u2248" + fp + "% (heuristic)");
+    parts.push("gain/min \u2248" + g.gainPerMin + " (heuristic)");
+    return parts.join(" \u00b7 ");
+  }
+  function countsByStage() {
+    var counts = [0, 0, 0, 0, 0], due = 0, today = localDateStr(), total = 0;
+    SUBJECTS.forEach(function (subj) {
+      bfQTSubject(subj).chunks.forEach(function (_, ci) {
+        total++;
+        var rec = peekRec(subj, ci);
+        counts[rec.stage || 0]++;
+        var d = rec.due || rrDue(subj, ci);
+        if (d && d <= today) due++;
+      });
+    });
+    return { counts: counts, due: due, total: total };
+  }
+
+  function renderHome() {
+    var app = document.getElementById("app");
+    var sess = session(), pick = pickConcept(null), agg = countsByStage();
+    var html = head("Concept Mastery", "bfReorgGroup", ' data-group="learn"') +
+      '<p class="small dim" style="margin:0 0 .8rem;line-height:1.55">One concept at a time, zero decisions: ' +
+      "grasp \u2192 elements \u2192 boundary \u2192 timed transfer \u2192 teach-back. Mastered only after a later-day timed pass.</p>" +
+      '<div class="stack">';
+    if (sess && !sess.done) {
+      var chunk = bfQTSubject(sess.subj).chunks[sess.ci];
+      html += row("bfCMContinue", "Continue \u2014 " + chunk.t,
+        sess.subj + " \u00b7 Step " + sess.step + " of 5 \u00b7 resumes exactly", "Step " + sess.step) +
+        row("bfCMStartOver", "Start Over \u2014 new concept",
+          "Clears only this session; stages, due dates and progress stay", "");
+    } else if (pick) {
+      html += row("bfCMSession", "Start today\u2019s concept \u2014 " + pick.chunk.t,
+        pick.subj + " \u00b7 " + STAGES[peekRec(pick.subj, pick.ci).stage || 0] + " \u00b7 " +
+        dueLine(pick.subj, pick.ci) + " \u00b7 \u22486 min", agg.due ? agg.due + " due" : "");
+    }
+    html += row("bfCMMap", "Concept Map \u2014 " + agg.total + " concepts",
+        agg.counts.map(function (n, i) { return STAGES[i] + " " + n; }).join(" \u00b7 "), agg.due ? agg.due + " due" : "") +
+      row("bfCMSpeed", "Rule Speed \u2014 60 seconds",
+        "State every element of one concept against the clock", "") +
+      row("bfCMNY", "Federal vs NY \u2014 discrimination",
+        "143 NY distinctions, side by side: which rule is New York\u2019s?", "") +
+      "</div>" +
+      '<details class="bf-reorg-details"><summary><span>More</span>' +
+      '<span class="small dim" style="font-weight:500">ladders \u00b7 charts \u00b7 search first</span></summary>' +
+      '<div class="stack" style="margin-top:.6rem">' +
+      row("bfScreen", "Quick Tips \u2014 Memory Ladders",
+        "Chunks, mnemonics, flowcharts + one Remember It! hook per chunk", "", ' data-screen="quickTips"') +
+      row("bfG100Go", "Learn Chunk \u2014 One Screen per Rule",
+        "Gist \u2192 black letter \u2192 trap \u2192 why \u2192 worked \u2192 charts, ladders & maps", "",
+        ' data-group="learn"') +
+      row("bfScreen", "Search Everything", "Find any tool, rule, card or question", "",
+        ' data-screen="searchAll"') +
+      "</div></details>" +
+      nextStep("practice", "Next: \uD83C\uDFAF Practice", "Multiple Choice, tests, drills");
+    app.innerHTML = html;
+    try { bfAfterRender(); } catch (e) {}
+  }
+
+  function stepDots(step) {
+    var labels = ["Grasp", "Elements", "Boundary", "Transfer", "Teach"];
+    return '<p class="small dim" style="margin:0 0 .6rem">' + labels.map(function (l, i) {
+      return (i + 1 === step ? '<strong class="gold">' : "") + (i + 1) + " " + l +
+        (i + 1 === step ? "</strong>" : "");
+    }).join(" \u2192 ") + "</p>";
+  }
+  function renderSession() {
+    var app = document.getElementById("app");
+    var sess = session();
+    if (!sess) { renderHome(); return; }
+    var subj = sess.subj, ci = sess.ci;
+    var chunk = bfQTSubject(subj).chunks[ci];
+    var rec = peekRec(subj, ci);
+    var pre = prereqOf(subj, ci);
+    var html = head("Concept Mastery", "bfCMHome") + stepDots(sess.step) +
+      '<div class="card"><p style="margin:0;line-height:1.5"><span class="badge">' + esc(chunk.k) +
+      "</span> " + stageBadge(rec) + " <strong>" + esc(chunk.t) + "</strong></p>" +
+      '<p class="small dim" style="margin:.35rem 0 0;line-height:1.6">' + escH(subj) + " \u00b7 " +
+      escH(dueLine(subj, ci)) + "</p>";
+    if (pre != null) {
+      var preChunk = bfQTSubject(subj).chunks[pre], preRec = peekRec(subj, pre);
+      html += '<p class="small" style="margin:.45rem 0 0;line-height:1.6">Foundation first: <strong>' +
+        esc(preChunk.t) + "</strong> (" + STAGES[preRec.stage || 0] + ")" +
+        ((preRec.stage || 0) < 2
+          ? ' <button type="button" class="ghostbtn chipbtn" data-act="bfCMPrereq">Learn foundation instead</button>'
+          : "") + "</p>";
+    }
+    html += "</div>";
+
+    if (sess.done) {
+      var after = peekRec(subj, ci);
+      var pick = pickConcept(keyOf(subj, ci));
+      html += '<div class="card mt"><h3 style="margin:.2rem 0 .4rem">Concept ' +
+        (sess.grade === "again" ? "scheduled for repair" : "updated") + "</h3>" +
+        '<p class="small" style="line-height:1.65;margin:0">' + esc(chunk.t) + ": " +
+        STAGES[sess.stageBefore] + " \u2192 <strong class=\"gold\">" + STAGES[after.stage || 0] +
+        "</strong> \u00b7 next due " + escH(after.due || "tomorrow") + ".</p>" +
+        ((after.stage || 0) === 3
+          ? '<p class="small dim" style="line-height:1.65">Transfer passed today. Mastered needs the same concept passed again on a later day, timed \u2014 it is due tomorrow.</p>'
+          : "") +
+        (sess.rootCause ? '<p class="small dim" style="line-height:1.65">Root cause: ' +
+          escH(sess.rootCause) + " \u2014 the repair is already scheduled in your queue.</p>" : "") +
+        "</div><div class=\"stack mt\">" +
+        (pick ? row("bfCMNext", "Next concept \u2014 " + pick.chunk.t,
+          pick.subj + " \u00b7 " + dueLine(pick.subj, pick.ci), "") : "") +
+        row("bfCMMap", "Concept Map", "See all 66 stages, due dates and forgetting", "") +
+        row("bfCMHome", "Done \u2014 back to Concept Mastery", "Session saved; stages and due dates kept", "") +
+        "</div>";
+      app.innerHTML = html;
+      try { bfAfterRender(); } catch (e) {}
+      return;
+    }
+
+    if (sess.step === 1) {
+      html += '<div class="card mt"><h3 style="margin:.2rem 0 .4rem">1 \u00b7 Grasp the gist \u2014 before you look</h3>' +
+        '<p class="small dim" style="line-height:1.65;margin:0">In your own words: what is this concept for, and when does it trigger? Produce first; the gist, why and trap come after.</p>' +
+        '<textarea class="field mt" rows="3" data-bind="bfCMGrasp" placeholder="The gist, in my own words\u2026">' +
+        escH(sess.graspDraft) + "</textarea>" + confRow("bfCMGraspConf", sess.graspConf) +
+        (sess.graspRevealed
+          ? '<p class="small mt" role="status" style="line-height:1.65">Coverage \u2248 <strong class="gold">' +
+            sess.graspPct + "%</strong> of key terms" +
+            (sess.graspMissing && sess.graspMissing.length
+              ? " \u00b7 missing: " + escH(sess.graspMissing.join(", ")) : "") +
+            " (keyword heuristic \u2014 judge substance yourself).</p>" +
+            '<p class="small" style="line-height:1.65"><strong class="gold">Gist:</strong> ' + esc(chunk.h) + "</p>" +
+            (whyLine(subj) ? '<p class="small dim" style="line-height:1.65"><strong class="gold">Why this rule exists:</strong> ' +
+              esc(whyLine(subj)) + "</p>" : "") +
+            '<p class="small" style="line-height:1.65"><strong class="gold">Trap:</strong> ' + esc(chunk.trap) + "</p>" +
+            (anchorLine(chunk) ? '<p class="small dim" style="line-height:1.65">Anchor: ' + esc(anchorLine(chunk)) + "</p>" : "") +
+            '<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfCMListen">\uD83D\uDD0A Listen</button>' +
+            '<button type="button" class="goldbtn" data-act="bfCMNextStep">Elements \u2192</button></div>'
+          : '<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfCMVoice" data-target="grasp">\uD83C\uDFA4 Say it</button>' +
+            '<button type="button" class="goldbtn" data-act="bfCMGraspReveal">Reveal gist</button></div>') +
+        "</div>";
+    } else if (sess.step === 2) {
+      var isFlow = /flowchart|ladder|numbers|timeline/i.test(chunk.k + " " + chunk.t);
+      html += '<div class="card mt"><h3 style="margin:.2rem 0 .4rem">2 \u00b7 Elements \u2014 blank checklist</h3>' +
+        '<p class="small dim" style="line-height:1.65;margin:0">Write every element / rung from memory, one per line. Then reveal and honestly tick what you had.</p>' +
+        '<textarea class="field mt" rows="4" data-bind="bfCMElem" placeholder="Element 1\u2026&#10;Element 2\u2026">' +
+        escH(sess.elemDraft) + "</textarea>";
+      if (!sess.elemRevealed) {
+        html += '<button type="button" class="goldbtn full mt" data-act="bfCMElemReveal">Reveal element grid</button>';
+      } else {
+        var ticked = Object.keys(sess.elemTicks).filter(function (k) { return sess.elemTicks[k]; }).length;
+        html += '<p class="small mt" role="status">You had <strong class="gold">' + ticked + " / " +
+          chunk.items.length + "</strong> elements (self-check). Tap each element you actually wrote:</p>" +
+          '<div class="stack" style="gap:.4rem">' + chunk.items.map(function (it, j) {
+            var on = !!sess.elemTicks[j];
+            return '<button type="button" class="rowbtn" data-act="bfCMElemTick" data-i="' + j +
+              '" aria-pressed="' + on + '"' + (on ? ' style="outline:2px solid #34d399"' : "") +
+              '><span class="grow"><span class="t" style="font-weight:500">' +
+              (on ? "\u2713 " : "") + "<strong class=\"gold\">" + (j + 1) + ".</strong> " + esc(it) +
+              "</span></span></button>" + (isFlow && j < chunk.items.length - 1
+                ? '<p class="small dim" style="margin:0;text-align:center" aria-hidden="true">\u2193</p>' : "");
+          }).join("") + "</div>" +
+          '<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfCMListen">\uD83D\uDD0A Listen</button>' +
+          '<button type="button" class="goldbtn" data-act="bfCMNextStep">Boundary \u2192</button></div>';
+      }
+      html += "</div>";
+    } else if (sess.step === 3) {
+      var b = sess.boundary;
+      html += '<div class="card mt"><h3 style="margin:.2rem 0 .4rem">3 \u00b7 Boundary \u2014 ' +
+        (b.kind === "flip" ? "flip-one-fact" : "non-example") + "</h3>" +
+        '<p class="small" style="line-height:1.65;margin:0">' + esc(b.prompt) + "</p>" +
+        '<div class="stack mt" style="gap:.4rem">' + b.options.map(function (o, i) {
+          var picked = sess.boundaryPick === i, isAns = i === b.answer;
+          var style = sess.boundaryPhase === "feedback" && isAns
+            ? ' style="outline:2px solid #34d399"'
+            : picked ? ' style="outline:2px solid #c9a227"' : "";
+          return '<button type="button" class="rowbtn" data-act="bfCMBoundaryPick" data-i="' + i +
+            '" aria-pressed="' + picked + '"' + style +
+            '><span class="grow"><span class="t" style="font-weight:500">' + LETTERS[i] + ". " +
+            esc(o) + "</span></span></button>";
+        }).join("") + "</div>" + confRow("bfCMBoundaryConf", sess.boundaryConf);
+      if (sess.boundaryPhase === "feedback") {
+        html += '<p class="small mt" role="status" style="line-height:1.65"><strong class="gold">' +
+          (sess.boundaryOk ? "\u2713 Boundary held." : "\u2717 Boundary missed.") + "</strong> " +
+          esc(b.expl) + "</p>" +
+          '<p class="small" style="line-height:1.65"><strong class="gold">Trap:</strong> ' + esc(chunk.trap) + "</p>" +
+          '<button type="button" class="goldbtn full mt" data-act="bfCMNextStep">Timed transfer \u2192</button>';
+      } else {
+        html += '<button type="button" class="goldbtn full mt" data-act="bfCMBoundaryCheck"' +
+          (sess.boundaryPick == null ? " disabled" : "") + ">Check boundary</button>";
+      }
+      html += "</div>";
+    } else if (sess.step === 4) {
+      var q = sess.hypoId ? QBYID[sess.hypoId] : null;
+      html += '<div class="card mt"><h3 style="margin:.2rem 0 .4rem">4 \u00b7 Independent hypo \u2014 timed transfer</h3>';
+      if (!q) {
+        html += '<p class="small" style="line-height:1.65">No fresh question is available for this subject right now. ' +
+          "Teach-back still schedules the concept.</p>" +
+          '<button type="button" class="goldbtn full mt" data-act="bfCMNextStep">Teach-back \u2192</button>';
+      } else {
+        if (!sess.hypoStartedAt && sess.hypoPhase === "answer") {
+          sess.hypoStartedAt = Date.now(); save();
+        }
+        html += '<p class="small dim" style="margin:0">' +
+          esc(typeof bfTopicOf === "function" ? bfTopicOf(q).topic : subj) +
+          (q.type === "multi2of6" ? " \u00b7 select two" : "") +
+          ' \u00b7 pace 1.8 min \u00b7 <span id="bf-cm-clock">0:00</span></p>' +
+          stemHtml(q.stem) +
+          '<p class="small dim" style="margin:.5rem 0 .3rem">Element checklist first: tick every element these facts trigger (self-check, then answer).</p>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:.4rem">' + chunk.items.map(function (_, j) {
+            var on = !!sess.hypoChecklist[j];
+            return '<button type="button" class="ghostbtn chipbtn" data-act="bfCMHypoElem" data-i="' + j +
+              '" aria-pressed="' + on + '"' + (on ? ' style="outline:2px solid #c9a227"' : "") +
+              ">Element " + (j + 1) + "</button>";
+          }).join("") + "</div>" +
+          '<div class="stack mt" style="gap:.4rem">' + q.options.map(function (o, i) {
+            var picked = sess.hypoPicked.indexOf(i) >= 0, isC = q.correct.indexOf(i) >= 0;
+            var style = sess.hypoPhase === "feedback" && isC
+              ? ' style="outline:2px solid #34d399"'
+              : picked ? ' style="outline:2px solid #c9a227"' : "";
+            return '<button type="button" class="rowbtn" data-act="bfCMHypoPick" data-i="' + i +
+              '" aria-pressed="' + picked + '"' + style +
+              '><span class="grow"><span class="t" style="font-weight:500">' + LETTERS[i] + ". " +
+              esc(o) + "</span></span></button>";
+          }).join("") + "</div>" + confRow("bfCMHypoConf", sess.hypoConf);
+        if (sess.hypoPhase === "feedback") {
+          var expl = typeof bfExpl === "function" ? bfExpl(q) : q.explanation;
+          var first = String(expl || "").split(/(?<=[.!?])\s+/)[0] || "";
+          html += '<p class="small mt" role="status" style="line-height:1.65"><strong class="gold">' +
+            (sess.hypoOk ? "\u2713 Correct" : "\u2717 Not yet \u2014 saved to Mistakes-Only, notebook, card and outline") +
+            "</strong> \u00b7 " + sess.hypoSecs + "s" +
+            (sess.hypoSecs != null && sess.hypoSecs <= 108 ? " (inside 1.8-min pace)" : " (over 1.8-min pace)") +
+            ".</p>" +
+            '<p class="small" style="line-height:1.65"><strong class="gold">Controlling point:</strong> ' +
+            esc(typeof bfSnippet === "function" ? bfSnippet(first, 320) : first) + "</p>" +
+            '<p class="small dim" style="line-height:1.65">' +
+            esc(typeof bfSnippet === "function" ? bfSnippet(expl, 600) : expl) + "</p>" +
+            (typeof bfAutopsyHtml === "function" ? bfAutopsyHtml(q) : "");
+          if (!sess.hypoOk) {
+            html += '<p class="small dim" style="margin:.6rem 0 .3rem">Root cause (one tap \u2014 it picks your repair):</p>' +
+              '<div style="display:flex;flex-wrap:wrap;gap:.4rem">' +
+              ["Rule gap", "Misread facts", "Trap / distractor", "Standard or party", "NY swap", "Guess"].map(function (r) {
+                return '<button type="button" class="ghostbtn chipbtn" data-act="bfCMRootCause" data-v="' +
+                  escH(r) + '" aria-pressed="' + (sess.rootCause === r) + '"' +
+                  (sess.rootCause === r ? ' style="outline:2px solid #c9a227"' : "") + ">" + r + "</button>";
+              }).join("") + "</div>";
+          }
+          html += '<button type="button" class="goldbtn full mt" data-act="bfCMNextStep">Teach-back \u2192</button>';
+        } else {
+          html += '<button type="button" class="goldbtn full mt" data-act="bfCMHypoCheck"' +
+            (sess.hypoPicked.length ? "" : " disabled") + ">Check \u2014 immediate feedback</button>";
+        }
+      }
+      html += "</div>";
+    } else if (sess.step === 5) {
+      html += '<div class="card mt"><h3 style="margin:.2rem 0 .4rem">5 \u00b7 Teach-back + Remember It! hook</h3>' +
+        '<p class="small" style="line-height:1.65;margin:0"><strong class="gold">\uD83E\uDDE0 Hook:</strong> ' +
+        esc(hookFor(subj, chunk)) + "</p>" +
+        '<label class="lbl small mt" for="bf-cm-hook">Your palace / vivid association (saved)</label>' +
+        '<input id="bf-cm-hook" class="field" data-bind="bfCMHook" value="' + escH(sess.hookDraft) +
+        '" placeholder="One oversized image on your route\u2026" />' +
+        '<label class="lbl small mt" for="bf-cm-teach">Teach it cold \u2014 gist, elements, boundary, trap</label>' +
+        '<textarea id="bf-cm-teach" class="field" rows="4" data-bind="bfCMTeach" placeholder="Teach this concept in your own words\u2026">' +
+        escH(sess.teachDraft) + "</textarea>" +
+        '<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfCMVoice" data-target="teach">\uD83C\uDFA4 Say it</button>' +
+        '<button type="button" class="ghostbtn" data-act="bfCMTeachScore">Score teach-back</button></div>' +
+        (sess.teachResult ? '<p class="small mt" role="status" style="line-height:1.65">' +
+          escH(sess.teachResult) + "</p>" : "") +
+        '<p class="small dim" style="margin:.7rem 0 .3rem">Grade honestly \u2014 this schedules spaced recall and sets the stage:</p>' +
+        '<div class="grid3">' +
+        [["again", "Again \u00b7 tomorrow"], ["hard", "Hard \u00b7 3 days"], ["known", "Known \u00b7 delayed check"]].map(function (g) {
+          return '<button type="button" class="ghostbtn" data-act="bfCMGrade" data-grade="' + g[0] + '">' +
+            g[1] + "</button>";
+        }).join("") + "</div></div>";
+    }
+    html += '<details class="bf-reorg-details"><summary><span>More</span>' +
+      '<span class="small dim" style="font-weight:500">pause \u00b7 restart \u00b7 map</span></summary>' +
+      '<div class="stack" style="margin-top:.6rem">' +
+      row("bfCMHome", "Pause \u2014 resume exactly later", "Step, drafts, picks and clock are saved", "") +
+      row("bfCMStartOver", "Start Over \u2014 new concept", "Clears only this session", "") +
+      row("bfCMMap", "Concept Map", "All 66 stages and due dates", "") +
+      "</div></details>";
+    app.innerHTML = html;
+    try { bfAfterRender(); } catch (e) {}
+    startClock();
+  }
+  function startClock() {
+    stopClock();
+    var sess = session();
+    if (!sess || sess.done || sess.step !== 4 || sess.hypoPhase !== "answer") return;
+    timer = window.setInterval(function () {
+      var el = document.getElementById("bf-cm-clock");
+      if (!el || !window.S || S.screen !== "bfCM") { stopClock(); return; }
+      var secs = Math.round((sess.hypoElapsedBase || 0) +
+        (sess.hypoStartedAt ? (Date.now() - sess.hypoStartedAt) / 1000 : 0));
+      el.textContent = Math.floor(secs / 60) + ":" + ("0" + (secs % 60)).slice(-2);
+    }, 500);
+  }
+  function stopClock() { if (timer) { window.clearInterval(timer); timer = null; } }
+  function pauseClock() {
+    var sess = session();
+    if (sess && sess.hypoStartedAt && sess.hypoPhase === "answer") {
+      sess.hypoElapsedBase = (sess.hypoElapsedBase || 0) + (Date.now() - sess.hypoStartedAt) / 1000;
+      sess.hypoStartedAt = null;
+      save();
+    }
+    stopClock();
+  }
+
+  function renderMap() {
+    var app = document.getElementById("app");
+    var agg = countsByStage(), pick = pickConcept(null), today = localDateStr();
+    var html = head("Concept Map", "bfCMHome") +
+      '<p class="small dim" style="margin:0 0 .8rem;line-height:1.55">' + agg.total +
+      " concepts \u00b7 " + agg.counts.map(function (n, i) { return STAGES[i] + " " + n; }).join(" \u00b7 ") +
+      (agg.due ? " \u00b7 <strong class=\"gold\">" + agg.due + " due now</strong>" : "") +
+      ". Mastered is suppressed until its delayed check is due. Gain/forgetting are heuristics.</p>" +
+      '<div class="stack">' +
+      (pick ? row("bfCMSession", "Next highest gain \u2014 " + pick.chunk.t,
+        pick.subj + " \u00b7 " + dueLine(pick.subj, pick.ci), "") : "") +
+      "</div>";
+    SUBJECTS.forEach(function (subj) {
+      var chunks = bfQTSubject(subj).chunks;
+      var dots = chunks.map(function (_, ci) {
+        var rec = peekRec(subj, ci);
+        return '<span title="' + escH(chunks[ci].t + " \u2014 " + STAGES[rec.stage || 0]) +
+          '" style="display:inline-block;width:14px;height:14px;border-radius:4px;margin:2px;background:' +
+          STAGE_COLORS[rec.stage || 0] + '"></span>';
+      }).join("");
+      var dueN = chunks.filter(function (_, ci) {
+        var d = peekRec(subj, ci).due || rrDue(subj, ci);
+        return d && d <= today;
+      }).length;
+      html += '<details class="bf-reorg-details"><summary><span>' + escH(subj) + "</span>" +
+        '<span class="small dim" style="font-weight:500">' + chunks.length + " concepts" +
+        (dueN ? " \u00b7 " + dueN + " due" : "") + "</span></summary>" +
+        '<p style="margin:.5rem 0" aria-label="Stage heatmap for ' + escH(subj) + '">' + dots + "</p>" +
+        '<div class="stack" style="gap:.4rem">' + chunks.map(function (chunk, ci) {
+          var rec = peekRec(subj, ci);
+          return row("bfCMConcept", chunk.t,
+            STAGES[rec.stage || 0] + " \u00b7 " + dueLine(subj, ci),
+            rec.due && rec.due <= today ? "due" : "",
+            ' data-subject="' + escH(subj) + '" data-i="' + ci + '"');
+        }).join("") + "</div></details>";
+    });
+    html += nextStep("progress", "Next: \uD83D\uDCC8 Progress", "Readiness, analytics, plan, backup");
+    app.innerHTML = html;
+    try { bfAfterRender(); } catch (e) {}
+  }
+
+  function renderSpeed() {
+    var app = document.getElementById("app");
+    var c = cmState(), sp = c.speedRun;
+    if (!sp) {
+      var pick = pickConcept(null);
+      sp = c.speedRun = { subj: pick.subj, ci: pick.ci, draft: "", startedAt: null,
+        phase: "ready", secs: null, pct: null, missing: [] };
+      save();
+    }
+    var chunk = bfQTSubject(sp.subj).chunks[sp.ci];
+    var html = head("Rule Speed", "bfCMHome") +
+      '<div class="card"><p style="margin:0;line-height:1.5"><span class="badge">' + esc(chunk.k) +
+      "</span> <strong>" + esc(chunk.t) + "</strong></p>" +
+      '<p class="small dim" style="margin:.35rem 0 0;line-height:1.6">' + escH(sp.subj) +
+      " \u00b7 state every element in 60 seconds. Best coverage for this concept: " +
+      ((c.speed.best[keyOf(sp.subj, sp.ci)] || {}).pct || 0) + "%.</p></div>" +
+      '<div class="card mt">';
+    if (sp.phase === "ready") {
+      html += '<p class="small" style="line-height:1.65;margin:0">Clock starts when you tap Start. ' +
+        "Type or say the elements \u2014 speed with substance, not typing speed.</p>" +
+        '<button type="button" class="goldbtn full mt" data-act="bfCMSpeedStart">Start 60-second clock</button>';
+    } else if (sp.phase === "run") {
+      html += '<p class="small" style="margin:0">Time left: <strong class="gold" id="bf-cm-speed-clock">60</strong>s</p>' +
+        '<textarea class="field mt" rows="4" data-bind="bfCMSpeedDraft" placeholder="Every element, fast\u2026">' +
+        escH(sp.draft) + "</textarea>" +
+        '<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfCMVoice" data-target="speed">\uD83C\uDFA4 Say it</button>' +
+        '<button type="button" class="goldbtn" data-act="bfCMSpeedCheck">Stop &amp; score</button></div>';
+    } else {
+      html += '<p class="small" role="status" style="line-height:1.65;margin:0">Coverage \u2248 <strong class="gold">' +
+        sp.pct + "%</strong> in " + sp.secs + "s" +
+        (sp.missing.length ? " \u00b7 missing: " + escH(sp.missing.join(", ")) : " \u00b7 full coverage") +
+        " (keyword heuristic).</p>" +
+        '<div class="stack mt" style="gap:.4rem">' + chunk.items.map(function (it, j) {
+          return '<p class="small" style="margin:0;line-height:1.6;padding:.45rem .6rem;border:1px solid rgba(201,162,39,.25);border-radius:.6rem"><strong class="gold">' +
+            (j + 1) + ".</strong> " + esc(it) + "</p>";
+        }).join("") + "</div>" +
+        '<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfCMSpeedAgain">Another concept</button>' +
+        '<button type="button" class="goldbtn" data-act="bfCMConcept" data-subject="' + escH(sp.subj) +
+        '" data-i="' + sp.ci + '">Full session \u2192</button></div>';
+    }
+    html += "</div>" + nextStep("practice", "Next: \uD83C\uDFAF Practice", "Multiple Choice, tests, drills");
+    app.innerHTML = html;
+    try { bfAfterRender(); } catch (e) {}
+    if (sp.phase === "run") {
+      stopClock();
+      timer = window.setInterval(function () {
+        var el = document.getElementById("bf-cm-speed-clock");
+        if (!el || !window.S || S.screen !== "bfCM") { stopClock(); return; }
+        var left = Math.max(0, 60 - Math.floor((Date.now() - sp.startedAt) / 1000));
+        el.textContent = left;
+        if (left <= 0) { stopClock(); speedCheck(); }
+      }, 250);
+    }
+  }
+  function speedCheck() {
+    var c = cmState(), sp = c.speedRun;
+    if (!sp || sp.phase !== "run") return;
+    var chunk = bfQTSubject(sp.subj).chunks[sp.ci];
+    var cov = coverage(sp.draft, chunk.t + " " + chunk.h + " " + chunk.items.join(" "));
+    sp.phase = "done";
+    sp.secs = Math.min(60, Math.max(1, Math.round((Date.now() - sp.startedAt) / 1000)));
+    sp.pct = cov.pct; sp.missing = cov.missing;
+    c.speed.runs = (c.speed.runs || 0) + 1;
+    var k = keyOf(sp.subj, sp.ci), best = c.speed.best[k] || { pct: 0 };
+    if (cov.pct > best.pct) c.speed.best[k] = { pct: cov.pct, secs: sp.secs, at: localDateStr() };
+    if (cov.pct < 50) schedule(sp.subj, sp.ci, false, peekRec(sp.subj, sp.ci).stage || 0);
+    if (typeof bfTouchActivity === "function") bfTouchActivity();
+    save(); render();
+  }
+
+  function pickNY() {
+    var c = cmState();
+    var all = (typeof bfSub === "function" && bfSub().nyDistinctions) || [];
+    if (!all.length) return null;
+    var today = localDateStr();
+    var due = all.filter(function (d) { return c.ny.due[d.id] && c.ny.due[d.id] <= today; });
+    var fresh = all.filter(function (d) { return !c.ny.served[d.id]; });
+    var pool = due.length ? due : fresh.length ? fresh : all;
+    if (!due.length && !fresh.length) c.ny.served = {};
+    var weakOrder = SUBJECTS.slice().sort(function (a, b) {
+      return subjectWeak(b).mistakes - subjectWeak(a).mistakes;
+    });
+    pool = pool.slice().sort(function (a, b) {
+      var wa = weakOrder.indexOf(a.subject), wb = weakOrder.indexOf(b.subject);
+      return (wa - wb) || (hash(a.id + today) - hash(b.id + today));
+    });
+    return pool[0];
+  }
+  function renderNY() {
+    var app = document.getElementById("app");
+    var c = cmState(), run = c.nyRun;
+    if (!run) {
+      var d = pickNY();
+      if (!d) { renderHome(); return; }
+      var nyFirst = hash(d.id + localDateStr()) < 0.5;
+      run = c.nyRun = { id: d.id, nyFirst: nyFirst, pick: null, conf: null, phase: "answer", ok: null };
+      save();
+    }
+    var all = (typeof bfSub === "function" && bfSub().nyDistinctions) || [];
+    var item = all.filter(function (x) { return x.id === run.id; })[0] || all[0];
+    var options = run.nyFirst ? [item.nyRule, item.federalOrGeneral]
+      : [item.federalOrGeneral, item.nyRule];
+    var answer = run.nyFirst ? 0 : 1;
+    var html = head("Federal vs NY", "bfCMHome") +
+      '<p class="small dim" style="margin:0 0 .8rem;line-height:1.55">Side by side, one is New York. ' +
+      "Pick the NY rule before you reveal \u2014 " + c.ny.right + " / " + c.ny.total + " so far.</p>" +
+      '<div class="card"><p style="margin:0;line-height:1.5"><span class="badge">NY DISTINCTION</span> <strong>' +
+      esc(item.title) + "</strong></p>" +
+      '<p class="small dim" style="margin:.35rem 0 0;line-height:1.6">' + escH(item.subject) +
+      (item.example ? " \u00b7 " + esc(item.example) : "") + "</p></div>" +
+      '<div class="stack mt" style="gap:.4rem">' + options.map(function (o, i) {
+        var picked = run.pick === i;
+        var style = run.phase === "feedback" && i === answer
+          ? ' style="outline:2px solid #34d399"'
+          : picked ? ' style="outline:2px solid #c9a227"' : "";
+        var label = run.phase === "feedback"
+          ? (i === answer ? "New York: " : "Federal / general: ") : LETTERS[i] + ". ";
+        return '<button type="button" class="rowbtn" data-act="bfCMNYPick" data-i="' + i +
+          '" aria-pressed="' + picked + '"' + style +
+          '><span class="grow"><span class="t" style="font-weight:500"><strong class="gold">' +
+          label + "</strong>" + esc(o) + "</span></span></button>";
+      }).join("") + "</div>" + confRow("bfCMNYConf", run.conf);
+    if (run.phase === "feedback") {
+      html += '<p class="small mt" role="status" style="line-height:1.65"><strong class="gold">' +
+        (run.ok ? "\u2713 That is New York." : "\u2717 That was the federal/general rule.") +
+        "</strong> Trap: " + esc(item.trap || "") + "</p>" +
+        '<div class="grid2 mt"><button type="button" class="ghostbtn" data-act="bfCMNYAgain">Next distinction</button>' +
+        '<button type="button" class="goldbtn" data-act="bfCMHome">Done</button></div>';
+    } else {
+      html += '<button type="button" class="goldbtn full mt" data-act="bfCMNYCheck"' +
+        (run.pick == null ? " disabled" : "") + ">Check \u2014 which is NY?</button>";
+    }
+    app.innerHTML = html;
+    try { bfAfterRender(); } catch (e) {}
+  }
+
+  function renderCM() {
+    var mode = (window.S && S.cmMode) || "home";
+    if (mode === "session") renderSession();
+    else if (mode === "map") renderMap();
+    else if (mode === "speed") renderSpeed();
+    else if (mode === "ny") renderNY();
+    else renderHome();
+  }
+  function goCM(mode) { pauseClock(); go({ screen: "bfCM", cmMode: mode }); }
+
+  /* Learn group: Quick Tips primary row -> Concept Mastery combined card.
+     Visible count unchanged; Quick Tips lives inside the card's More. */
+  function declutterLearn() {
+    if (!window.S) return;
+    var isLearn = (S.screen === "bfReorg" && (S.reorgGroup || "today") === "learn") ||
+      (S.screen === "hub" && S.hub === "learn");
+    if (!isLearn) return;
+    var app = document.getElementById("app");
+    if (!app || app.querySelector('[data-act="bfCMHome"]')) return;
+    var rows = app.querySelectorAll('button[data-act="bfScreen"][data-screen="quickTips"]');
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].closest && rows[i].closest("details")) continue;
+      var agg = countsByStage(), sess = session();
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = rows[i].className;
+      btn.setAttribute("data-act", "bfCMHome");
+      btn.innerHTML = '<span class="grow"><span class="t">Concept Mastery \u2014 one concept, zero decisions</span>' +
+        '<span class="s">Grasp \u2192 elements \u2192 boundary \u2192 timed transfer \u2192 teach-back \u00b7 Quick Tips inside' +
+        (sess && !sess.done ? " \u00b7 session at Step " + sess.step + " of 5" : "") +
+        '</span></span>' +
+        (agg.due ? '<span class="badge">' + agg.due + " due</span>" : "") +
+        '<span class="chev" aria-hidden="true">\u203a</span>';
+      rows[i].parentNode.replaceChild(btn, rows[i]);
+      break;
+    }
+  }
+
+  function finishGrade(grade) {
+    var sess = session();
+    if (!sess) return;
+    var subj = sess.subj, ci = sess.ci, chunk = bfQTSubject(subj).chunks[ci];
+    var rec = conceptRec(subj, ci), today = localDateStr();
+    var ticked = Object.keys(sess.elemTicks).filter(function (k) { return sess.elemTicks[k]; }).length;
+    var elemPct = chunk.items.length ? ticked / chunk.items.length : 0;
+    var teachCov = coverage(sess.teachDraft, chunk.t + " " + chunk.h + " " +
+      chunk.items.join(" ") + " " + chunk.trap);
+    var hypoOk = sess.hypoOk === true;
+    var timedOk = sess.hypoSecs != null && sess.hypoSecs <= 108;
+    var delayed = rec.lastLearnedOn && rec.lastLearnedOn < today;
+    var stage = rec.stage || 0;
+    if (grade === "again" || !hypoOk) {
+      stage = Math.min(stage, 1) || 1;
+      if ((sess.graspPct || 0) < 30 && elemPct < 0.5) stage = 1;
+      schedule(subj, ci, false, stage);
+    } else {
+      stage = Math.max(stage, 1);
+      if (sess.boundaryOk && teachCov.pct >= 50 && elemPct >= 0.5) stage = Math.max(stage, 2);
+      if (hypoOk) stage = Math.max(stage, 3);
+      if (hypoOk && timedOk && delayed && grade === "known") stage = 4;
+      schedule(subj, ci, true, stage);
+      if (grade === "hard" && stage < 4) rec.due = datePlus(3);
+    }
+    if (!rec.lastLearnedOn || grade !== "again") rec.lastLearnedOn = rec.lastLearnedOn || today;
+    if (stage >= 2 && !delayed) rec.lastLearnedOn = today;
+    rec.stage = stage;
+    rec.graspPct = sess.graspPct; rec.elemPct = Math.round(elemPct * 100);
+    rec.teachPct = teachCov.pct; rec.boundaryOk = sess.boundaryOk;
+    rec.transferOk = hypoOk; rec.timedOk = timedOk;
+    sess.grade = grade; sess.done = true; sess.step = 5;
+    if (sess.hookDraft) {
+      var x = bfX();
+      if (!x.hooks) x.hooks = {};
+      var k = keyOf(subj, ci);
+      x.hooks[k] = x.hooks[k] || {};
+      x.hooks[k].text = sess.hookDraft;
+      x.hooks[k].technique = x.hooks[k].technique || "palace";
+    }
+    if (typeof bfTouchActivity === "function") bfTouchActivity();
+    save(); render();
+  }
+
+  function cmClick(act, el) {
+    var c = cmState(), sess = session();
+    function rerender() { save(); render(); }
+    switch (act) {
+      case "bfCMHome": goCM("home"); return true;
+      case "bfCMMap": goCM("map"); return true;
+      case "bfCMSpeed": c.speedRun = null; save(); goCM("speed"); return true;
+      case "bfCMNY": c.nyRun = null; save(); goCM("ny"); return true;
+      case "bfCMSession": {
+        if (sess && !sess.done) { goCM("session"); return true; }
+        var pick = pickConcept(null);
+        if (pick) newSession(pick.subj, pick.ci);
+        goCM("session"); return true;
+      }
+      case "bfCMContinue": goCM("session"); return true;
+      case "bfCMStartOver": {
+        var pick2 = pickConcept(sess ? keyOf(sess.subj, sess.ci) : null);
+        c.session = null;
+        if (pick2) newSession(pick2.subj, pick2.ci);
+        goCM("session"); return true;
+      }
+      case "bfCMNext": {
+        var pick3 = pickConcept(sess ? keyOf(sess.subj, sess.ci) : null);
+        c.session = null;
+        if (pick3) newSession(pick3.subj, pick3.ci);
+        goCM("session"); return true;
+      }
+      case "bfCMConcept":
+        newSession(el.getAttribute("data-subject"), +el.getAttribute("data-i"));
+        goCM("session"); return true;
+      case "bfCMPrereq": {
+        var pre = sess ? prereqOf(sess.subj, sess.ci) : null;
+        if (sess && pre != null) newSession(sess.subj, pre);
+        goCM("session"); return true;
+      }
+      case "bfCMNextStep":
+        if (sess) { pauseClock(); sess.step = Math.min(5, sess.step + 1); }
+        rerender(); window.scrollTo(0, 0); return true;
+      case "bfCMListen": {
+        if (sess) {
+          var chunk = bfQTSubject(sess.subj).chunks[sess.ci];
+          readAloudText(chunk.t + ". " + chunk.h + " " + chunk.items.join(". ") +
+            " Trap. " + chunk.trap);
+        }
+        return true;
+      }
+      case "bfCMVoice": {
+        var target = el.getAttribute("data-target");
+        if (typeof srSupported !== "function" || !srSupported()) {
+          if (sess && target === "teach") sess.teachResult =
+            "Voice recognition is not available in this browser \u2014 type it instead.";
+          rerender(); return true;
+        }
+        listenOnce(function (t) {
+          if (!t) return;
+          if (target === "grasp" && sess) sess.graspDraft = ((sess.graspDraft || "") + " " + t).trim();
+          else if (target === "teach" && sess) sess.teachDraft = ((sess.teachDraft || "") + " " + t).trim();
+          else if (target === "speed" && c.speedRun) c.speedRun.draft = ((c.speedRun.draft || "") + " " + t).trim();
+          save();
+          if (window.S && S.screen === "bfCM") render();
+        });
+        return true;
+      }
+      case "bfCMGraspConf": if (sess) sess.graspConf = el.getAttribute("data-conf"); rerender(); return true;
+      case "bfCMGraspReveal": {
+        if (!sess) return true;
+        var ch1 = bfQTSubject(sess.subj).chunks[sess.ci];
+        var cov1 = coverage(sess.graspDraft, ch1.t + " " + ch1.h + " " + ch1.trap);
+        sess.graspPct = cov1.pct; sess.graspMissing = cov1.missing; sess.graspRevealed = true;
+        logCal(keyOf(sess.subj, sess.ci), sess.graspConf, cov1.pct >= 50, "grasp");
+        rerender(); return true;
+      }
+      case "bfCMElemReveal": if (sess) sess.elemRevealed = true; rerender(); return true;
+      case "bfCMElemTick": {
+        if (!sess) return true;
+        var j = el.getAttribute("data-i");
+        sess.elemTicks[j] = !sess.elemTicks[j];
+        rerender(); return true;
+      }
+      case "bfCMBoundaryPick":
+        if (sess && sess.boundaryPhase === "answer") sess.boundaryPick = +el.getAttribute("data-i");
+        rerender(); return true;
+      case "bfCMBoundaryConf":
+        if (sess) sess.boundaryConf = el.getAttribute("data-conf");
+        rerender(); return true;
+      case "bfCMBoundaryCheck": {
+        if (!sess || sess.boundaryPick == null) return true;
+        sess.boundaryOk = sess.boundaryPick === sess.boundary.answer;
+        sess.boundaryPhase = "feedback";
+        logCal(keyOf(sess.subj, sess.ci), sess.boundaryConf, sess.boundaryOk, "boundary");
+        if (!sess.boundaryOk && typeof bfG100ScheduleChunk === "function") {
+          try { bfG100ScheduleChunk(sess.subj, sess.ci, false); } catch (e) {}
+        }
+        rerender(); return true;
+      }
+      case "bfCMHypoElem": {
+        if (!sess) return true;
+        var hj = el.getAttribute("data-i");
+        sess.hypoChecklist[hj] = !sess.hypoChecklist[hj];
+        rerender(); return true;
+      }
+      case "bfCMHypoPick": {
+        if (!sess || sess.hypoPhase === "feedback") return true;
+        var q = QBYID[sess.hypoId], i = +el.getAttribute("data-i");
+        var at = sess.hypoPicked.indexOf(i);
+        if (at >= 0) sess.hypoPicked.splice(at, 1);
+        else {
+          if (!q || q.type !== "multi2of6") sess.hypoPicked = [];
+          sess.hypoPicked.push(i);
+        }
+        rerender(); return true;
+      }
+      case "bfCMHypoConf": if (sess) sess.hypoConf = el.getAttribute("data-conf"); rerender(); return true;
+      case "bfCMHypoCheck": {
+        if (!sess || !sess.hypoId) return true;
+        var hq = QBYID[sess.hypoId];
+        sess.hypoSecs = Math.round((sess.hypoElapsedBase || 0) +
+          (sess.hypoStartedAt ? (Date.now() - sess.hypoStartedAt) / 1000 : 0));
+        sess.hypoStartedAt = null;
+        sess.hypoOk = typeof isCorrectSel === "function"
+          ? isCorrectSel(hq, sess.hypoPicked)
+          : sess.hypoPicked.length === hq.correct.length &&
+            hq.correct.every(function (x) { return sess.hypoPicked.indexOf(x) >= 0; });
+        sess.hypoPhase = "feedback";
+        logCal(keyOf(sess.subj, sess.ci), sess.hypoConf, sess.hypoOk, "transfer");
+        if (!sess.hypoRecorded) {
+          sess.hypoRecorded = true;
+          S.selected = sess.hypoPicked.slice();
+          S.conf = sess.hypoConf;
+          recordAnswer(hq, sess.hypoOk, false);
+        }
+        rerender(); return true;
+      }
+      case "bfCMRootCause":
+        if (sess) sess.rootCause = el.getAttribute("data-v");
+        rerender(); return true;
+      case "bfCMTeachScore": {
+        if (!sess) return true;
+        var ch5 = bfQTSubject(sess.subj).chunks[sess.ci];
+        var cov5 = coverage(sess.teachDraft, ch5.t + " " + ch5.h + " " +
+          ch5.items.join(" ") + " " + ch5.trap);
+        sess.teachResult = "Teach-back coverage \u2248 " + cov5.pct + "% of key terms" +
+          (cov5.missing.length ? " \u2014 missing: " + cov5.missing.join(", ") + "." : " \u2014 full coverage.") +
+          " Keyword approximation; judge substance against the elements.";
+        rerender(); return true;
+      }
+      case "bfCMGrade": finishGrade(el.getAttribute("data-grade")); return true;
+      case "bfCMSpeedStart":
+        if (c.speedRun) { c.speedRun.phase = "run"; c.speedRun.startedAt = Date.now(); }
+        rerender(); return true;
+      case "bfCMSpeedCheck": speedCheck(); return true;
+      case "bfCMSpeedAgain": c.speedRun = null; rerender(); return true;
+      case "bfCMNYPick":
+        if (c.nyRun && c.nyRun.phase === "answer") c.nyRun.pick = +el.getAttribute("data-i");
+        rerender(); return true;
+      case "bfCMNYConf":
+        if (c.nyRun) c.nyRun.conf = el.getAttribute("data-conf");
+        rerender(); return true;
+      case "bfCMNYCheck": {
+        var run = c.nyRun;
+        if (!run || run.pick == null) return true;
+        run.ok = run.pick === (run.nyFirst ? 0 : 1);
+        run.phase = "feedback";
+        c.ny.total++; if (run.ok) c.ny.right++;
+        c.ny.served[run.id] = localDateStr();
+        c.ny.due[run.id] = datePlus(run.ok ? 7 : 1);
+        logCal("ny|" + run.id, run.conf, run.ok, "ny");
+        rerender(); return true;
+      }
+      case "bfCMNYAgain": c.nyRun = null; rerender(); return true;
+      default: return false;
+    }
+  }
+
+  function install() {
+    if (installed) return true;
+    if (typeof window.render !== "function" || typeof window.bfClick !== "function" ||
+        typeof window.go !== "function" || !window.S || !window.P ||
+        !window.BF_NG || !window.BF_RV ||
+        typeof window.bfQTSubject !== "function") return false;
+    var app = document.getElementById("app");
+    if (!app || !app.innerHTML) return false;
+    installed = true;
+    var origRender = window.render, origClick = window.bfClick, origInput = window.bfInput;
+    window.render = function () {
+      if (window.S && S.screen === "bfCM") { renderCM(); return; }
+      origRender();
+      try { declutterLearn(); } catch (e) {}
+    };
+    window.bfClick = function (act, el) {
+      if (act === "back" && window.S && S.screen === "bfCM") {
+        pauseClock();
+        if ((S.cmMode || "home") !== "home") goCM("home");
+        else go({ screen: "bfReorg", reorgGroup: "learn" });
+        return true;
+      }
+      if (act && act.indexOf("bfCM") === 0) {
+        try { if (cmClick(act, el)) return true; } catch (e) {}
+      }
+      return origClick(act, el);
+    };
+    if (typeof origInput === "function") {
+      window.bfInput = function (bind, el) {
+        var sess = null;
+        try { sess = session(); } catch (e) {}
+        if (bind === "bfCMGrasp" && sess) { sess.graspDraft = el.value; save(); return true; }
+        if (bind === "bfCMElem" && sess) { sess.elemDraft = el.value; save(); return true; }
+        if (bind === "bfCMTeach" && sess) { sess.teachDraft = el.value; save(); return true; }
+        if (bind === "bfCMHook" && sess) { sess.hookDraft = el.value; save(); return true; }
+        if (bind === "bfCMSpeedDraft") {
+          var c = cmState();
+          if (c.speedRun) { c.speedRun.draft = el.value; save(); }
+          return true;
+        }
+        return origInput(bind, el);
+      };
+    }
+    window.BF_CM = { version: 1, concepts: countsByStage().total,
+      pick: function () { var p = pickConcept(null); return p && (p.subj + "|" + p.ci); } };
+    if (window.S && (S.screen === "bfReorg" || S.screen === "hub")) window.render();
+    return true;
+  }
+  if (!install()) {
+    var tries = 0;
+    var poll = window.setInterval(function () {
+      if (install() || ++tries > 300) window.clearInterval(poll);
+    }, 100);
+  }
+})();
+/* BF-CM-END */
