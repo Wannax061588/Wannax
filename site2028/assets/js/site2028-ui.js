@@ -58,7 +58,7 @@ window.BFProgressHtml=function(k,num,vidTotal,podTotal){try{localStorage.setItem
  +'<div style="font-size:12px;margin-top:4px;">'+s.pct+'% of this lecture · saved on this device</div></div>'};
 window.BFProgressLectureLabel=function(k,num,vidTotal,podTotal){var s=window.BFProgressStats(k,num,vidTotal,podTotal);
  return s.pct+'% · ▶ '+s.videos+'/'+s.vidTotal+' · 🎧 '+s.podcasts+'/'+s.podTotal+' · ✎ '+s.answered+'/1000 · '+s.score+' pts'};
-window.BFSubjectProgressLabel=function(k,chapters){var a=0,sc=0,tot=chapters.length*1000;chapters.forEach(function(c){var s=window.BFProgressStats(k,c.num,c.videos.length,c.podcasts.length);a+=s.answered;sc+=s.score});return '✎ '+a+'/'+tot+' answered · '+sc+' pts'+(a?' · '+Math.round(100*sc/a)+'%':'')};
+window.BFSubjectProgressLabel=function(k,chapters){var a=0,sc=0,tot=chapters.length*1000;chapters.forEach(function(c){var s=window.BFProgressStats(k,c.num,c.videos.length,c.podcasts.length);a+=s.answered;sc+=s.score});return '✎ '+a.toLocaleString()+'/'+tot.toLocaleString()+' answered · '+sc+' pts'+(a?' · '+Math.round(100*sc/a)+'%':'')};
 })();
 (function(){var d=document;function el(t,c,h){var e=d.createElement(t);if(c)e.className=c;if(h)e.innerHTML=h;return e}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
@@ -111,7 +111,7 @@ var lp=window.BF_LECTURE_PARTNERS||{subjects:{}};
 function counts(v){var vid=0,pod=0;v.chapters.forEach(function(c){vid+=c.videos.length;pod+=c.podcasts.length});return{vid:vid,pod:pod}}
 function home(){
  var cards=ORDER.filter(function(k){return lp.subjects[k]}).map(function(k){var v=lp.subjects[k],c=counts(v);
-  return '<div class="card"><h3>'+esc(v.name)+'</h3><p><span class="pill">'+v.chapters.length+' lectures</span><span class="pill">▶ '+c.vid+' videos</span><span class="pill">🎧 '+c.pod+' podcasts</span><span class="pill">'+(v.chapters.length*1000)+' MC</span></p>'
+  return '<div class="card"><h3>'+esc(v.name)+'</h3><p><span class="pill">'+v.chapters.length+' lectures</span><span class="pill">▶ '+c.vid+' videos</span><span class="pill">🎧 '+c.pod+' podcasts</span><span class="pill">'+(v.chapters.length*1000).toLocaleString()+' MC</span></p>'
   +'<p><span class="pill">200 topics / lecture</span><span class="pill">'+esc(window.BFSubjectProgressLabel(k,v.chapters))+'</span></p><button data-subj="'+k+'">Open lectures</button><button data-combined="'+k+'">Combined subject test</button><button data-comp="'+k+'">Subject comprehensive · 50 MC</button></div>'}).join('');
  var tests=window.BF_SITE_TESTS_2028||[];
  m.innerHTML='<p><span class="pill">189 lectures</span><span class="pill">189,000 MC</span><span class="pill">+450 subject comprehensive</span><span class="pill">1,000 MC / lecture</span><span class="pill">200 topics / lecture</span></p><h2>Subjects</h2><div class="grid">'+cards+'</div>'
@@ -2140,13 +2140,16 @@ function openHub(){
  m.querySelector('#bf-rr-qt').onclick=function(){if(window.BFQuickTips)BFQuickTips()};
  var nbb=m.querySelector('#bf-rr-nb');if(nbb)nbb.onclick=function(){openNotebook(null,null)};
  window.scrollTo(0,0);var _m=main();if(_m)_m.scrollIntoView()}
-function start(forceNew){
+function start(forceNew,mode){
  var m=main();if(!m)return;var s=store();
+ var queueGen=(window.__bfQueueGen=(window.__bfQueueGen||0)+1);
+ if(mode&&(mode==='sleep'||mode==='standard')){s.mode=mode;save(s)}
  if(!forceNew&&s.session&&!s.session.done&&s.session.queue&&s.session.queue.length){
-   loadSubjects(s.session.subjects||chooseSubjects(s),function(){renderItem()});return}
+   loadSubjects(s.session.subjects||chooseSubjects(s),function(){if(window.__bfQueueGen===queueGen)renderItem()});return}
  m.innerHTML='<div class="bf-rr"><h2>\u26a1 Daily Retrieval-Repair</h2><p>Building today\u2019s queue\u2026 loading only the subjects that matter today.</p></div>';
  var subjects=chooseSubjects(s);
  loadSubjects(subjects,function(){
+   if(window.__bfQueueGen!==queueGen)return; /* navigated away while loading */
    var s2=store(),built=buildQueue(s2,s2.mode);
    s2.session={date:today(),mode:s2.mode,queue:built.queue,subjects:built.subjects,
      minutes:built.minutes,idx:0,phase:'produce',produced:'',conf:null,sel:[],repairs:0,
@@ -2767,7 +2770,7 @@ function openHub(){var m=main();if(!m)return;var s=store();
  +row('Streak without guilt','Study days count; rest days never break anything. No red X, ever.','streak')
  +row('Export / import + offline','Take your progress with you (JSON). Offline status checked live.','export')
  +'</div></div>';
- var acts={today:function(){if(r)r.start(false)},sleep:function(){if(r)r.start(true)},
+ var acts={today:function(){if(r)r.start(false,'standard')},sleep:function(){if(r)r.start(true,'sleep')},
   audio:audioRecall,continue:continueWhere,learn:function(){learnPick()},
   quicktips:function(){if(window.BF_QUICKTIPS_API)window.BF_QUICKTIPS_API.open()},
   maps:mapsView,contrast:contrastView,'timed-mixed':function(){mcRunner({mode:'interleaved',n:10,timed:true})},
@@ -3204,7 +3207,7 @@ function recapView(){var m=main();if(!m)return;var s=store(),r=rr();
  +'</div>';
  wireHome(m);
  m.querySelector('#bf-ss-recap-listen').onclick=function(){speak(text)};
- m.querySelector('#bf-ss-recap-sleep').onclick=function(){if(r)r.start(true)}}
+ m.querySelector('#bf-ss-recap-sleep').onclick=function(){if(r)r.start(true,'sleep')}}
 
 /* ---------- Progress ---------- */
 function subjectRows(){var lp=window.BF_LECTURE_PARTNERS;if(!lp)return [];
@@ -3710,7 +3713,7 @@ function declutter(p,m){
   if(c.dataset.reorgMedia||!c.querySelector('[data-lecture]'))return;
   c.dataset.reorgMedia=1;
   var media=[...c.querySelectorAll(':scope > p')].filter(function(x){
-   return /▶|🎧/.test(x.textContent)&&x.querySelector('a,span')});
+   return /▶|🎧/.test(x.textContent)&&x.querySelector('a,button')&&!x.querySelector('.pill')});
   if(media.length>1){var det=d.createElement('details');det.className='bf-reorg-media';
    det.innerHTML='<summary>▶ Watch videos & 🎧 play podcasts ('+media.length+') — tap to open</summary>';
    media[0].parentNode.insertBefore(det,media[0]);
@@ -3762,6 +3765,10 @@ var css=''
 +'@media(max-width:640px){#bf-nav{display:none!important}}'
 +'@media(min-width:641px){.bf-nav-b{display:none!important}}'
 +'body.bf-ng-panel-open .bf28-btn,body.bf-ng-panel-open #bf-voice-btn{display:none!important}'
++'body:not(.bf-ng-panel-open) #bf-nav,body:not(.bf-ng-panel-open) .bf-nav-b{display:none!important}'
++'@media(min-width:641px){.bf28{padding-top:76px}}'
++'.bf28 .bf-ng-card{background:#123a6e;color:#fff}'
++'@media(max-width:640px){#bf-voice-btn{bottom:196px!important}}'
 +'.bf28 .bf-reorg-tools{display:none!important}'
 +'.bf28 .bf-easy-bar,.bf28 .bf-top10-bar,.bf28 .bf-next10-bar,.bf28 .bf-n10v2-bar,'
 +'.bf28 .bf-qt-bar,.bf28 .bf-rr-bar,.bf28 .bf-ss-bar{display:none!important}'
@@ -3999,7 +4006,7 @@ var GROUPS={
   primary:[['Timed MC — interleaved','Mixed subjects, clock, why each option fails','ss:timed-mixed'],
    ['Writing','Short / medium / IRAC / issue-speed / outline — pick a mode inside','ss:writing'],
    ['Drills','Flip-one-fact, non-example, trigger facts, blocked sets','ng:drills'],
-   ['Tests','Lecture 1,000 · combined · comprehensive · whole-subject','ng:tests']],
+   ['Tests','Lecture 1,000 · NextGen NY 2,000/subject · combined','ng:tests']],
   more:[['Skills: research / drafting / counseling','NextGen lawyering tasks with checklists','ss:skills'],
    ['Blocked first learning','Learn the chunk, then a same-subject set','ss:blocked']]},
  repair:{icon:'🩹',label:'Repair',desc:'Fix misses, don’t repeat them',
@@ -4034,6 +4041,7 @@ function ensurePanel(cb){
  setTimeout(cb,400);
 }
 function openHome(cb){
+ window.__bfSimGen=(window.__bfSimGen||0)+1;window.__bfNgClockGen=(window.__bfNgClockGen||0)+1;window.__bfQueueGen=(window.__bfQueueGen||0)+1;
  var p=panel();if(p)p.remove();
  var b=d.querySelector('.bf28-btn');if(b)b.click();
  setTimeout(function(){enhance();if(cb)cb()},450);
@@ -4063,6 +4071,7 @@ function nextStep(key){
   +' <button data-ng-home="1">⌂ Home</button></div>';
 }
 function groupView(key){
+ window.__bfSimGen=(window.__bfSimGen||0)+1;window.__bfNgClockGen=(window.__bfNgClockGen||0)+1;window.__bfQueueGen=(window.__bfQueueGen||0)+1;
  ensurePanel(function(){
   var m=main();if(!m)return;var g=GROUPS[key];
   m.innerHTML='<div class="bf-ng"><div class="bf-ng-row"><button data-ng-home="1">← Home</button>'
@@ -4106,8 +4115,10 @@ function ngAction(act){
   ['Voice settings','Natural voice, speed, pitch','ng:voice']],'today');
  if(a==='tests')return chooserView('Tests','One card, pick a mode. Reopening a partly-done set asks Continue or Start Over first.',[
   ['Lecture tests · 1,000 MC','189 lectures, Tests 1–20 of 50','ng:lectures'],
+  ['🗽 NextGen NY 2,000/subject','18,000 MC · Mixed 500×36 · subject 58 sessions of 34–35','ng:nybank'],
   ['Combined / comprehensive / whole-subject','Subject-level sets from the Lectures list','ng:lectures']],'practice');
  if(a==='lectures')return openLectures();
+ if(a==='nybank'){if(window.BF_NY5000_WEB)BF_NY5000_WEB.open();return}
  if(a==='voice'){var v=d.querySelector('#bf-voice-btn');
   if(v){v.style.display='';v.click()}return}
  if(a==='bookmarks'){ensurePanel(function(){
@@ -4259,7 +4270,8 @@ function subjectTransform(m){
   if(!grid||!h||grid.parentNode.tagName==='DETAILS')return;
   var det=d.createElement('details');det.className='bf-ng-more';
   if(i===0)det.open=true;
-  det.innerHTML='<summary>'+esc(h.textContent)+' ('+grid.querySelectorAll('[data-lecture]').length+' lectures)</summary>';
+  var nl=grid.querySelectorAll('[data-lecture]').length;
+  det.innerHTML='<summary>'+esc(h.textContent)+' ('+nl+' lecture'+(nl===1?'':'s')+')</summary>';
   grid.parentNode.insertBefore(det,grid);det.appendChild(grid);h.style.display='none'});
  var search=m.querySelector('.bf-reorg-search');
  if(search)search.addEventListener('input',function(){
@@ -4589,6 +4601,7 @@ function pickSimMC(n,cb){
   cb(out)}
 }
 function simStart(mode){
+ var simGen=(window.__bfSimGen=(window.__bfSimGen||0)+1);
  ensurePanel(function(){
   var s=ngStore(),sess=s.session;
   var totalMins=mode==='full'?180:mode==='iqs'?24:60;
@@ -4597,6 +4610,7 @@ function simStart(mode){
    var m=main();if(m)m.innerHTML='<div class="bf-ng"><p>Loading your '+esc(label)
     +' — unanswered questions only, no repeats…</p></div>';
    var buildItems=function(mc){
+    if(window.__bfSimGen!==simGen)return; /* user navigated away / started another sim */
     var items=mc.slice();
     if(mode==='full'||mode==='iqs'){
      items.push({type:'iqs',id:'iqs1',mcSel:[[],[]],text:'',flag:false});
@@ -4633,6 +4647,7 @@ function simView(){
     if(i>=keys.length)return simView();
     window.BF28LoadLectureMC(keys[i++],function(){next()})})();return}
   var idx=Math.min(sess.idx,sess.items.length-1),item=sess.items[idx];
+ var clockGen=(window.__bfNgClockGen=(window.__bfNgClockGen||0)+1);
   var itemStart=Date.now();
   function saveSess(){var s2=ngStore();s2.session=sess;ngSave(s2)}
   function remain(){
@@ -4679,7 +4694,7 @@ function simView(){
      :'<button id="bf-ng-submit">Submit section</button>')
    +'</div><div class="bf-ng-row"><button id="bf-ng-submit2">Submit now</button></div></div>';
   wireNg(m);
-  var clock=setInterval(function(){var el=m.querySelector('#bf-ng-clock');
+  var clock=setInterval(function(){if(window.__bfNgClockGen!==clockGen){clearInterval(clock);return}var el=m.querySelector('#bf-ng-clock');
    if(!el){clearInterval(clock);return}el.textContent='⏱ '+remain()},1000);
   function collect(){
    if(item.type==='mc'){
@@ -6517,7 +6532,7 @@ function homeView(){
   +"<span class=\"dim\">36 questions each · 4 from every subject in every session</span></button>"
   +"<h3>By subject</h3>"+SUBJECTS9.map(function(x){
    return "<button class=\"rowbtn\" data-ny5-subject=\""+x[0]+"\"><b>"+esc(x[1])+"</b><br>"
-    +"<span class=\"dim\">"+TARGET[x[0]]+" questions · 58 sessions of 34–35 · "+lectureText(x[0])+"</span></button>"}).join("");
+    +"<span class=\"dim\">"+TARGET[x[0]].toLocaleString()+" questions · 58 sessions of 34–35 · "+lectureText(x[0])+"</span></button>"}).join("");
  shell("NextGen NY 2000/subject",body)}
 function mixedView(){
  var s=store(),body="<p class=\"dim\">36 questions per session · 4 from every subject. "
@@ -6527,20 +6542,20 @@ function mixedView(){
   for(var n=start;n<=end;n++){var key="msess-"+n,stt=sessionStatus(s,key);
    btns+="<button class=\"ghost\" data-ny5-open=\""+key+"\">"+n
     +(stt.done?" ✓":stt.partial?" •":"")+"</button>"}
-  body+="<h3>Sessions "+start+"–"+end+"</h3><div class=\"grid\">"+btns+"</div>"}
+  body+="<details class=\"bf-ng-more\""+(start===1?" open":"")+"><summary>Sessions "+start+"–"+end+"</summary><div class=\"grid\">"+btns+"</div></details>"}
  shell("Mixed Sessions 1–500",body)}
 function subjectView(slug){
  var s=store(),subj=SUBJECTS9.filter(function(x){return x[0]===slug})[0],body=
-  "<p class=\"dim\">"+TARGET[slug]+" questions · 58 sessions of 34–35 · distributed proportionally: "
+  "<p class=\"dim\">"+TARGET[slug].toLocaleString()+" questions · 58 sessions of 34–35 · distributed proportionally: "
   +lectureText(slug)+".</p>";
- [[1,8],[9,16],[17,24],[25,32],[33,40],[41,48],[49,58]].forEach(function(r){
-  body+="<h3>Sessions "+r[0]+"–"+r[1]+"</h3>";
+ [[1,8],[9,16],[17,24],[25,32],[33,40],[41,48],[49,58]].forEach(function(r,ri){
+  body+="<details class=\"bf-ng-more\""+(ri===0?" open":"")+"><summary>Sessions "+r[0]+"–"+r[1]+"</summary>";
   for(var n=r[0];n<=r[1];n++){
    var key="ssess-"+slug+"-"+n,stt=sessionStatus(s,key),b=subjBounds(n);
    body+="<button class=\"rowbtn\" data-ny5-open=\""+key+"\"><b>Session "+n+"</b> "
     +(stt.done?"✓":"")+"<br><span class=\"dim\">"+stt.total+" questions · Q"+(b[0]+1)+"–"+b[1]
     +(stt.done?" · finished":stt.partial?" · in progress · "+stt.checked+" checked":"")
-    +"</span></button>"}});
+    +"</span></button>"}body+="</details>"});
  shell(subj[1],body)}
 function promptView(key){
  var s=store(),t=s.tests[key],qs=testQuestions(key);
@@ -6651,15 +6666,7 @@ function wire(m){
 window.BF_NY5000_WEB={bank:buildBank,open:homeView,openTest:openTest,
  testQuestions:testQuestions,store:store,sessionStatus:sessionStatus,
  legacyToSession:legacyToSession,seedSession:seedSession,syncQuestion:syncQuestion,subjectView:subjectView,mixedView:mixedView};
-function inject(){
- var m=main();if(!m)return;
- var pill=m.querySelector(".bf-ng .pill");
- if(pill&&pill.textContent.indexOf("Practice")>=0){
-  var more=m.querySelector("details.bf-ng-more");
-  if(more&&!more.querySelector("[data-ny5-entry]")){
-   var b=d.createElement("button");b.setAttribute("data-ny5-entry","1");
-   b.textContent="🗽 NextGen NY 2000/subject — MC bank · sessions of 34–36";
-   b.onclick=homeView;more.insertBefore(b,more.children[1]||null)}}}
+function inject(){/* NY bank entry lives in Practice > Tests chooser (ng:nybank) */}
 var timer=null;
 new MutationObserver(function(){
  if(timer)return;timer=setTimeout(function(){timer=null;inject()},180)
