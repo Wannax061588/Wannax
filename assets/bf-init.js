@@ -5552,3 +5552,251 @@ window.BF_LEC100_DATA="#lec-01|Civil Procedure|Part I — Choosing a Proper Cour
   }
 })();
 /* BF-NY5000-END */
+
+/* BF-AUDITFIX-20261229-START =================================================
+   BarForge APP audit-fix layer (Dec 29, 2026) — append-only in bf-init.js.
+   Fixes identifiable defects found in the full app audit; no progress or
+   localStorage keys touched, no content removed.
+   1. Audio mistake recap tap gave zero visible feedback and its Stop
+      button was never rendered (S.ngRecapMsg set but never displayed).
+   2. Internal build notes leaked into UI (Podcasts header, Mistakes-Only
+      empty screen: "Build ... Dec 14").
+   3. Civil Procedure lectures split into two non-adjacent groups
+      (Civil Litigation Briefings first, Civil Procedure Briefings last).
+   4. Lecture titles duplicated the part ("Part 1 — Part I — ...").
+   5. Lecture "▶ Video" links open a YouTube SEARCH, not a video; the
+      Learn card promised "Watch video lessons". Labels now say so.
+   6. Lecture "Podcast audio" dumped the full 189-episode list; it now
+      scrolls to and highlights this lecture's episode.
+   7. NextGen NY bank was buried under Practice > More; promoted to a
+      Practice primary card.
+   8. Count labels: 106702 -> 106,702 (and 5-digit quiz counts),
+      "1 official samples" -> "1 official sample", CivPro set label.
+   9. Shells whose asset list omits bf-sub6.js silently lost 360 case
+      briefs (522 -> 162), the essay rubric, deep lecture pages and the
+      explanation overlay. If it is missing after boot, load it from the
+      same assets base as bf-app.js/bf-init.js (self-guarded, deduped),
+      then re-render. No-op where the shell already loads it.
+   10. Bottom padding so the floating Voice button cannot cover the
+       last card's chevron/text at scroll end. */
+(function () {
+  var installed = false;
+  var pendingPodcastTitle = null;
+
+  function escH(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+
+  function injectCss() {
+    if (document.getElementById("bf-auditfix-css")) return;
+    var st = document.createElement("style");
+    st.id = "bf-auditfix-css";
+    st.textContent = "#app{padding-bottom:5.5rem}" +
+      ".bf-af-recap{border:1px solid rgba(201,162,39,.55);border-radius:1rem;padding:.8rem 1rem;margin:0 0 .8rem;line-height:1.55}" +
+      ".bf-af-highlight{outline:2px solid #c9a227;outline-offset:2px}";
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  /* Replace exact leaked/internal strings in text nodes only. */
+  function scrubText(app) {
+    var walker = document.createTreeWalker(app, NodeFilter.SHOW_TEXT);
+    var node, changed = [];
+    while ((node = walker.nextNode())) {
+      var t = node.nodeValue, orig = t;
+      t = t.replace(/Build predictions deleted \+ simplified explanations Dec 14/g, "");
+      t = t.replace(/Build listen-fix Dec 14 — if you see this text, you have the newest version\./g, "");
+      t = t.replace(/\b106702\b/g, "106,702");
+      t = t.replace(/\b1 official samples\b/g, "1 official sample");
+      if (window.S && S.screen === "quizSetup") {
+        t = t.replace(/\b(\d{5})\b/g, function (m, n) { return fmtNum(n); });
+        t = t.replace(/in 651 sets of 30/g, "in 651 sets (30 each, last set smaller)");
+      }
+      if (window.S && S.screen === "bfNY5") {
+        t = t.replace(/\b2000 questions\b/g, "2,000 questions");
+      }
+      if (t !== orig) changed.push([node, t]);
+    }
+    changed.forEach(function (c) { c[0].nodeValue = c[1]; });
+  }
+
+  function fixRecapBanner(app) {
+    if (!window.S || S.screen !== "bfNGModes" || !S.ngRecapMsg) return;
+    if (app.querySelector("[data-bf-af-recap]")) return;
+    var div = document.createElement("div");
+    div.className = "bf-af-recap";
+    div.setAttribute("data-bf-af-recap", "1");
+    div.innerHTML = "<strong>🎧 Audio recap</strong><br>" + escH(S.ngRecapMsg) +
+      '<br><button type="button" class="ghostbtn" data-act="bfNGRecapStop" style="margin-top:.5rem">⏹ Stop recap</button>';
+    var stack = app.querySelector(".stack");
+    if (stack) stack.parentNode.insertBefore(div, stack);
+    else app.appendChild(div);
+  }
+
+  function fixLectures(app) {
+    if (!window.S || S.screen !== "lectures") return;
+    /* (4) duplicated part in list titles */
+    app.querySelectorAll('button[data-act="bfLecture"]').forEach(function (b) {
+      var walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), node;
+      while ((node = walker.nextNode())) {
+        var t = node.nodeValue.replace(/^Part \d+ — (Part [IVX]+ — )/, "$1");
+        if (t !== node.nodeValue) node.nodeValue = t;
+      }
+    });
+    /* (3) group adjacency: move Civil Procedure Briefings next to
+       Civil Litigation Briefings (both Civil Procedure). */
+    if (S.lecIdx == null && !app.querySelector("[data-bf-af-grouped]")) {
+      var heads = Array.prototype.slice.call(app.querySelectorAll("h2,h3"));
+      var civil = null, lit = null;
+      heads.forEach(function (h) {
+        if (h.textContent.trim() === "Civil Procedure Briefings") civil = h;
+        if (h.textContent.trim() === "Civil Litigation Briefings") lit = h;
+      });
+      if (civil && lit && civil.parentNode === lit.parentNode) {
+        var civilStack = civil.nextElementSibling;
+        var litStack = lit.nextElementSibling;
+        if (civilStack && litStack && civilStack !== litStack) {
+          litStack.parentNode.insertBefore(civil, litStack.nextSibling);
+          litStack.parentNode.insertBefore(civilStack, civil.nextSibling);
+        }
+      }
+      app.setAttribute("data-bf-af-grouped", "1");
+    }
+    /* (5)+(6) lecture detail labels */
+    if (S.lecIdx != null) {
+      app.querySelectorAll("a").forEach(function (a) {
+        if (/youtube\.com\/results/.test(a.href) && /▶\s*Video\s*$/.test(a.textContent.trim())) {
+          a.textContent = "▶ Video search";
+          a.title = "Opens a YouTube search for this topic";
+        }
+      });
+      var pod = app.querySelector('button[data-act="podcasts"]');
+      if (pod && pod.textContent.trim() === "Podcast audio") {
+        pod.textContent = "🎧 Podcast — this lecture";
+      }
+    }
+  }
+
+  function fixLearnLabel(app) {
+    if (!window.S || S.screen !== "bfReorg" || S.reorgGroup !== "learn") return;
+    var walker = document.createTreeWalker(app, NodeFilter.SHOW_TEXT), node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue.indexOf("Watch video lessons, simplified + deep dive") >= 0) {
+        node.nodeValue = node.nodeValue.replace(
+          "Watch video lessons, simplified + deep dive",
+          "Simplified + deep dive, video search per topic");
+      }
+    }
+  }
+
+  function fixPracticeNY(app) {
+    if (!window.S || S.screen !== "bfReorg" || S.reorgGroup !== "practice") return;
+    var ny = app.querySelector('button[data-act="bfNY5Home"]');
+    if (!ny || !ny.closest("details")) return; /* already primary */
+    var details = app.querySelector("details");
+    var stack = details && details.previousElementSibling;
+    if (stack && stack.classList.contains("stack")) stack.appendChild(ny);
+  }
+
+  function fixPodcastScroll(app) {
+    if (!pendingPodcastTitle || !window.S || S.screen !== "podcasts") return;
+    var title = pendingPodcastTitle;
+    pendingPodcastTitle = null;
+    var btns = Array.prototype.slice.call(app.querySelectorAll('button[data-act="podcastListen"]'));
+    for (var i = 0; i < btns.length; i++) {
+      var card = btns[i].closest("div");
+      var scope = card;
+      for (var up = 0; up < 4 && scope; up++) {
+        if (scope.textContent && scope.textContent.indexOf(title) >= 0 &&
+            scope.querySelectorAll('button[data-act="podcastListen"]').length === 1) {
+          scope.classList.add("bf-af-highlight");
+          scope.scrollIntoView({ block: "center" });
+          return;
+        }
+        scope = scope.parentElement;
+      }
+    }
+  }
+
+  function fixDom() {
+    var app = document.getElementById("app");
+    if (!app || !window.S) return;
+    scrubText(app);
+    fixRecapBanner(app);
+    fixLectures(app);
+    fixLearnLabel(app);
+    fixPracticeNY(app);
+    fixPodcastScroll(app);
+  }
+
+  /* (9) bf-sub6 rescue for shells that omit it. */
+  function rescueSub6() {
+    try {
+      if (window.BF && BF.sub && BF.sub.next10Loaded) return;
+      if (!window.BF || !BF.sub || !BF.sub.cases) return; /* sub1-5 not in yet */
+      var scripts = Array.prototype.slice.call(document.querySelectorAll("script[src]"));
+      var base = null;
+      scripts.forEach(function (s) {
+        if (/bf-(app|init)\.js(\?|$)/.test(s.src)) base = s.src.replace(/bf-(app|init)\.js(\?.*)?$/, "");
+      });
+      if (!base) return;
+      var el = document.createElement("script");
+      el.src = base + "bf-sub6.js";
+      el.onload = function () { try { window.render(); } catch (e) {} };
+      el.onerror = function () { /* honest degrade: app already works without it */ };
+      document.head.appendChild(el);
+    } catch (e) {}
+  }
+
+  function install() {
+    if (installed) return true;
+    if (typeof window.render !== "function" || typeof window.bfClick !== "function" ||
+        !window.S || !window.P) return false;
+    var app = document.getElementById("app");
+    if (!app || !app.innerHTML) return false;
+    installed = true;
+    injectCss();
+    var origRender = window.render, origClick = window.bfClick;
+    window.render = function () {
+      origRender();
+      try { fixDom(); } catch (e) { /* never break the app for a label fix */ }
+    };
+    window.bfClick = function (act, el) {
+      try {
+        if (act === "podcasts" && window.S && S.screen === "lectures" && S.lecIdx != null &&
+            typeof window.bfLectures === "function") {
+          var lec = bfLectures()[S.lecIdx];
+          if (lec) pendingPodcastTitle = lec.title;
+        }
+      } catch (e) {}
+      return origClick(act, el);
+    };
+    window.BF_AUDITFIX = { version: 1 };
+    try { fixDom(); } catch (e) {}
+    /* Some layers render their own screens without calling through this
+       wrapper (e.g. modes/recap), so also fix after any DOM change. */
+    var fixing = false, queued = false;
+    var observer = new MutationObserver(function () {
+      if (fixing) return;
+      if (queued) return;
+      queued = true;
+      window.setTimeout(function () {
+        queued = false;
+        fixing = true;
+        try { fixDom(); } catch (e) {}
+        fixing = false;
+      }, 30);
+    });
+    observer.observe(app, { childList: true, subtree: true });
+    rescueSub6();
+    return true;
+  }
+  if (!install()) {
+    var tries = 0;
+    var timer = window.setInterval(function () {
+      if (install() || ++tries > 300) window.clearInterval(timer);
+    }, 100);
+  }
+})();
+/* BF-AUDITFIX-20261229-END */
